@@ -169,6 +169,8 @@ import warnings
 from pathlib import Path
 from typing import Any
 
+# This region must stay byte-identical to the SDK twin; issue #269 #4 pins it.
+# fmt: off
 # >>> BEGIN SHARED COUNTER REGION (digest-pinned against the twin; issue #269 #4) >>>
 STANDARD_IDS = (
     "otdp", "registry", "execution", "interface",
@@ -469,6 +471,7 @@ def _fold_sites(tree: ast.Module, relative: str) -> list[dict[str, Any]]:
     return kept
 
 # <<< END SHARED COUNTER REGION <<<
+# fmt: on
 
 
 # The PROSE matcher (docs scope): three-component versions with the cheap

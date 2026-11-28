@@ -366,6 +366,8 @@ _SYNTHETIC_CONSTRAINTS = {
 #: The DPS-150 v1 lock's committed bytes at the slice's merge base (the
 #: historical shape the v2 relock must preserve — the repository's own lock
 #: is v2 from this slice on, so the fixture carries the v1 prior).
+# The verbatim v1 snapshot breaks E501 once the formatter joins the digest lines.
+# fmt: off
 _DPS150_V1_LOCK: dict[str, Any] = {
     'repository': 'https://github.com/madeinoz67/benchweave',
     'revision': '8a080d149ebfb972f5ab697c252c73f9ebec4019',
@@ -387,6 +389,7 @@ _DPS150_V1_LOCK: dict[str, Any] = {
             '2e8c7841a397f794724ab2f484e7531cef47889c5f514ed68ff2c1273f0b493c',
     },
 }
+# fmt: on
 
 
 def _dps150_copy(tmp_path: Path) -> Path:
