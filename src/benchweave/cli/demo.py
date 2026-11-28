@@ -104,9 +104,7 @@ class DriveClient(Protocol):
 
     def bench_get(self, bench_id: str) -> dict[str, Any]: ...
 
-    def run_check(
-        self, bench_id: str, *, binding_ref: Mapping[str, Any]
-    ) -> dict[str, Any]: ...
+    def run_check(self, bench_id: str, *, binding_ref: Mapping[str, Any]) -> dict[str, Any]: ...
 
     def run_start(
         self,
@@ -121,9 +119,7 @@ class DriveClient(Protocol):
 
     def run_get(self, run_id: str) -> dict[str, Any]: ...
 
-    def events_get(
-        self, bench_id: str, *, after: str = "", limit: int = 100
-    ) -> dict[str, Any]: ...
+    def events_get(self, bench_id: str, *, after: str = "", limit: int = 100) -> dict[str, Any]: ...
 
 
 # --- fixture binding ------------------------------------------------------------
@@ -237,9 +233,7 @@ def _start_run(client: DriveClient, fixtures: Path) -> dict[str, Any]:
     return {"binding": binding, "bench_id": bench_id, "run_id": run_id}
 
 
-def drive_gateway(
-    client: DriveClient, fixtures: Path, *, timeout_s: float
-) -> dict[str, Any]:
+def drive_gateway(client: DriveClient, fixtures: Path, *, timeout_s: float) -> dict[str, Any]:
     """Start the fixture run on the gateway's bench and drive it to terminal."""
     started = _start_run(client, fixtures)
     binding = dict(started["binding"])
@@ -397,8 +391,7 @@ class LiveDrive:
                 "closed_by_operator": True,
             }
         raise DemoError(
-            "the live drive has not reached a terminal state — "
-            "consume the feed to exhaustion first"
+            "the live drive has not reached a terminal state — consume the feed to exhaustion first"
         )
 
 
@@ -503,9 +496,7 @@ def drive_live_gateway(
     the drive feeds it the live event stream (Task 12)."""
     fixtures_dir = resolve_fixtures(fixtures)
     client = GatewayClient(base_url, token=token)
-    payload = _drive_with_view(
-        client, fixtures_dir, timeout_s=timeout_s, view=view, label=None
-    )
+    payload = _drive_with_view(client, fixtures_dir, timeout_s=timeout_s, view=view, label=None)
     payload.update(
         {
             "mode": "gateway",
@@ -619,18 +610,14 @@ def run_simulation(
         # T11 review carry: unusable --scratch paths are truthful refusals,
         # never sqlite3/OSError tracebacks (the setup/verify precedent).
         if root.exists() and not root.is_dir():
-            raise DemoError(
-                f"cannot use --scratch {root}: it exists and is not a directory"
-            )
+            raise DemoError(f"cannot use --scratch {root}: it exists and is not a directory")
         created_root = not root.exists()
         if created_root:
             try:
                 root.mkdir(parents=True, exist_ok=True)
             except OSError as error:
                 # e.g. a parent that is a file, or an unwritable parent.
-                raise DemoError(
-                    f"cannot create scratch directory {root}: {error}"
-                ) from error
+                raise DemoError(f"cannot create scratch directory {root}: {error}") from error
     else:
         root = Path(tempfile.mkdtemp(prefix="benchweave-demo-"))
         created_root = True
@@ -649,9 +636,7 @@ def run_simulation(
         store = Store.open(root / DB_NAME, check_same_thread=False)
     except sqlite3.OperationalError as error:
         # e.g. a pre-existing scratch directory the operator cannot write to.
-        raise DemoError(
-            f"cannot open a store under --scratch {root}: {error}"
-        ) from error
+        raise DemoError(f"cannot open a store under --scratch {root}: {error}") from error
     content = ContentStore(store)
     secret = secrets.token_bytes(32)
     app = create_app(
@@ -735,9 +720,7 @@ def render_demo(data: Mapping[str, object]) -> str:
         if str(data.get("mode")) == "gateway":
             lines.append("closed by operator — the run continues on the gateway")
         else:
-            lines.append(
-                "closed by operator — the ephemeral simulation run was torn down"
-            )
+            lines.append("closed by operator — the ephemeral simulation run was torn down")
     terminal = data.get("terminal_record")
     if isinstance(terminal, Mapping):
         lines.append(f"terminal_record: {terminal.get('sha256')}")
@@ -751,8 +734,7 @@ def render_demo(data: Mapping[str, object]) -> str:
                 # names where the digest IS readable (the run record, via
                 # the report command).
                 lines.append(
-                    f"evidence digest: {digest}  "
-                    "(the run record — read it via 'benchweave report')"
+                    f"evidence digest: {digest}  (the run record — read it via 'benchweave report')"
                 )
     if printed == 0:
         lines.append("evidence digest: (none — uncertain terminal carries no record)")

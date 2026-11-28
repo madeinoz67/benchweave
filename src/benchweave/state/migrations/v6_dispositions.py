@@ -72,12 +72,8 @@ STATEMENTS: tuple[str, ...] = (
     " decision_sha256 TEXT NOT NULL,"
     " executed_at TEXT NOT NULL,"
     " outcome TEXT NOT NULL)",
-    "CREATE INDEX IF NOT EXISTS idx_dispositions_target"
-    " ON dispositions (row_kind, target_id)",
-    "CREATE INDEX IF NOT EXISTS idx_evidence_artifact"
-    " ON evidence (artifact_id)",
-    "CREATE INDEX IF NOT EXISTS idx_capture_staging_artifact"
-    " ON capture_staging (artifact_id)",
-    "CREATE INDEX IF NOT EXISTS idx_dispositions_decision"
-    " ON dispositions (decision_artifact_id)",
+    "CREATE INDEX IF NOT EXISTS idx_dispositions_target ON dispositions (row_kind, target_id)",
+    "CREATE INDEX IF NOT EXISTS idx_evidence_artifact ON evidence (artifact_id)",
+    "CREATE INDEX IF NOT EXISTS idx_capture_staging_artifact ON capture_staging (artifact_id)",
+    "CREATE INDEX IF NOT EXISTS idx_dispositions_decision ON dispositions (decision_artifact_id)",
 )

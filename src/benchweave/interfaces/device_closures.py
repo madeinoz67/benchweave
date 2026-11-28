@@ -185,8 +185,7 @@ def _deliver_status_advisories(
         advisory = dict(entry)
         release = {"registry_id": key[0], "package_id": key[1], "version": key[2]}
         _LOG.warning(
-            "closure_status_advisory: release=%s advisory=%s severity=%s "
-            "summary=%s url=%s",
+            "closure_status_advisory: release=%s advisory=%s severity=%s summary=%s url=%s",
             key,
             advisory.get("id"),
             advisory.get("severity"),
@@ -310,9 +309,7 @@ def _consult_release_status(
             )
         try:
             raw, served_sha256 = source.status_bytes(key[1], key[2])
-            status_doc = load_status_document(
-                raw, served_sha256, max_bytes=_STATUS_MAX_BYTES
-            )
+            status_doc = load_status_document(raw, served_sha256, max_bytes=_STATUS_MAX_BYTES)
         except RegistryRejected as exc:
             raise ClosureResolutionError(f"closure_status_{exc.reason}: {key}") from exc
         except OSError as exc:
@@ -326,9 +323,7 @@ def _consult_release_status(
         except OSError as exc:
             # Under `required` the signature is part of the status, never
             # an optional extra file (the resolver's own rule).
-            raise ClosureResolutionError(
-                f"closure_status_bad_signature: {key}"
-            ) from exc
+            raise ClosureResolutionError(f"closure_status_bad_signature: {key}") from exc
         try:
             verify_document(status_doc, signature, root)
         except AuthenticityRejected as exc:
@@ -342,9 +337,7 @@ def _consult_release_status(
             status_release["registry_id"],
             status_release["package_id"],
             status_release["version"],
-        ) != key or str(status_release["manifest_sha256"]) != str(
-            row.get("manifest_sha256")
-        ):
+        ) != key or str(status_release["manifest_sha256"]) != str(row.get("manifest_sha256")):
             raise ClosureResolutionError(
                 "closure_status_release_mismatch: the served status for "
                 f"{key} does not name this release and pin the admitted "
@@ -394,8 +387,8 @@ def _module_components(path: str, code_paths: set[str]) -> list[str]:
     while top > 0 and str(PurePosixPath(*directories[:top]) / "__init__.py") in code_paths:
         top -= 1
     if pure.stem == "__init__":
-        return directories[top + 1:]
-    return [*directories[top + 1:], pure.stem]
+        return directories[top + 1 :]
+    return [*directories[top + 1 :], pure.stem]
 
 
 def _entry_relpath(entry_point: str, manifest: dict[str, Any]) -> str:
@@ -423,7 +416,7 @@ def _entry_relpath(entry_point: str, manifest: dict[str, Any]) -> str:
     matches: list[str] = []
     for path in sorted(code_paths):
         file_module = _module_components(path, code_paths)
-        if file_module and file_module == components[-len(file_module):]:
+        if file_module and file_module == components[-len(file_module) :]:
             matches.append(path)
     if len(matches) != 1:
         raise ClosureResolutionError(
@@ -490,16 +483,13 @@ def commissioned_device_closure(
         # discipline, not admission's.
         floor_map = _load_persisted_high_water(session.cache_root)
     except AdmissionRejected as exc:
-        raise ClosureResolutionError(
-            f"closure_status_{exc.reason}: {session.cache_root}"
-        ) from exc
+        raise ClosureResolutionError(f"closure_status_{exc.reason}: {session.cache_root}") from exc
     for key, row in sorted(rows.items()):
         registry_id, package_id, version = key
         source = session.resolver.origin_source(registry_id)
         if source is None:
             raise ClosureResolutionError(
-                f"closure_origin_unknown: lock row {key} names an origin the "
-                "session does not route"
+                f"closure_origin_unknown: lock row {key} names an origin the session does not route"
             )
         # The registry chain pins RAW served-byte digests (load_document
         # verifies expected_sha256 over the exact bytes — CON-1's exact-byte

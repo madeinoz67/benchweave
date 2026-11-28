@@ -107,14 +107,26 @@ def test_the_engine_drives_bridge_polls_that_land_as_evidence(tmp_path: Path) ->
         adapter = StreamingAdapter(
             script={
                 "sub-alpha": [
-                    {"subscription_id": "sub-alpha", "sequence": 0, "kind": "telemetry",
-                     "reading": a_reading()},
-                    {"subscription_id": "sub-alpha", "sequence": 1, "kind": "telemetry",
-                     "reading": a_reading()},
+                    {
+                        "subscription_id": "sub-alpha",
+                        "sequence": 0,
+                        "kind": "telemetry",
+                        "reading": a_reading(),
+                    },
+                    {
+                        "subscription_id": "sub-alpha",
+                        "sequence": 1,
+                        "kind": "telemetry",
+                        "reading": a_reading(),
+                    },
                 ],
                 "sub-beta": [
-                    {"subscription_id": "sub-beta", "sequence": 0, "kind": "telemetry",
-                     "reading": a_reading()},
+                    {
+                        "subscription_id": "sub-beta",
+                        "sequence": 0,
+                        "kind": "telemetry",
+                        "reading": a_reading(),
+                    },
                 ],
             }
         )
@@ -197,14 +209,26 @@ def test_a_quota_teardown_mid_stream_drops_only_that_stream(tmp_path: Path) -> N
         adapter = StreamingAdapter(
             script={
                 "sub-alpha": [
-                    {"subscription_id": "sub-alpha", "sequence": 0, "kind": "telemetry",
-                     "reading": a_reading()},
-                    {"subscription_id": "sub-alpha", "sequence": 1, "kind": "telemetry",
-                     "reading": a_reading()},
+                    {
+                        "subscription_id": "sub-alpha",
+                        "sequence": 0,
+                        "kind": "telemetry",
+                        "reading": a_reading(),
+                    },
+                    {
+                        "subscription_id": "sub-alpha",
+                        "sequence": 1,
+                        "kind": "telemetry",
+                        "reading": a_reading(),
+                    },
                 ],
                 "sub-beta": [
-                    {"subscription_id": "sub-beta", "sequence": 0, "kind": "telemetry",
-                     "reading": a_reading()},
+                    {
+                        "subscription_id": "sub-beta",
+                        "sequence": 0,
+                        "kind": "telemetry",
+                        "reading": a_reading(),
+                    },
                 ],
             }
         )
@@ -217,18 +241,21 @@ def test_a_quota_teardown_mid_stream_drops_only_that_stream(tmp_path: Path) -> N
         )
         plugin.plugin_open(object())
         for subscription_id in ("sub-alpha", "sub-beta"):
-            assert plugin.dispatch(
-                OperationRequest(
-                    "op-" + subscription_id,
-                    OperationVerb.STREAM_SUBSCRIBE,
-                    {
-                        "subscription_id": subscription_id,
-                        "parameters": ["temperature"],
-                        "min_interval_ms": 10,
-                    },
-                ),
-                deadline_ns=10_000_000_000,
-            ).status is OperationStatus.OK
+            assert (
+                plugin.dispatch(
+                    OperationRequest(
+                        "op-" + subscription_id,
+                        OperationVerb.STREAM_SUBSCRIBE,
+                        {
+                            "subscription_id": subscription_id,
+                            "parameters": ["temperature"],
+                            "min_interval_ms": 10,
+                        },
+                    ),
+                    deadline_ns=10_000_000_000,
+                ).status
+                is OperationStatus.OK
+            )
 
         clock = TestClock()
         engine = StreamPollEngine(
@@ -252,9 +279,7 @@ def test_a_quota_teardown_mid_stream_drops_only_that_stream(tmp_path: Path) -> N
         assert not controller.is_live("sub-alpha")
         assert controller.is_live("sub-beta")
         # The session survived: a dispatch still executes.
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-after"), deadline_ns=10_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-after"), deadline_ns=10_000_000_000)
         assert follow.status is OperationStatus.OK
         plugin.plugin_close()
     finally:
@@ -347,18 +372,21 @@ def test_a_hanging_poll_is_cut_at_the_slice_on_one_shared_timebase(
             stream=controller,
         )
         plugin.plugin_open(object())
-        assert plugin.dispatch(
-            OperationRequest(
-                "op-hang",
-                OperationVerb.STREAM_SUBSCRIBE,
-                {
-                    "subscription_id": "sub-hang",
-                    "parameters": ["temperature"],
-                    "min_interval_ms": 10,
-                },
-            ),
-            deadline_ns=10_000_000_000,
-        ).status is OperationStatus.OK
+        assert (
+            plugin.dispatch(
+                OperationRequest(
+                    "op-hang",
+                    OperationVerb.STREAM_SUBSCRIBE,
+                    {
+                        "subscription_id": "sub-hang",
+                        "parameters": ["temperature"],
+                        "min_interval_ms": 10,
+                    },
+                ),
+                deadline_ns=10_000_000_000,
+            ).status
+            is OperationStatus.OK
+        )
 
         engine = StreamPollEngine(
             poll=plugin.poll_event,

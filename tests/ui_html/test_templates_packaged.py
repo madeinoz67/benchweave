@@ -40,13 +40,20 @@ COMPONENT_TEMPLATES = frozenset(
 ICON_TEMPLATES = frozenset(
     f"{key}.j2"
     for key in (
-        "neutral", "success", "advisory", "warning", "critical", "trip",
-        "busy", "hidden", "staged", "limiting",
+        "neutral",
+        "success",
+        "advisory",
+        "warning",
+        "critical",
+        "trip",
+        "busy",
+        "hidden",
+        "staged",
+        "limiting",
     )
 )
 SEQUENCE_TEMPLATES = frozenset(
-    f"{key}.j2"
-    for key in ("dash-1", "dash-2") + tuple(f"symbol-{n}" for n in range(1, 9))
+    f"{key}.j2" for key in ("dash-1", "dash-2") + tuple(f"symbol-{n}" for n in range(1, 9))
 )
 
 

@@ -64,9 +64,7 @@ def _preflight(*argv: str, root: Path | None = None) -> subprocess.CompletedProc
 def _manifest_at(root: Path) -> dict[str, object]:
     return cast(
         "dict[str, object]",
-        json.loads(
-            (root / "standards" / "standards-manifest.json").read_text(encoding="utf-8")
-        ),
+        json.loads((root / "standards" / "standards-manifest.json").read_text(encoding="utf-8")),
     )
 
 
@@ -157,9 +155,7 @@ class TestPlantedClaims:
         assert f"claims otdp {previous} active" in combined
         assert f"standards-manifest.json says {active}" in combined
 
-    def test_served_claim_on_an_unretained_version_refuses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_served_claim_on_an_unretained_version_refuses(self, tmp_path: Path) -> None:
         """The served row's derivation: the claimed version must be carried
         by the dependency-policy block's retained set (in range, not yanked,
         not retired). Planted to the yanked entry — the policy's own
@@ -244,9 +240,7 @@ class TestAnchorAmbiguity:
     TRUE literal while the staled real line below it went unchecked, and
     ``--claims-only`` exited 0 (the anchor-hijack the adversary planted)."""
 
-    def test_decoy_baseline_line_cannot_launder_the_staled_real_line(
-        self, tmp_path: Path
-    ) -> None:
+    def test_decoy_baseline_line_cannot_launder_the_staled_real_line(self, tmp_path: Path) -> None:
         """The adversary's plant shape: a worked-example ``**Baseline:**``
         line carrying the TRUE OTDP version above the real line, the real
         line's literal staled one bump behind the manifest."""
@@ -337,9 +331,7 @@ class TestGreenPathAnnotations:
     moment the preflight runs; the standalone checker prints it and exits
     0, and the orchestrator must not be the place it disappears."""
 
-    def test_warning_annotation_forwards_on_green(
-        self, capsys: pytest.CaptureFixture[str]
-    ) -> None:
+    def test_warning_annotation_forwards_on_green(self, capsys: pytest.CaptureFixture[str]) -> None:
         module = _preflight_module()
         module.print_row(
             "packages/sdk pointer pin ↔ gitlink (drift checker)",
@@ -350,10 +342,7 @@ class TestGreenPathAnnotations:
             ],
         )
         captured = capsys.readouterr().out
-        assert (
-            "[ok] packages/sdk pointer pin ↔ gitlink (drift checker) — sdk-drift OK:"
-            in captured
-        )
+        assert "[ok] packages/sdk pointer pin ↔ gitlink (drift checker) — sdk-drift OK:" in captured
         assert "::warning::pin v0.16.0 trails latest v0.17.0 — pairing pending" in captured
 
     def test_plain_green_row_stays_lean(self, capsys: pytest.CaptureFixture[str]) -> None:

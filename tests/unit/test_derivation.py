@@ -90,9 +90,7 @@ def test_static_census(row: dict[str, Any]) -> None:
 def test_static_census_has_both_directions() -> None:
     rows = _census()["static"]
     assert any(row["expect"] == "accept" for row in rows)
-    assert {
-        str(row.get("reason_prefix")) for row in rows if row["expect"] == "reject"
-    } >= {
+    assert {str(row.get("reason_prefix")) for row in rows if row["expect"] == "reject"} >= {
         "derivation_duplicate_id:",
         "derivation_self_reference:",
         "derivation_cycle:",
@@ -157,17 +155,17 @@ def test_recorded_outputs_replay_exactly() -> None:
         variables = {variable["id"]: variable for variable in row["dataset"]["variables"]}
         for expected in row["expected"]:
             marker = expected.get("derivation")
-            if marker is None or any(
-                operand not in variables for operand in marker["operand_ids"]
-            ):
+            if marker is None or any(operand not in variables for operand in marker["operand_ids"]):
                 # Derived-from-derived rows replay through their operand
                 # chain, already pinned by the census expectation itself.
                 continue
-            length = len(next(
-                variables[operand]["values"]
-                for operand in marker["operand_ids"]
-                if variables[operand]["values"]
-            ))
+            length = len(
+                next(
+                    variables[operand]["values"]
+                    for operand in marker["operand_ids"]
+                    if variables[operand]["values"]
+                )
+            )
             for index in range(length):
                 environment = {
                     operand: (
@@ -407,8 +405,17 @@ def test_duplicate_dataset_variable_ids_refuse_derivation() -> None:
         (0.5, True),  # ordinary finite float
     ],
     ids=[
-        "null", "small-int", "two-pow-53", "two-pow-53-plus-1",
-        "max-float-int", "huge-int", "bool", "string", "nan", "inf", "float",
+        "null",
+        "small-int",
+        "two-pow-53",
+        "two-pow-53-plus-1",
+        "max-float-int",
+        "huge-int",
+        "bool",
+        "string",
+        "nan",
+        "inf",
+        "float",
     ],
 )
 def test_element_boundary_table(element: object, readable: bool) -> None:
@@ -422,9 +429,7 @@ def test_element_boundary_table(element: object, readable: bool) -> None:
     """
 
     dataset = _dataset([_operand("probe", element)])
-    declaration = [
-        {"id": "d", "quantity": "probe", "unit": "1", "expression": "probe + 0"}
-    ]
+    declaration = [{"id": "d", "quantity": "probe", "unit": "1", "expression": "probe + 0"}]
     if not readable:
         with pytest.raises(DerivationRefused, match="derivation_dtype_mismatch:"):
             derive_dataset_variables(dataset, declaration)

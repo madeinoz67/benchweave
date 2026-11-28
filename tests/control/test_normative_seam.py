@@ -80,9 +80,7 @@ def _traversal_tree(tmp_path: Path, document_name: str) -> Path:
             json.dumps({"type": "object", "properties": {"bytes": {"const": marker}}}),
             encoding="utf-8",
         )
-    _write_manifest(
-        corpus, _otdp_entry([f"standards/otdp/{_ACTIVE}/../{_DEV}/{document_name}"])
-    )
+    _write_manifest(corpus, _otdp_entry([f"standards/otdp/{_ACTIVE}/../{_DEV}/{document_name}"]))
     return root
 
 

@@ -156,9 +156,7 @@ def test_compatible_attachment_is_admitted(
 def test_unsupported_envelope_version_is_refused(
     descriptor_raw: bytes, schema_documents: dict[str, JsonObject]
 ) -> None:
-    report = admit(
-        descriptor_raw, schema_documents, envelope_updates={"contract_version": "9.9.9"}
-    )
+    report = admit(descriptor_raw, schema_documents, envelope_updates={"contract_version": "9.9.9"})
     assert not report.valid
     assert "unsupported_version" in codes(report)
 

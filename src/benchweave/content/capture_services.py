@@ -135,9 +135,7 @@ class ScopedServicesBundle:
     async def transfer(self, transaction: dict[str, Any], context: Any) -> dict[str, Any]:
         """One bounded transport exchange, through the injected provider."""
         if self._transport is None:
-            raise NotImplementedError(
-                "transfer: no transport is bound to this session's services"
-            )
+            raise NotImplementedError("transfer: no transport is bound to this session's services")
         return await self._transfer(transaction, context)
 
     async def _transfer(self, transaction: dict[str, Any], context: Any) -> dict[str, Any]:
@@ -223,9 +221,7 @@ class CaptureServicesBundle(ScopedServicesBundle):
                         "waveform_f64le finalise requires waveform metadata: "
                         f"{field} is mandatory (the corpus captureManifest allOf)"
                     )
-        record = self._writer.finalise(
-            capture_id, self._wall(), self._context_key
-        )  # fresh stamp
+        record = self._writer.finalise(capture_id, self._wall(), self._context_key)  # fresh stamp
         manifest: dict[str, Any] = {
             "capture_id": capture_id,
             "format": fmt,
@@ -472,4 +468,3 @@ def _bind_runtime_evidence(transport: Any, bundle: Any) -> None:
     attach = getattr(transport, "attach_runtime_evidence", None)
     if attach is not None:
         attach(bundle.record_evidence)
-

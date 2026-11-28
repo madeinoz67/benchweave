@@ -47,9 +47,7 @@ class _Clock:
     def iso(self) -> str:
         from datetime import UTC, datetime
 
-        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace(
-            "+00:00", "Z"
-        )
+        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace("+00:00", "Z")
 
 
 def _compose(data_dir: Any, name: str, clock: _Clock) -> Any:
@@ -78,14 +76,10 @@ def apply_rig(tmp_path: Any) -> Any:
     with TestClient(app, base_url=_CLIENT_BASE) as client:
         record = _session(app, scopes=ADMIN)
         observe = _session(app, principal="watcher", scopes=OBSERVE)
-        yield SimpleNamespace(
-            app=app, client=client, clock=clock, record=record, observe=observe
-        )
+        yield SimpleNamespace(app=app, client=client, clock=clock, record=record, observe=observe)
 
 
-def _session(
-    app: Any, *, principal: str = "admin-op", scopes: frozenset[str]
-) -> Any:
+def _session(app: Any, *, principal: str = "admin-op", scopes: frozenset[str]) -> Any:
     sessions: SessionStore = app.state.ui_sessions
     code = sessions.mint_login_code(
         Identity(
@@ -99,9 +93,7 @@ def _session(
 
 
 def _get(rig: Any, path: str, record: Any) -> Any:
-    return rig.client.get(
-        path, cookies={"bw_session": record.session_id}, follow_redirects=False
-    )
+    return rig.client.get(path, cookies={"bw_session": record.session_id}, follow_redirects=False)
 
 
 def _post(rig: Any, path: str, record: Any, data: dict[str, str]) -> Any:
@@ -132,9 +124,7 @@ def _change_rows(rig: Any) -> list[tuple[str, str]]:
     none; G4-D2). Read-only SQL over the rig's database file."""
     connection = sqlite3.connect(f"file:{rig.app.state.g4_db_path}?mode=ro", uri=True)
     try:
-        return list(
-            connection.execute("SELECT change_id, state FROM changes ORDER BY change_id")
-        )
+        return list(connection.execute("SELECT change_id, state FROM changes ORDER BY change_id"))
     finally:
         connection.close()
 
@@ -309,9 +299,7 @@ def test_self_approval_is_not_offered(apply_rig: Any) -> None:
     affordance."""
     rig = apply_rig
     change_id = _submit(rig)
-    ref, _token = put_approval(
-        rig.app.state.g4_content, change_id=change_id, approver="admin-op"
-    )
+    ref, _token = put_approval(rig.app.state.g4_content, change_id=change_id, approver="admin-op")
     response = _load(rig, change_id, ref)
     assert response.status_code == 200, response.text[:600]
     assert 'data-bw-approval-approver="admin-op"' in response.text
@@ -330,9 +318,7 @@ def test_self_approval_forged_post_is_refused_pre_send(
     the seam never judged, so the record stays proposed."""
     rig = apply_rig
     change_id = _submit(rig)
-    ref, token = put_approval(
-        rig.app.state.g4_content, change_id=change_id, approver="admin-op"
-    )
+    ref, token = put_approval(rig.app.state.g4_content, change_id=change_id, approver="admin-op")
     loaded = _load(rig, change_id, ref)
     assert loaded.status_code == 200
     calls = _spy_on_apply(rig, monkeypatch)
@@ -352,9 +338,7 @@ def test_non_binding_approval_is_not_offered_and_not_sendable(
     is refused pre-send the same way."""
     rig = apply_rig
     change_id = _submit(rig)
-    ref, token = put_approval(
-        rig.app.state.g4_content, change_id="chg-not-this-one"
-    )
+    ref, token = put_approval(rig.app.state.g4_content, change_id="chg-not-this-one")
     response = _load(rig, change_id, ref)
     assert response.status_code == 200, response.text[:600]
     assert 'data-bw-approval-binds="false"' in response.text
@@ -377,9 +361,7 @@ def test_the_fire_time_read_ignores_a_stale_session_view(
     document names the session's own principal."""
     rig = apply_rig
     change_id = _submit(rig)
-    ref, token = put_approval(
-        rig.app.state.g4_content, change_id=change_id, approver="admin-op"
-    )
+    ref, token = put_approval(rig.app.state.g4_content, change_id=change_id, approver="admin-op")
     sessions: SessionStore = rig.app.state.ui_sessions
     sessions.record_change_approval(
         rig.record.session_id,
@@ -463,7 +445,7 @@ def test_the_applied_change_page_claims_no_generation_increment(apply_rig: Any) 
     page = _get(rig, f"/ui/changes/{change_id}", rig.record)
     assert page.status_code == 200, page.text[:500]
     assert 'data-bw-change-state="applied"' in page.text
-    assert 'data-bw-change-applied-generation' not in page.text
+    assert "data-bw-change-applied-generation" not in page.text
     assert "Generation 1 → 2" not in page.text
 
 

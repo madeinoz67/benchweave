@@ -129,9 +129,7 @@ def parse_junit_counts(path: Path) -> tuple[int, int, int, int]:
     return tests, failures, errors, skipped
 
 
-def format_gate_line(
-    name: str, counts: tuple[int, int, int, int] | None, status: str
-) -> str:
+def format_gate_line(name: str, counts: tuple[int, int, int, int] | None, status: str) -> str:
     cells = [str(value) for value in counts] if counts else ["-", "-", "-", "-"]
     return " ".join(["GATE", name, *cells, status])
 
@@ -186,22 +184,17 @@ def xdist_available(env: dict[str, str], cwd: Path) -> bool:
     return probe.returncode == 0
 
 
-def run_gate_cmd(
-    cmd: GateCmd, env: dict[str, str], cwd: Path, log_dir: Path
-) -> GateResult:
+def run_gate_cmd(cmd: GateCmd, env: dict[str, str], cwd: Path, log_dir: Path) -> GateResult:
     """Run one gate with output to a FILE — the true exit code comes from
     subprocess, immune to any downstream pipe."""
     log_path = log_dir / f"{cmd.name}.log"
     with log_path.open("wb") as out:
-        proc = subprocess.run(
-            cmd.args, cwd=cwd, env=env, stdout=out, stderr=subprocess.STDOUT
-        )
+        proc = subprocess.run(cmd.args, cwd=cwd, env=env, stdout=out, stderr=subprocess.STDOUT)
     counts = None
     if cmd.junit is not None and cmd.junit.exists():
         counts = parse_junit_counts(cmd.junit)
     collect_only = any(
-        arg in COLLECT_ONLY_FLAGS or arg.startswith("--collect-only=")
-        for arg in cmd.args
+        arg in COLLECT_ONLY_FLAGS or arg.startswith("--collect-only=") for arg in cmd.args
     )
     return GateResult(cmd.name, proc.returncode, counts, log_path, collect_only)
 

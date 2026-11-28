@@ -126,16 +126,12 @@ def _advanced_fixture(tmp_path: Path) -> Path:
     """
     from benchweave.standards.manifest import load_manifest
 
-    active = next(
-        entry.version for entry in load_manifest(REPO).standards if entry.id == "otdp"
-    )
+    active = next(entry.version for entry in load_manifest(REPO).standards if entry.id == "otdp")
     advanced = _next_patch(active)
     root = tmp_path / "root"
     root.mkdir()
     shutil.copytree(REPO / "standards", root / "standards")
-    shutil.copytree(
-        root / "standards" / "otdp" / active, root / "standards" / "otdp" / advanced
-    )
+    shutil.copytree(root / "standards" / "otdp" / active, root / "standards" / "otdp" / advanced)
     corpus_path = root / "standards" / "corpus-manifest.json"
     corpus = json.loads(corpus_path.read_bytes())
     existing = {row["path"] for row in corpus["files"]}
@@ -200,9 +196,9 @@ def test_vr45_the_within_range_form_passes_the_advanced_fixture(
     served = _served_otdp(root)
     committed = next(
         entry["version"]
-        for entry in json.loads(
-            (REPO / "standards" / "standards-manifest.json").read_bytes()
-        )["standards"]
+        for entry in json.loads((REPO / "standards" / "standards-manifest.json").read_bytes())[
+            "standards"
+        ]
         if entry["id"] == "otdp"
     )
     assert served >= {"0.2.0", "0.2.2", committed}, served

@@ -36,9 +36,7 @@ class CustomBuildHook(BuildHookInterface):
     def initialize(self, version, build_data):
         if self.target_name != "wheel":
             return
-        build_data.setdefault("force_include", {}).update(
-            _contracts_rows(os.fspath(self.root))
-        )
+        build_data.setdefault("force_include", {}).update(_contracts_rows(os.fspath(self.root)))
 
 
 def _contracts_rows(root: str) -> dict[str, str]:

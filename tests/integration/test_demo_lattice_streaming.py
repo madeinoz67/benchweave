@@ -253,9 +253,7 @@ def _build_run_lattice(root: Path) -> Path:
         "description": "Demo-lattice streaming harness procedure (synthetic).",
         "mode": "gateway_owned",
         "safety_policy": {"id": "sim-policy", "version": "0.1.0"},
-        "roles": [
-            {"id": "supply", "required_profiles": [], "channels": ["output"]}
-        ],
+        "roles": [{"id": "supply", "required_profiles": [], "channels": ["output"]}],
         # Commissioned budgets (issue #576 de-timing): under TestClock the
         # only residual real-clock enforcement is the bridge's asyncio.timeout
         # (virtual deadline value, real seconds), so the step/body/domain
@@ -494,8 +492,7 @@ def test_demo_lattice_admits_and_streams(tmp_path: Path) -> None:
         # returns to 0.0 once the protective transition disables it.
         payloads: list[dict[str, Any]] = []
         for (artifact_id,) in store.connection.execute(
-            "SELECT artifact_id FROM evidence "
-            "WHERE kind = 'event_log' AND context_key = ?",
+            "SELECT artifact_id FROM evidence WHERE kind = 'event_log' AND context_key = ?",
             (f"run:{run_id}",),
         ).fetchall():
             blob = store.connection.execute(
@@ -505,8 +502,7 @@ def test_demo_lattice_admits_and_streams(tmp_path: Path) -> None:
         voltage_values = [
             float(event["reading"]["value"])
             for event in payloads
-            if event["kind"] == "telemetry"
-            and event["reading"]["parameter"] == "output_voltage_v"
+            if event["kind"] == "telemetry" and event["reading"]["parameter"] == "output_voltage_v"
         ]
         assert voltage_values and all(value == 5.0 for value in voltage_values), voltage_values
 

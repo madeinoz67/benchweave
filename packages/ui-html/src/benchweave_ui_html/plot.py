@@ -145,9 +145,7 @@ def resolve_hints(
             and hint_of[assignment.channel_id].color_role == "accent"
         ]
         if candidates:
-            accent_winner = min(
-                candidates, key=lambda a: declaration_order.index(a.channel_id)
-            )
+            accent_winner = min(candidates, key=lambda a: declaration_order.index(a.channel_id))
     resolved: list[ResolvedTrace] = []
     for assignment in assignments:
         hint = hint_of[assignment.channel_id]
@@ -220,9 +218,7 @@ def assign_axes(traces: Sequence[TraceSpec]) -> AxesModel:
     if len(distinct) > 2:
         return AxesModel(refusal=True, units=(), trace_axis={})
     axis_of_unit = {unit: str(number + 1) for number, unit in enumerate(distinct)}
-    trace_axis = {
-        trace.channel_id: axis_of_unit[trace.unit.strip() or None] for trace in traces
-    }
+    trace_axis = {trace.channel_id: axis_of_unit[trace.unit.strip() or None] for trace in traces}
     return AxesModel(refusal=False, units=tuple(distinct), trace_axis=trace_axis)
 
 
@@ -400,9 +396,7 @@ def compose_plot(
     declaration_order = [trace.channel_id for trace in traces]
     assignments = assign_slots(declaration_order)
     axes = assign_axes(traces)
-    hidden = {
-        channel for channel, hint in hints.items() if not hint.visible
-    }
+    hidden = {channel for channel, hint in hints.items() if not hint.visible}
     axes = filter_axes(axes, traces, hidden)
     resolved = resolve_hints(
         assignments, hints, declaration_order, theme_resolves_muted=theme_resolves_muted
@@ -429,9 +423,7 @@ def compose_plot(
                 symbol=trace_row.assignment.symbol,
                 hidden=trace_row.hidden,
                 axis=axis_by_unit.get(unit, "") if not trace_row.hidden else "",
-                provenance_kind=(
-                    trace.provenance if trace.provenance != "measured" else None
-                ),
+                provenance_kind=(trace.provenance if trace.provenance != "measured" else None),
                 provenance_marker=marker,
                 provenance_disclosure=disclosure,
             )

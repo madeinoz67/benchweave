@@ -43,9 +43,7 @@ class _Clock:
     def iso(self) -> str:
         from datetime import UTC, datetime
 
-        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace(
-            "+00:00", "Z"
-        )
+        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace("+00:00", "Z")
 
 
 def _compose(data_dir: Any, name: str, clock: _Clock) -> Any:
@@ -73,14 +71,10 @@ def admin_rig(tmp_path: Any) -> Any:
     with TestClient(app, base_url=_CLIENT_BASE) as client:
         record = _session(app, scopes=ADMIN)
         observe = _session(app, principal="watcher", scopes=OBSERVE)
-        yield SimpleNamespace(
-            app=app, client=client, clock=clock, record=record, observe=observe
-        )
+        yield SimpleNamespace(app=app, client=client, clock=clock, record=record, observe=observe)
 
 
-def _session(
-    app: Any, *, principal: str = "admin-op", scopes: frozenset[str]
-) -> Any:
+def _session(app: Any, *, principal: str = "admin-op", scopes: frozenset[str]) -> Any:
     sessions: SessionStore = app.state.ui_sessions
     code = sessions.mint_login_code(
         Identity(
@@ -94,9 +88,7 @@ def _session(
 
 
 def _get(rig: Any, path: str, record: Any) -> Any:
-    return rig.client.get(
-        path, cookies={"bw_session": record.session_id}, follow_redirects=False
-    )
+    return rig.client.get(path, cookies={"bw_session": record.session_id}, follow_redirects=False)
 
 
 def _post(rig: Any, path: str, record: Any, data: dict[str, str]) -> Any:
@@ -127,9 +119,7 @@ def _change_rows(rig: Any) -> list[tuple[str, str]]:
     none; G4-D2). Read-only SQL over the rig's database file."""
     connection = sqlite3.connect(f"file:{rig.app.state.g4_db_path}?mode=ro", uri=True)
     try:
-        return list(
-            connection.execute("SELECT change_id, state FROM changes ORDER BY change_id")
-        )
+        return list(connection.execute("SELECT change_id, state FROM changes ORDER BY change_id"))
     finally:
         connection.close()
 
@@ -153,7 +143,7 @@ def test_admin_region_renders_on_the_bench_page(admin_rig: Any) -> None:
     assert 'pattern="[0-9a-f]{64}"' in response.text
     assert 'name="reason" type="text" required minlength="1"' in response.text
     assert 'name="expected_generation" type="number"' in response.text
-    assert 'data-bw-change-none' in response.text  # no rows yet
+    assert "data-bw-change-none" in response.text  # no rows yet
 
 
 def test_observe_session_renders_the_disabled_submit(admin_rig: Any) -> None:
@@ -209,9 +199,7 @@ def test_same_request_id_different_body_conflicts(admin_rig: Any) -> None:
     conflict row."""
     rig = admin_rig
     _post(rig, f"/ui/benches/{_BENCH}/changes", rig.record, _form())
-    response = _post(
-        rig, f"/ui/benches/{_BENCH}/changes", rig.record, _form(reason="different")
-    )
+    response = _post(rig, f"/ui/benches/{_BENCH}/changes", rig.record, _form(reason="different"))
     assert response.status_code == 409, response.text[:500]
     assert 'data-bw-failure="conflict"' in response.text
 
@@ -240,7 +228,7 @@ def test_review_page_renders_the_ten_field_record(admin_rig: Any) -> None:
     page = _get(rig, f"/ui/changes/{change_id}", rig.record)
     assert page.status_code == 200, page.text[:500]
     assert f'data-bw-change-id="{change_id}"' in page.text
-    assert 'data-bw-change-bench-id' in page.text
+    assert "data-bw-change-bench-id" in page.text
     assert ">trip_reset<" in page.text
     assert 'data-bw-change-state="proposed"' in page.text
     assert "reset after a clean bench" in page.text
@@ -357,11 +345,7 @@ def test_submit_no_response_reconcile_is_executable_from_the_refusal_body(
     assert replay.status_code == 504, replay.text[:500]
     assert "data-bw-change-resubmit" in replay.text, replay.text[:500]
     assert f'hx-post="/ui/benches/{_BENCH}/changes"' in replay.text
-    fields = dict(
-        re.findall(
-            r'<input type="hidden" name="([^"]+)" value="([^"]*)"', replay.text
-        )
-    )
+    fields = dict(re.findall(r'<input type="hidden" name="([^"]+)" value="([^"]*)"', replay.text))
     assert fields.get("request_id") == "ui-g4submit0001", fields
     assert fields.get("kind") == "trip_reset", fields
     assert fields.get("target_sha256") == "0" * 64, fields
@@ -370,9 +354,7 @@ def test_submit_no_response_reconcile_is_executable_from_the_refusal_body(
 
     # Posting the carried form back: §9 returns the ORIGINAL change.
     monkeypatch.undo()
-    resubmitted = _post(
-        rig, f"/ui/benches/{_BENCH}/changes", rig.record, fields
-    )
+    resubmitted = _post(rig, f"/ui/benches/{_BENCH}/changes", rig.record, fields)
     assert resubmitted.status_code == 200, resubmitted.text[:500]
     assert _change_rows(rig) == rows_before
     ids = re.findall(r'data-bw-change-id="(chg-[0-9a-f]+)"', resubmitted.text)

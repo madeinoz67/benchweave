@@ -25,6 +25,7 @@ bytes are unauthenticated by design: a local process that can write the
 dev root can forge lifecycle state. That limitation is accepted and
 documented, not hidden.
 """
+
 from __future__ import annotations
 
 import hashlib

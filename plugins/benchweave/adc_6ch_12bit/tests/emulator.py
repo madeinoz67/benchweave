@@ -135,15 +135,16 @@ class AdcEmulator:
             self._set_frame_format(frame)
         elif frame.type == int(codec.FrameType.SET_AVERAGING):
             self.averaging = (
-                int.from_bytes(frame.payload[:2], "little")
-                if len(frame.payload) >= 2
-                else 0
+                int.from_bytes(frame.payload[:2], "little") if len(frame.payload) >= 2 else 0
             )
-            self._out += self._encode(codec.Frame(
-                type=int(codec.FrameType.ACK), seq=0,
-                payload=bytes((int(codec.FrameType.SET_AVERAGING),))
-                + self.averaging.to_bytes(2, "little"),
-            ))
+            self._out += self._encode(
+                codec.Frame(
+                    type=int(codec.FrameType.ACK),
+                    seq=0,
+                    payload=bytes((int(codec.FrameType.SET_AVERAGING),))
+                    + self.averaging.to_bytes(2, "little"),
+                )
+            )
         elif frame.type == int(codec.FrameType.SET_CHANNELS):
             if len(frame.payload) < 1 or frame.payload[0] == 0 or frame.payload[0] > 0x3F:
                 self._out += self._nak(codec.FrameType.SET_CHANNELS, codec.ErrorCode.BAD_PARAMETER)
@@ -181,21 +182,18 @@ class AdcEmulator:
             )
         else:
             active = [c for c in range(codec.N_CHANNELS) if self.channel_mask & (1 << c)]
-            values = tuple(
-                (self.counter * 7 + 100 * c) & 0x0FFF for c in active
-            )
+            values = tuple((self.counter * 7 + 100 * c) & 0x0FFF for c in active)
             payload = codec.build_sample_payload(self.counter, values)
         self.counter += 1
-        return self._encode(codec.Frame(
-            type=int(codec.FrameType.SAMPLE), seq=0, payload=payload
-        ))
+        return self._encode(codec.Frame(type=int(codec.FrameType.SAMPLE), seq=0, payload=payload))
 
     def _encode(self, frame: codec.Frame) -> bytes:
         return codec.encode_frame(frame)
 
     def _ack(self, command: codec.FrameType, value: int) -> bytes:
         frame = codec.Frame(
-            type=int(codec.FrameType.ACK), seq=0,
+            type=int(codec.FrameType.ACK),
+            seq=0,
             payload=bytes((int(command),)) + value.to_bytes(2, "little"),
         )
         if self.drop_ack_once is not None and int(command) == int(self.drop_ack_once):
@@ -204,21 +202,24 @@ class AdcEmulator:
         return self._encode(frame)
 
     def _nak(self, command: codec.FrameType, error: int) -> bytes:
-        return self._encode(codec.Frame(
-            type=int(codec.FrameType.NAK), seq=0,
-            payload=bytes((int(command), error)),
-        ))
+        return self._encode(
+            codec.Frame(
+                type=int(codec.FrameType.NAK),
+                seq=0,
+                payload=bytes((int(command), error)),
+            )
+        )
 
     def _queue_identify(self, seq: int) -> None:
         if self.variant == "v1":
             payload = bytes((1, 0, 2, codec.N_CHANNELS, 12))
         else:
-            payload = bytes(
-                (2, FW_MAJOR, FW_MINOR, codec.N_CHANNELS, 12)
-            ) + EMU_CAPS.to_bytes(2, "little")
-        self._out += self._encode(codec.Frame(
-            type=int(codec.FrameType.IDENTIFY_RSP), seq=seq, payload=payload
-        ))
+            payload = bytes((2, FW_MAJOR, FW_MINOR, codec.N_CHANNELS, 12)) + EMU_CAPS.to_bytes(
+                2, "little"
+            )
+        self._out += self._encode(
+            codec.Frame(type=int(codec.FrameType.IDENTIFY_RSP), seq=seq, payload=payload)
+        )
 
     def _set_baud(self, frame: codec.Frame) -> None:
         if self.variant in ("v1", "v2_nak_baud"):
@@ -238,8 +239,7 @@ class AdcEmulator:
         self.baud = baud
         self._silent = self.variant == "silent_revert"
         self._revert_deadline = (
-            None if baud == codec.SUPPORTED_BAUDS[0]
-            else time.monotonic() + self.t_revert_s
+            None if baud == codec.SUPPORTED_BAUDS[0] else time.monotonic() + self.t_revert_s
         )
 
     def _set_frame_format(self, frame: codec.Frame) -> None:

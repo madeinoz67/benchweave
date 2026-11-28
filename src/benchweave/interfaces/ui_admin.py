@@ -77,8 +77,7 @@ _TWO_PHASE_NOTE = (
 
 #: §2.4's reconciliation route, in the contract's own terms.
 _RECONCILIATION_NOTE = (
-    "Read the record, then file a NEW change if warranted; never re-apply"
-    " this one."
+    "Read the record, then file a NEW change if warranted; never re-apply this one."
 )
 
 
@@ -145,9 +144,8 @@ class AdminRoutes:
             bound_generation = int(body.get("expected_generation", -1))
         except (TypeError, ValueError):
             bound_generation = -1
-        binds = (
-            bound_change == str(change.get("change_id", ""))
-            and bound_generation == int(change.get("expected_generation", -1))
+        binds = bound_change == str(change.get("change_id", "")) and bound_generation == int(
+            change.get("expected_generation", -1)
         )
         return ApprovalView(
             sha256=sha256,
@@ -194,8 +192,7 @@ class AdminRoutes:
                 change = self._operations.change_get(identity, change_id)
             except OperationFailure:
                 _LOG.warning(
-                    "change %s left this session's reach; skipped in the"
-                    " administration render",
+                    "change %s left this session's reach; skipped in the administration render",
                     change_id,
                 )
                 continue
@@ -266,9 +263,7 @@ class AdminRoutes:
         apply affordances, and the submit form (or its disabled shape)."""
         has_admin = self._has_admin(record)
         views = self._sessions.change_views_for_bench(record.session_id, bench_id)
-        blocked = (
-            self._blocked_changes(record, identity, bench_id) if has_admin else []
-        )
+        blocked = self._blocked_changes(record, identity, bench_id) if has_admin else []
         rows: list[dict[str, Any]] = []
         for change_id in sorted(views):
             try:
@@ -362,7 +357,7 @@ class AdminRoutes:
             return ""
         if state == "applied":
             increment = (
-                f'Generation {escape(str(change.get("expected_generation", "")))}'
+                f"Generation {escape(str(change.get('expected_generation', '')))}"
                 f" → {escape(str(bench_generation))}"
                 if bench_generation is not None
                 else ""
@@ -420,9 +415,7 @@ class AdminRoutes:
         else:
             parts.append(self._approval_facts_html(change_id, approval))
             parts.append(
-                self._apply_control_html(
-                    record, identity, change_id, approval, inhibiting
-                )
+                self._apply_control_html(record, identity, change_id, approval, inhibiting)
             )
         parts.append("</section>")
         return "".join(parts)
@@ -578,9 +571,7 @@ class AdminRoutes:
         except ValueError:
             return self._failure_page(
                 OperationFailure(
-                    failure(
-                        "invalid_request", "expected_generation must be an integer"
-                    )
+                    failure("invalid_request", "expected_generation must be an integer")
                 ),
                 request,
             )
@@ -658,9 +649,7 @@ class AdminRoutes:
             return self._failure_page(fail, request)
         bench_id = str(change.get("bench_id", ""))
         blocked = (
-            self._blocked_changes(record, identity, bench_id)
-            if self._has_admin(record)
-            else []
+            self._blocked_changes(record, identity, bench_id) if self._has_admin(record) else []
         )
         return self._page(
             "change.j2",
@@ -733,8 +722,7 @@ class AdminRoutes:
                 OperationFailure(
                     failure(
                         "invalid_request",
-                        "the apply form carries its request id and the approver"
-                        " token",
+                        "the apply form carries its request id and the approver token",
                     )
                 ),
                 request,
@@ -815,9 +803,7 @@ class AdminRoutes:
             # row with the change-honest reconcile. An in-process adapter
             # cannot honestly produce this; the suite induces it (the G2
             # §7-F posture).
-            return HTMLResponse(
-                render_no_response_change_apply(change_id), status_code=504
-            )
+            return HTMLResponse(render_no_response_change_apply(change_id), status_code=504)
         try:
             bench = self._operations.bench_get(identity, bench_id)
             generation = int(bench.get("generation", 0))
@@ -879,9 +865,7 @@ class AdminRoutes:
             bench = self._operations.bench_get(identity, view.bench_id)
         except OperationFailure as fail:
             return self._failure_page(fail, request)
-        return HTMLResponse(
-            self.region_html(record, identity, bench, view.bench_id)
-        )
+        return HTMLResponse(self.region_html(record, identity, bench, view.bench_id))
 
 
 def register_admin_routes(

@@ -226,6 +226,7 @@ def test_malformed_pin_fails_closed_at_the_main_level(monkeypatch: Any) -> None:
     assert code == EXIT_INDETERMINATE
     assert "pin_malformed" in _stderr_of(drift.main, [])
 
+
 # --- main(): the wiring, in-process with injected readers ----------------------
 
 
@@ -271,8 +272,12 @@ def test_main_tag_pin_fetch_failure_reads_indeterminate(monkeypatch: Any) -> Non
     identical sensitivity to the old gate, never worse."""
     drift = _load()
     _wired(
-        drift, monkeypatch,
-        gitlink=_synth("a4"), pin="v0.4.1", output=None, fetch_raises=True,
+        drift,
+        monkeypatch,
+        gitlink=_synth("a4"),
+        pin="v0.4.1",
+        output=None,
+        fetch_raises=True,
     )
     assert drift.main([]) == EXIT_INDETERMINATE
 
@@ -319,7 +324,6 @@ def test_main_sha_pin_fetch_failure_stays_green_with_a_notice(monkeypatch: Any) 
 
     monkeypatch.setattr(drift, "remote_tag_list", _boom)
     assert drift.main([]) == EXIT_OK
-
 
 
 # --- black-box: the real CLI against local repositories, zero network ----------
@@ -406,10 +410,7 @@ def _declare(gateway: Path, pin: str, url: str = _SYNTHETIC_URL) -> None:
     40-hex SHA — writing a SHA is how a train declares itself."""
     text = gateway / ".gitmodules"
     text.write_text(
-        '[submodule "packages/sdk"]\n'
-        f"\tpath = packages/sdk\n"
-        f"\turl = {url}\n"
-        f"\tpin = {pin}\n",
+        f'[submodule "packages/sdk"]\n\tpath = packages/sdk\n\turl = {url}\n\tpin = {pin}\n',
         encoding="utf-8",
     )
     _git(gateway, "add", ".gitmodules")
@@ -467,9 +468,7 @@ def test_black_box_trailing_pin_warns(tmp_path: Path) -> None:
     _declare(gateway, "v0.3.1", url=str(remote))
     proc = _run_script("--repo", str(gateway), "--remote", str(remote))
     assert proc.returncode == EXIT_OK, proc.stdout + proc.stderr
-    assert "::warning::pin v0.3.1 trails latest v0.4.1 — pairing pending" in (
-        proc.stdout
-    )
+    assert "::warning::pin v0.3.1 trails latest v0.4.1 — pairing pending" in (proc.stdout)
 
 
 @pytest.mark.wincore
@@ -495,9 +494,7 @@ def test_black_box_unreachable_remote_fails_closed_with_distinct_code(
     """Tag pin + unreachable remote: exit 2, not 0 and not 1 — a blip must
     never read as 'no drift' (identical sensitivity, never worse)."""
     _, gateway, _, _ = _repo_pair(tmp_path)
-    proc = _run_script(
-        "--repo", str(gateway), "--remote", str(tmp_path / "no-such-remote")
-    )
+    proc = _run_script("--repo", str(gateway), "--remote", str(tmp_path / "no-such-remote"))
     assert proc.returncode == EXIT_INDETERMINATE, proc.stdout + proc.stderr
     assert "indeterminate" in (proc.stdout + proc.stderr).lower()
 
@@ -583,17 +580,12 @@ def test_working_tree_pin_edit_cannot_green_a_committed_red_repo(
     assert proc.returncode == EXIT_DRIFT, proc.stdout + proc.stderr
     # the working-tree edit: pin re-written (NOT committed) to match the mount
     (gateway / ".gitmodules").write_text(
-        '[submodule "packages/sdk"]\n'
-        "\tpath = packages/sdk\n"
-        f"\turl = {remote}\n"
-        f"\tpin = {other}\n",
+        f'[submodule "packages/sdk"]\n\tpath = packages/sdk\n\turl = {remote}\n\tpin = {other}\n',
         encoding="utf-8",
     )
     proc = _run_script("--repo", str(gateway), "--remote", str(remote))
     assert proc.returncode == EXIT_DRIFT, (
-        "a working-tree pin edit greened a committed-red repo:\n"
-        + proc.stdout
-        + proc.stderr
+        "a working-tree pin edit greened a committed-red repo:\n" + proc.stdout + proc.stderr
     )
     assert "indeterminate" not in (proc.stdout + proc.stderr).lower()
 
@@ -615,9 +607,7 @@ def test_self_referential_root_is_green() -> None:
     v0.8.0 mount — the split-motion state this arm exists to catch."""
     proc = _run_script("--repo", str(ROOT))
     assert proc.returncode == EXIT_OK, (
-        "the checked-out root is not at its declared pin:\n"
-        + proc.stdout
-        + proc.stderr
+        "the checked-out root is not at its declared pin:\n" + proc.stdout + proc.stderr
     )
 
 

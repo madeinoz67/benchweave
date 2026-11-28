@@ -49,9 +49,7 @@ def _provider_fixtures(tmp_path: Path) -> Path:
     descriptor = json.loads((EXAMPLES / "reference-hid-meter.json").read_text())
     contract_raw = (EXAMPLES / "reference-provider.json").read_bytes()
     (fixtures / "reference-provider.json").write_bytes(contract_raw)
-    descriptor["transport"]["provider"]["sha256"] = hashlib.sha256(
-        contract_raw
-    ).hexdigest()
+    descriptor["transport"]["provider"]["sha256"] = hashlib.sha256(contract_raw).hexdigest()
     (fixtures / "descriptor-provider.json").write_text(json.dumps(descriptor, indent=2))
     contract = json.loads(contract_raw)
     settings = {
@@ -65,9 +63,7 @@ def _provider_fixtures(tmp_path: Path) -> Path:
                 "document": "reference-provider.json",
             }
         ],
-        "connections": [
-            {"connection_key": "power_meter", "provider_id": contract["id"]}
-        ],
+        "connections": [{"connection_key": "power_meter", "provider_id": contract["id"]}],
     }
     (fixtures / "transport-settings.json").write_text(json.dumps(settings, indent=2))
     # The commissioned-endpoint sibling (issue #568 presence rule): the
@@ -106,9 +102,7 @@ def _provider_fixtures(tmp_path: Path) -> Path:
     commissioning = json.loads((fixtures / "commissioning.json").read_text())
     commissioning["bench"]["sha256"] = bench_sha
     (fixtures / "commissioning.json").write_text(json.dumps(commissioning, indent=2))
-    commissioning_sha = hashlib.sha256(
-        (fixtures / "commissioning.json").read_bytes()
-    ).hexdigest()
+    commissioning_sha = hashlib.sha256((fixtures / "commissioning.json").read_bytes()).hexdigest()
     binding = json.loads((fixtures / "run-binding.json").read_text())
     binding["bench"]["sha256"] = bench_sha
     binding["commissioning"]["sha256"] = commissioning_sha
@@ -160,14 +154,9 @@ def test_the_spooled_pin_resolves_inside_the_spool(tmp_path: Path) -> None:
     spool = tmp_path / "spool"
     spool.mkdir()
     app_module._spool_documents(content, binding_ref, fixtures, spool)
-    descriptor = json.loads(
-        (fixtures / "descriptor-provider.json").read_text()
-    )
+    descriptor = json.loads((fixtures / "descriptor-provider.json").read_text())
     pinned = spool / descriptor["transport"]["provider"]["path"]
     assert pinned.is_file(), "the pinned contract was not spooled beside the descriptor"
     original = (fixtures / descriptor["transport"]["provider"]["path"]).read_bytes()
     assert pinned.read_bytes() == original
-    assert (
-        hashlib.sha256(original).hexdigest()
-        == descriptor["transport"]["provider"]["sha256"]
-    )
+    assert hashlib.sha256(original).hexdigest() == descriptor["transport"]["provider"]["sha256"]

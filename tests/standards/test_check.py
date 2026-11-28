@@ -23,9 +23,7 @@ def _sdk_copy(tmp_path: Path) -> Path:
     sdk = tmp_path / "sdk"
     (sdk / "src/benchweave_sdk").mkdir(parents=True)
     shutil.copy2(source / "standards-lock.json", sdk / "standards-lock.json")
-    shutil.copytree(
-        source / "src/benchweave_sdk/standards", sdk / "src/benchweave_sdk/standards"
-    )
+    shutil.copytree(source / "src/benchweave_sdk/standards", sdk / "src/benchweave_sdk/standards")
     shutil.copy2(source / "pyproject.toml", sdk / "pyproject.toml")
     return sdk
 
@@ -150,9 +148,7 @@ def test_lock_omitting_standard_is_pin_incompatible(tmp_path: Path) -> None:
     # Multi-version: dropping ONE row of an id leaves its other carried
     # versions — the omission is served_set_drift; dropping EVERY row of an
     # id is the pin-incompatible shape the prefix names.
-    lock["standards"] = [
-        row for row in lock["standards"] if row["id"] != "otdp"
-    ]
+    lock["standards"] = [row for row in lock["standards"] if row["id"] != "otdp"]
     _write_lock(sdk, lock)
     failures = run_check(ROOT, sdk)
     assert "pinned_sdk_incompatible" in _prefixes(failures)
@@ -324,9 +320,7 @@ def test_mirror_refusal_names_uninitialized_submodule(tmp_path: Path) -> None:
     failures = run_check(repo)
     state = [f for f in failures if f.startswith("sdk_compatibility_drift:")]
     assert len(state) == 1
-    assert state[0].startswith(
-        "sdk_compatibility_drift: submodule packages/sdk is not initialized"
-    )
+    assert state[0].startswith("sdk_compatibility_drift: submodule packages/sdk is not initialized")
     assert "run git submodule update --init packages/sdk" in state[0]
     assert not re.search(r"[0-9a-f]{40}", state[0]), (
         "the uninitialized refusal carries no SHAs — a superproject HEAD must "
@@ -677,14 +671,9 @@ _HEAD_NO_CANDIDATE: dict[str, object] = {
 
 
 def test_versions_glance_marks_a_candidate_head(tmp_path: Path) -> None:
-    root = _glance_root(
-        tmp_path, {**_HEAD_NO_CANDIDATE, "candidate": True}
-    )
+    root = _glance_root(tmp_path, {**_HEAD_NO_CANDIDATE, "candidate": True})
     lines = _glance_lines(root)
-    assert (
-        "standard demo dev-head 0.2.0-dev (opened 2026-09-23, release candidate)"
-        in lines
-    ), lines
+    assert "standard demo dev-head 0.2.0-dev (opened 2026-09-23, release candidate)" in lines, lines
 
 
 def test_versions_glance_head_line_is_unchanged_without_the_marker(tmp_path: Path) -> None:
@@ -750,10 +739,7 @@ def test_an_unmarked_multi_row_lock_refuses_instead_of_picking_a_row(
     _write_lock(sdk, lock)
     failures = run_check(ROOT, sdk)
     assert "lock_invalid" in _prefixes(failures)
-    assert any(
-        line.startswith("lock_invalid: otdp ") and "active" in line
-        for line in failures
-    )
+    assert any(line.startswith("lock_invalid: otdp ") and "active" in line for line in failures)
 
 
 def test_a_multi_marked_lock_refuses_instead_of_picking_the_first(tmp_path: Path) -> None:
@@ -817,9 +803,7 @@ def _plugin_package(root: Path, *, interval: str) -> Path:
                 "adapter_api_version": "1.1",
                 "sha256": {
                     path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-                    for path in sorted(
-                        (root / "standards/otdp/0.2.2").iterdir()
-                    )
+                    for path in sorted((root / "standards/otdp/0.2.2").iterdir())
                     if path.is_file()
                 },
             }
@@ -844,9 +828,9 @@ def test_check_names_plugin_lock_drift(tmp_path: Path) -> None:
     root = _standards_root(tmp_path)
     _plugin_package(root, interval=">=0.2.0,<0.2.2")
     failures = run_check(root, sdk)
-    assert any(
-        line.startswith("plugin_lock_drift: plugins/acme/widget") for line in failures
-    ), failures
+    assert any(line.startswith("plugin_lock_drift: plugins/acme/widget") for line in failures), (
+        failures
+    )
 
 
 def test_check_plugin_lane_is_silent_on_an_agreeing_package(tmp_path: Path) -> None:
@@ -881,9 +865,7 @@ def test_check_surfaces_a_retained_yanked_pin_as_a_non_failing_warning(
     package = root / "plugins" / "acme" / "widget"
     (package / "contracts").mkdir(parents=True)
     (package / "contracts" / "constraints.json").write_text(
-        json.dumps(
-            {"constraint_version": 1, "standards": {"otdp": ">=0.2.0,<0.3.0"}, "opt_in": {}}
-        )
+        json.dumps({"constraint_version": 1, "standards": {"otdp": ">=0.2.0,<0.3.0"}, "opt_in": {}})
     )
     (package / "contracts" / "lock.json").write_text(
         json.dumps(
@@ -895,9 +877,7 @@ def test_check_surfaces_a_retained_yanked_pin_as_a_non_failing_warning(
                 "adapter_api_version": "1.1",
                 "sha256": {
                     path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-                    for path in sorted(
-                        (root / "standards/otdp/0.2.1").iterdir()
-                    )
+                    for path in sorted((root / "standards/otdp/0.2.1").iterdir())
                     if path.is_file()
                 },
             }

@@ -50,11 +50,7 @@ def _tree(tmp_path: Path) -> Path:
         {"profiles": [{"id": profile} for profile in PROFILES]},
     )
     _write(
-        root
-        / "standards"
-        / "plugin-ui-class-reference"
-        / REFERENCE_VERSION
-        / "class-alpha.json",
+        root / "standards" / "plugin-ui-class-reference" / REFERENCE_VERSION / "class-alpha.json",
         {"profile_id": "otdp.alpha/1.0.0"},
     )
     _write(
@@ -87,11 +83,7 @@ def test_a_declared_class_with_nothing_accounting_for_it_reds(tmp_path: Path) ->
 def test_a_reference_naming_an_undeclared_profile_reds(tmp_path: Path) -> None:
     root = _tree(tmp_path)
     _write(
-        root
-        / "standards"
-        / "plugin-ui-class-reference"
-        / REFERENCE_VERSION
-        / "class-delta.json",
+        root / "standards" / "plugin-ui-class-reference" / REFERENCE_VERSION / "class-delta.json",
         {"profile_id": "otdp.delta/1.0.0"},
     )
     messages = _messages(root)

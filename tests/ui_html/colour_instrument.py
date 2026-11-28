@@ -300,8 +300,10 @@ def labs_for(hex_value: str, condition: str) -> tuple[Lab, Lab]:
     if condition == "normal":
         lab = rgb_to_lab(rgb)
         return (lab, lab)
-    second = brettel_tritan(rgb) if condition == "tritanopia" else simulate_linear(
-        rgb, VIENOT[condition]
+    second = (
+        brettel_tritan(rgb)
+        if condition == "tritanopia"
+        else simulate_linear(rgb, VIENOT[condition])
     )
     return (rgb_to_lab(simulate_linear(rgb, MACHADO[condition])), rgb_to_lab(second))
 

@@ -92,9 +92,7 @@ MOCKUP = REPO_ROOT / "docs/internal/ui-styleguide-mockups/class-daq.html"
 #: (the design record §4 walks its bytes); regenerating the fixture
 #: from that commit must reproduce it byte-for-byte, and a drifted
 #: upstream descriptor is a finding to surface, never a silent pass.
-PARKVIEW_FIXTURE = (
-    REPO_ROOT / "tests/ui_html/fixtures/parkview-adc-6ch-12bit-descriptor.json"
-)
+PARKVIEW_FIXTURE = REPO_ROOT / "tests/ui_html/fixtures/parkview-adc-6ch-12bit-descriptor.json"
 
 #: The capture classes' hook families (the L13 census extension,
 #: second capture instance): the run panel's ``bw-button`` joins the
@@ -115,9 +113,7 @@ DAQ_CONTAINERS: dict[str, str] = {
 #: cursor pair with its Δ readout, and the unit/calibration context
 #: line (the daq's own: a raw-counts digitiser's honest face). They
 #: carry NO ``bw-`` hook.
-DAQ_IDIOMS: frozenset[str] = frozenset(
-    {"trigger-marker", "cursor-pair", "calibration-context"}
-)
+DAQ_IDIOMS: frozenset[str] = frozenset({"trigger-marker", "cursor-pair", "calibration-context"})
 
 #: component name -> the §E.1 hook root the mockup carries for it.
 COMPONENT_HOOKS: dict[str, str] = {
@@ -173,9 +169,7 @@ def _derived_six_channel_fixture() -> dict[str, Any]:
     return document
 
 
-def _structural_counters(
-    reference: dict[str, Any], descriptor: dict[str, Any]
-) -> dict[str, int]:
+def _structural_counters(reference: dict[str, Any], descriptor: dict[str, Any]) -> dict[str, int]:
     """The closed counter set over (reference x fixture): every counter is
     an expression over the fixture's declared channels, their declared
     quantities, and the capture layout's declared run children — never a
@@ -183,9 +177,7 @@ def _structural_counters(
     channels = _analogue_channels(reference, descriptor)
     n_analogue_channels = len(channels)
     n_trace_variables = sum(len(c["quantities"]) for c in channels)
-    capture = next(
-        lp for lp in reference["layouts"] if lp["page_id"] == "capture"
-    )
+    capture = next(lp for lp in reference["layouts"] if lp["page_id"] == "capture")
     run = next(s for s in capture["sections"] if s["id"] == "run")
     slots = reference["slots"]
     n_run_actions = 0
@@ -285,8 +277,7 @@ def test_every_hook_sits_on_its_contract_root_and_container() -> None:
             # the stack at recording time holds ANCESTORS only (the
             # current element is appended after the hook check)
             assert any(
-                container in ancestor_classes
-                for _ancestor_tag, ancestor_classes in ancestors
+                container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
             ), (theme, hook, container)
     # the idiom surfaces: present (the mockup paints them) and hook-free
     assert parser.idiom_surfaces, "the census recorded no idiom surfaces"
@@ -317,8 +308,7 @@ def _placement_reds(parser: HookCensus, hook: str) -> int:
         root_ok = tag == PLACEMENT_TAG[family]
         container = parser.containers.get(family)
         container_ok = container is None or any(
-            container in ancestor_classes
-            for _ancestor_tag, ancestor_classes in ancestors
+            container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
         )
         if not (root_ok and container_ok):
             reds += 1
@@ -336,11 +326,11 @@ def test_the_count_conserving_move_of_a_button_onto_the_figure_reds() -> None:
     html = MOCKUP.read_text(encoding="utf-8")
     moved = html.replace(
         '<button class="bw-button">Abort</button>',
-        '<button>Abort</button>',
+        "<button>Abort</button>",
     ).replace(
         '<div class="plot-head"><span>CAPTURE · SIX CHANNELS</span>',
         '<div class="plot-head"><button class="bw-button">Abort</button>'
-        '<span>CAPTURE · SIX CHANNELS</span>',
+        "<span>CAPTURE · SIX CHANNELS</span>",
     )
     assert moved != html, "the mutation must change the mockup bytes"
     parser = _census_of(moved)
@@ -350,9 +340,7 @@ def test_the_count_conserving_move_of_a_button_onto_the_figure_reds() -> None:
     resolved = _resolved_capture_expectation(reference, fixture)
     for theme, hooks in parser.counts.items():
         assert hooks["bw-button"] == resolved["button"], (theme, hooks)
-    assert _placement_reds(parser, "bw-button") >= 2, (
-        "the move must red placement in both themes"
-    )
+    assert _placement_reds(parser, "bw-button") >= 2, "the move must red placement in both themes"
 
 
 def test_the_count_conserving_move_of_the_plot_onto_the_run_panel_reds() -> None:
@@ -363,9 +351,7 @@ def test_the_count_conserving_move_of_the_plot_onto_the_run_panel_reds() -> None
     the traces container) and the container (the run panel is not the
     traces region)."""
     html = MOCKUP.read_text(encoding="utf-8")
-    moved = html.replace(
-        '<section class="capture bw-plot">', '<section class="capture">'
-    ).replace(
+    moved = html.replace('<section class="capture bw-plot">', '<section class="capture">').replace(
         '<section class="card run-panel">',
         '<section class="card run-panel bw-plot">',
     )
@@ -373,9 +359,7 @@ def test_the_count_conserving_move_of_the_plot_onto_the_run_panel_reds() -> None
     parser = _census_of(moved)
     for theme, hooks in parser.counts.items():
         assert hooks["bw-plot"] == 1, (theme, hooks)
-    assert _placement_reds(parser, "bw-plot") >= 2, (
-        "the move must red placement in both themes"
-    )
+    assert _placement_reds(parser, "bw-plot") >= 2, "the move must red placement in both themes"
 
 
 def test_a_hook_planted_on_an_idiom_surface_reds() -> None:
@@ -456,9 +440,7 @@ def test_the_real_consumer_selects_the_class_reference() -> None:
     catalog version."""
     from benchweave.presentation.classref import select_references
 
-    selected = select_references(
-        corpus_root(), load_document(PARKVIEW_FIXTURE)
-    )
+    selected = select_references(corpus_root(), load_document(PARKVIEW_FIXTURE))
     assert selected is not None and len(selected) == 1
     assert selected[0]["profile_id"] == "otdp.daq/1.0.0"
 
@@ -472,13 +454,9 @@ def test_an_oscilloscope_reference_refuses_the_daq_descriptor() -> None:
     ``otdp.daq``, the reference binds ``otdp.oscilloscope``); the
     refusal is the boundary itself, not a descriptor-authoring
     artefact — every earlier arm passes and this one fires."""
-    reference = json.loads(
-        (FAMILY_DIR / "class-oscilloscope.json").read_text(encoding="utf-8")
-    )
+    reference = json.loads((FAMILY_DIR / "class-oscilloscope.json").read_text(encoding="utf-8"))
     descriptor = load_document(DESCRIPTOR)
-    with pytest.raises(
-        ClassRefusal, match="classref_invalid_reference: profile"
-    ):
+    with pytest.raises(ClassRefusal, match="classref_invalid_reference: profile"):
         derive_attachment(
             json.dumps(descriptor).encode(),
             corpus=corpus_root(),
@@ -613,10 +591,7 @@ def test_the_reference_authors_structure_not_data() -> None:
     for value in walk(reference):
         if isinstance(value, str):
             assert value not in banned, value
-    structural = {
-        key: reference[key]
-        for key in ("slots", "pages", "layouts", "expect", "targets")
-    }
+    structural = {key: reference[key] for key in ("slots", "pages", "layouts", "expect", "targets")}
     raw_structural = json.dumps(structural)
     for data_string in banned - {"count"}:
         assert data_string not in raw_structural, data_string
@@ -640,9 +615,7 @@ def test_the_calibration_context_is_the_classs_own_deviation() -> None:
     ``not_applied``; the page this reference yields names ``count`` on
     its axis until an upstream measurement-profiles layer exists."""
     reference = load_document(REFERENCE)
-    row = next(
-        r for r in reference["cannot_derive"] if str(r["id"]) == "calibration-context"
-    )
+    row = next(r for r in reference["cannot_derive"] if str(r["id"]) == "calibration-context")
     reason = str(row["reason"])
     assert "runtime data" in reason, reason
     ids = {str(r["id"]) for r in reference["cannot_derive"]}
@@ -688,9 +661,7 @@ def _acceptance(
     channels = _analogue_channels(reference, descriptor)
     if not channels:
         return ("classref_no_lanes: no channels resolve", findings)
-    traces = [
-        (str(c["id"]), str(q)) for c in channels for q in c["quantities"]
-    ]
+    traces = [(str(c["id"]), str(q)) for c in channels for q in c["quantities"]]
     findings["n_channels"] = len(channels)
     findings["n_traces"] = len(traces)
     if len(traces) > TRACE_ID_CEILING:
@@ -729,9 +700,7 @@ def test_the_real_consumer_accepts_with_every_finding_surfaced() -> None:
     smoothed to volts."""
     reference = load_document(REFERENCE)
     descriptor = load_document(PARKVIEW_FIXTURE)
-    verdict, findings = _acceptance(
-        reference, descriptor, _parkview_trace_units(descriptor)
-    )
+    verdict, findings = _acceptance(reference, descriptor, _parkview_trace_units(descriptor))
     assert verdict == "accepts", (verdict, findings)
     assert findings["n_channels"] == 6, findings
     assert findings["n_traces"] == 6, findings
@@ -755,9 +724,7 @@ def test_a_profile_flip_selects_nothing() -> None:
     descriptor["profiles"] = ["otdp.embedded_controller/1.0.0"]
     assert select_references(corpus_root(), descriptor) is None
     reference = load_document(REFERENCE)
-    verdict, _findings = _acceptance(
-        reference, descriptor, _parkview_trace_units(descriptor)
-    )
+    verdict, _findings = _acceptance(reference, descriptor, _parkview_trace_units(descriptor))
     assert verdict == "no reference selected"
 
 
@@ -775,9 +742,7 @@ def test_a_triggerless_mutant_still_accepts() -> None:
         for key, value in descriptor["actions"].items()
         if key != "otdp.daq.trigger/1.0.0"
     }
-    verdict, findings = _acceptance(
-        reference, descriptor, _parkview_trace_units(descriptor)
-    )
+    verdict, findings = _acceptance(reference, descriptor, _parkview_trace_units(descriptor))
     assert verdict == "accepts", (verdict, findings)
     assert findings["slot:trigger"] == "unbound", findings
     assert findings["n_traces"] == 6, findings
@@ -877,9 +842,7 @@ def test_the_page_sections_mirror_the_reference_layout_block() -> None:
     block reddens the composition."""
     page = classref.render_daq_capture_page()
     reference = load_document(REFERENCE)
-    layout = next(
-        lp for lp in reference["layouts"] if lp["page_id"] == "capture"
-    )
+    layout = next(lp for lp in reference["layouts"] if lp["page_id"] == "capture")
     for section in layout["sections"]:
         pattern = re.compile(
             rf'data-bw-section-id="{section["id"]}"[^>]*'

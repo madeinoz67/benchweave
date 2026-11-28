@@ -46,9 +46,7 @@ def test_startup_refuses_poisoned_lattice_and_leaves_store_empty(
     # V1-style poison: an S01 capabilities/operations mismatch the gate
     # refuses (the unit file runs all five variants; one suffices here —
     # this test pins the composed-app propagation, not the refusal set).
-    document: dict[str, Any] = json.loads(
-        (lattice / "descriptor-sim-psu.json").read_bytes()
-    )
+    document: dict[str, Any] = json.loads((lattice / "descriptor-sim-psu.json").read_bytes())
     document["capabilities"].remove("invoke")
     (lattice / "descriptor-sim-psu.json").write_text(json.dumps(document, indent=2) + "\n")
 
@@ -75,9 +73,7 @@ def test_startup_refuses_poisoned_lattice_and_leaves_store_empty(
             break
         time.sleep(0.05)
     try:
-        assert not server.started, (
-            "a gateway must not boot on a lattice the admission gate refuses"
-        )
+        assert not server.started, "a gateway must not boot on a lattice the admission gate refuses"
         assert not thread.is_alive(), "the boot attempt must terminate, not linger"
         benches, _ = store.list_benches(limit=10, offset=0)
         devices, _ = store.list_devices("sim-bench", limit=10, offset=0)

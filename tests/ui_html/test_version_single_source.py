@@ -17,6 +17,4 @@ import benchweave_ui_html
 
 
 def test_dunder_version_equals_the_distribution_metadata() -> None:
-    assert benchweave_ui_html.__version__ == importlib.metadata.version(
-        "benchweave-ui-html"
-    )
+    assert benchweave_ui_html.__version__ == importlib.metadata.version("benchweave-ui-html")

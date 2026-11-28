@@ -129,9 +129,9 @@ def _expected_terms() -> dict[str, list[str]]:
             )["profiles"]
         ),
         "manifest-roles": sorted(
-            _registry_schema()["properties"]["payload"]["properties"]["files"]["items"]["properties"][
-                "role"
-            ]["enum"]
+            _registry_schema()["properties"]["payload"]["properties"]["files"]["items"][
+                "properties"
+            ]["role"]["enum"]
         ),
         "evidence-levels": sorted(
             _registry_schema()["properties"]["evidence"]["items"]["properties"]["level"]["enum"]

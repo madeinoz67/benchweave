@@ -79,18 +79,14 @@ def _eload_census() -> dict[str, dict[str, int]]:
     return hook_census(MOCKUP)
 
 
-def _sink_channels(
-    reference: dict[str, Any], descriptor: dict[str, Any]
-) -> list[dict[str, Any]]:
+def _sink_channels(reference: dict[str, Any], descriptor: dict[str, Any]) -> list[dict[str, Any]]:
     """The channels the reference's channels slot resolves — the role the
     SLOT names (never a literal role string here), declaration order."""
     where_role = str(reference["slots"]["inputs"]["where_role"])
     return [c for c in descriptor["channels"] if str(c["role"]) == where_role]
 
 
-def _structural_counters(
-    reference: dict[str, Any], descriptor: dict[str, Any]
-) -> dict[str, int]:
+def _structural_counters(reference: dict[str, Any], descriptor: dict[str, Any]) -> dict[str, int]:
     """The closed counter set over (reference x fixture): every counter is
     an expression over the fixture's declared channels and their declared
     quantities — never a count imported from the mockup."""
@@ -178,8 +174,7 @@ def test_every_hook_sits_on_its_contract_root_and_container() -> None:
             # the stack at recording time holds ANCESTORS only (the
             # current element is appended after the hook check)
             assert any(
-                container in ancestor_classes
-                for _ancestor_tag, ancestor_classes in ancestors
+                container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
             ), (theme, hook, container)
     # the staged-draw control card: one per theme, tag section, no hook carried
     assert len(parser.control_hooks) == 2, parser.control_hooks
@@ -204,9 +199,9 @@ def test_the_count_conserving_move_of_a_reading_onto_the_control_card_reds() -> 
     the moved occurrence's tag is a section, not the §E.1 article root,
     and the readings container is no longer an ancestor."""
     html = MOCKUP.read_text(encoding="utf-8")
-    moved = html.replace(
+    moved = html.replace('class="card warning bw-reading"', 'class="card warning"', 1).replace(
         'class="card warning bw-reading"', 'class="card warning"', 1
-    ).replace('class="card warning bw-reading"', 'class="card warning"', 1)
+    )
     moved = moved.replace('class="card control"', 'class="card control bw-reading"')
     assert moved != html, "the mutation must change the mockup bytes"
     parser = _census_of(moved)
@@ -222,8 +217,7 @@ def test_the_count_conserving_move_of_a_reading_onto_the_control_card_reds() -> 
         root_ok = tag == PLACEMENT_TAG[hook]
         container = PLACEMENT_CONTAINER.get(hook)
         container_ok = container is None or any(
-            container in ancestor_classes
-            for _ancestor_tag, ancestor_classes in ancestors
+            container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
         )
         if not (root_ok and container_ok):
             reds += 1
@@ -237,9 +231,7 @@ def test_the_count_conserving_move_of_the_plot_out_of_the_lower_grid_reds() -> N
     placement arm reds on both the root (aside, not section) and the
     container (the alert is not inside the lower grid)."""
     html = MOCKUP.read_text(encoding="utf-8")
-    moved = html.replace(
-        'class="plot bw-plot"', 'class="plot"'
-    ).replace(
+    moved = html.replace('class="plot bw-plot"', 'class="plot"').replace(
         'class="alert bw-alert-bubble"', 'class="alert bw-alert-bubble bw-plot"'
     )
     assert moved != html, "the mutation must change the mockup bytes"
@@ -253,8 +245,7 @@ def test_the_count_conserving_move_of_the_plot_out_of_the_lower_grid_reds() -> N
         root_ok = tag == PLACEMENT_TAG[hook]
         container = PLACEMENT_CONTAINER.get(hook)
         container_ok = container is None or any(
-            container in ancestor_classes
-            for _ancestor_tag, ancestor_classes in ancestors
+            container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
         )
         if not (root_ok and container_ok):
             reds += 1
@@ -361,10 +352,7 @@ def test_the_catalog_conditional_keys_the_engage_direction() -> None:
     conditions = [
         condition
         for condition in schema.get("allOf", [])
-        if condition.get("if", {}).get("properties", {}).get("enabled", {}).get(
-            "const"
-        )
-        is True
+        if condition.get("if", {}).get("properties", {}).get("enabled", {}).get("const") is True
     ]
     assert conditions, "the enabled-true conditional is absent from the catalog"
     for condition in conditions:
@@ -417,10 +405,7 @@ def test_the_reference_authors_structure_not_data() -> None:
     for value in walk(reference):
         if isinstance(value, str):
             assert value not in banned, value
-    structural = {
-        key: reference[key]
-        for key in ("slots", "pages", "layouts", "expect", "targets")
-    }
+    structural = {key: reference[key] for key in ("slots", "pages", "layouts", "expect", "targets")}
     raw_structural = json.dumps(structural)
     for data_string in banned:
         assert data_string not in raw_structural, data_string
@@ -467,9 +452,7 @@ def test_the_direction_pin_holds_over_the_committed_reference() -> None:
     assert _direction_pin_violations(reference) == []
     # the controls plan's other row: configure is preset-mediated at birth
     assert reference["expect"]["controls"][CONFIGURE_ACTION] == "preset"
-    row = next(
-        r for r in reference["cannot_derive"] if str(r["id"]) == "input-control"
-    )
+    row = next(r for r in reference["cannot_derive"] if str(r["id"]) == "input-control")
     assert "flow-starting" in str(row["reason"])
     assert "R-DEENERGISE-1" in str(row["reason"])
 

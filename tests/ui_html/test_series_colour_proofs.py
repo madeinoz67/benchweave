@@ -117,9 +117,7 @@ SHARMA_TABLE: Final[list[tuple[Lab, Lab, float]]] = [
 # --- group iii: the instrument pins (the port's only proof its maths is the
 #     same maths; every pin cites its ledger row I1..I8) ---
 @pytest.mark.parametrize("lab1,lab2,expected", SHARMA_TABLE)
-def test_i1_ciede2000_sharma_reference_table(
-    lab1: Lab, lab2: Lab, expected: float
-) -> None:
+def test_i1_ciede2000_sharma_reference_table(lab1: Lab, lab2: Lab, expected: float) -> None:
     assert abs(ciede2000(lab1, lab2) - expected) < 1e-4
 
 
@@ -248,9 +246,7 @@ def test_s3_a2_severity_non_confusion() -> None:
                     primary, secondary = de2000(token, sev, condition)
                     pairs += 1
                     arm_values += 2
-                    assert primary >= T2_SEVERITY, (
-                        f"{name} {token} vs {sev} ({condition}, Machado)"
-                    )
+                    assert primary >= T2_SEVERITY, f"{name} {token} vs {sev} ({condition}, Machado)"
                     assert secondary >= T2_SEVERITY, (
                         f"{name} {token} vs {sev} ({condition}, Viénot/Brettel)"
                     )
@@ -311,9 +307,7 @@ def test_s3_d2_census_asymmetric_floors(
         record_property(f"series_margins_{name}_census", f"{worst:.2f}")
         if name == "dark":
             # Row CENSUS-ENG-DARK: dark clears threshold + 1 (measured 11.66).
-            assert worst >= CENSUS_DARK_ENG_FLOOR, (
-                "dark engineering margin: >= threshold + 1.0"
-            )
+            assert worst >= CENSUS_DARK_ENG_FLOOR, "dark engineering margin: >= threshold + 1.0"
         # Row CENSUS-LIGHT: light asserts the HARD 8.0 floor ONLY — the
         # measured min 8.19 is BELOW the +1.0 engineering floor (PR #263
         # owner row, accept-recommended). A symmetric >= 9.0 assertion would
@@ -386,9 +380,7 @@ def test_s1_a3_limiting_proofs(record_property: Callable[[str, object], None]) -
         # Row LIM-T2-ENG: the standing engineering floor (the S3-A2
         # precedent) — the search screens (T1 >= 3.3, T2 >= 11) are standing
         # pre-commit doctrine for every future token slot (#243 §11a).
-        assert worst >= LIM_T2_ENG_FLOOR, (
-            f"{name} limiting engineering margin: >= threshold + 1.0"
-        )
+        assert worst >= LIM_T2_ENG_FLOOR, f"{name} limiting engineering margin: >= threshold + 1.0"
     assert ratios == 4, "1 token x 2 surfaces x 2 themes"
     assert pairs == 56, "7 comparators x 4 conditions x 2 themes"
     assert arm_values == 112, "every pair-cell asserted under both arms"

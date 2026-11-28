@@ -230,9 +230,9 @@ def test_d1_wheel_posture_never_resolves_the_released_row(tmp_path: Path) -> Non
     package = _package(root, opt_in={"otdp": f"{HEAD_LABEL}@{'a' * 40}"})
     with pytest.raises(StandardsError):
         resolve_package(root, package)
-    assert not (package / "contracts" / "lock.json").read_bytes().startswith(
-        b'{"lock_version"'
-    ), "a v2 lock must not have been rewritten onto the v1 prior"
+    assert not (package / "contracts" / "lock.json").read_bytes().startswith(b'{"lock_version"'), (
+        "a v2 lock must not have been rewritten onto the v1 prior"
+    )
 
 
 # --- D2: content addressing -------------------------------------------------------
@@ -268,11 +268,12 @@ def test_d2_dev_pin_locks_with_content_identity(tmp_path: Path) -> None:
         for name in row["files"]
     }
     assert row["files"] == expected_files
-    assert row["digest"] == hashlib.sha256(
-        canonical_json(
-            [[name, expected_files[name]] for name in sorted(expected_files)]
-        )
-    ).hexdigest()
+    assert (
+        row["digest"]
+        == hashlib.sha256(
+            canonical_json([[name, expected_files[name]] for name in sorted(expected_files)])
+        ).hexdigest()
+    )
     # The legacy projection mirrors the resolved row (moves iff it moves).
     assert resolution.document["otdp_version"] == HEAD_LABEL
     assert resolution.document["directory"] == f"standards/otdp/{HEAD_LABEL}"

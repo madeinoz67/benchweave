@@ -73,9 +73,7 @@ def load_operator_acknowledgements(path: Path) -> dict[str, str]:
     try:
         document = load_document(raw, digest, max_bytes=_MAX_ACK_BYTES)
     except DocumentRejected as exc:
-        raise AcknowledgementsRejected(
-            f"acknowledgements_schema: {path.name} ({exc})"
-        ) from exc
+        raise AcknowledgementsRejected(f"acknowledgements_schema: {path.name} ({exc})") from exc
     error = next(
         iter(
             Draft202012Validator(
@@ -88,7 +86,4 @@ def load_operator_acknowledgements(path: Path) -> dict[str, str]:
         raise AcknowledgementsRejected(
             f"acknowledgements_schema: {path.name} {error.json_path}: {error.message}"
         )
-    return {
-        str(key): str(value)
-        for key, value in document.content["acknowledgements"].items()
-    }
+    return {str(key): str(value) for key, value in document.content["acknowledgements"].items()}

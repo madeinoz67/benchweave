@@ -104,6 +104,7 @@ known_features = {
     "otdp.profile_actions/0.1.0",
 } | set(profile_map)
 
+
 # Transport providers (0.2.1): every pinned provider contract is loaded and
 # hash-verified before descriptor validation, so a provider feature id is
 # "known" exactly when a verified corpus contract registers it — the
@@ -177,9 +178,7 @@ for p in sorted((OUT / "examples").glob("*.json")):
     check(p.name + " provider identity coherence", not identity_errors)
     namespace_error = not PROVIDER_FEATURE_RE.match(doc["feature_id"])
     check(p.name + " provider feature namespace", not namespace_error)
-    shadowed = sorted(
-        {t["kind"] for t in doc["transaction_grammar"]} & GENERIC_TRANSFER_KINDS
-    )
+    shadowed = sorted({t["kind"] for t in doc["transaction_grammar"]} & GENERIC_TRANSFER_KINDS)
     check(p.name + " provider grammar disjoint from generic kinds", not shadowed)
     if not doc_errors and not identity_errors and not namespace_error and not shadowed:
         provider_docs[pin["id"]] = doc
@@ -483,9 +482,7 @@ for p in sorted((OUT / "examples").glob("*.json")):
         if not pinned:
             continue
         doc = json.loads(doc_path.read_text(encoding="utf-8"))
-        doc_errors = (
-            list(decoder_validator.iter_errors(doc)) if decoder_validator else ["absent"]
-        )
+        doc_errors = list(decoder_validator.iter_errors(doc)) if decoder_validator else ["absent"]
         check(p.name + " decoder document " + pin["id"] + " structure", not doc_errors)
         check(
             p.name + " decoder document " + pin["id"] + " rows/coherence",
@@ -561,10 +558,7 @@ else:
     check("Reject empty adapter configuration files", not dv.is_valid(d))
     check(
         "Adapter configuration refusal names the files path",
-        any(
-            path.startswith("$.integration.adapter.configuration")
-            for path in errors_at
-        ),
+        any(path.startswith("$.integration.adapter.configuration") for path in errors_at),
     )
     d = copy.deepcopy(base)
     d["integration"]["adapter"]["configuration"]["settings"] = {"gain": 4}
@@ -708,9 +702,7 @@ for name, d in data.items():
     # them from the recorded markers, and require the exact recorded
     # variables back — the corpus example IS what the evaluator produces.
     operands_only = copy.deepcopy(d)
-    operands_only["variables"] = [
-        v for v in operands_only["variables"] if "derivation" not in v
-    ]
+    operands_only["variables"] = [v for v in operands_only["variables"] if "derivation" not in v]
     declarations = [
         {
             "id": v["id"],
@@ -846,8 +838,7 @@ else:
     duplicated["transaction_grammar"].append(copy.deepcopy(duplicated["transaction_grammar"][0]))
     check(
         "Reject duplicate provider grammar kind",
-        "duplicate grammar kind"
-        in provider_errors(d, {hid_provider_id: duplicated}),
+        "duplicate grammar kind" in provider_errors(d, {hid_provider_id: duplicated}),
     )
     check(
         "Reject provider scope beyond commissioned connection",
@@ -963,9 +954,7 @@ else:
         check("Reference decode_annotated vector present", False)
     else:
         mutated_dataset = copy.deepcopy(annotated["result"]["data"]["result"])
-        class_variable = next(
-            v for v in mutated_dataset["variables"] if v["id"] == "class"
-        )
+        class_variable = next(v for v in mutated_dataset["variables"] if v["id"] == "class")
         class_variable["values"][0] = "ghost-class"
         check(
             "Reject unresolvable dataset class",
@@ -977,8 +966,7 @@ else:
         end_variable["values"][0] = -1
         check(
             "Reject event end preceding start",
-            "event end precedes start"
-            in annotation_dataset_errors(reordered, i2c_declaration),
+            "event end precedes start" in annotation_dataset_errors(reordered, i2c_declaration),
         )
 for cls in ("dc_psu", "electronic_load", "smu", "function_generator"):
     v = validator(catalog["actions"][f"otdp.{cls}.output/1.0.0"]["input_schema"])

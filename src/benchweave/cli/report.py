@@ -244,9 +244,7 @@ def build_report(
                 "id": str(state["run_id"]),
                 "bench": id_,
                 "state": str(state["state"]),
-                "outcome": _outcome_of(
-                    str(state["state"]), run["terminal"] if run else None
-                ),
+                "outcome": _outcome_of(str(state["state"]), run["terminal"] if run else None),
                 "principal": str(run["principal_id"]) if run else "",
             }
             if id_ in simulated:
@@ -279,8 +277,7 @@ def render_markdown(report: dict[str, Any]) -> str:
     for bench in report["benches"]:
         label = " [SIMULATION]" if bench.get("simulation") else ""
         lines.append(
-            f"- {bench['id']}  generation={bench['generation']}"
-            f" busy={bench['busy']}{label}"
+            f"- {bench['id']}  generation={bench['generation']} busy={bench['busy']}{label}"
         )
     lines.append("")
     lines.append("## Runs")

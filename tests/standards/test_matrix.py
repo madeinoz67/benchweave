@@ -39,9 +39,7 @@ def _deprecated_repo(tmp_path: Path, notes: str | None) -> Path:
     (repo / "standards").mkdir(parents=True)
     shutil.copy2(ROOT / "pyproject.toml", repo / "pyproject.toml")
     shutil.copy2(ROOT / ".gitmodules", repo / ".gitmodules")
-    shutil.copy2(
-        ROOT / "standards/corpus-manifest.json", repo / "standards/corpus-manifest.json"
-    )
+    shutil.copy2(ROOT / "standards/corpus-manifest.json", repo / "standards/corpus-manifest.json")
     document = json.loads((ROOT / "standards/standards-manifest.json").read_bytes())
     document["standards"] = [document["standards"][0]]
     document["standards"][0]["status"] = "deprecated"

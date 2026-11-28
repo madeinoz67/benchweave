@@ -183,15 +183,9 @@ def _staleness_variant(fixture: str) -> str:
     a caller-supplied boolean alone)."""
     base = fixtures.reading()
     variants: dict[str, ReadingData] = {
-        "st-fresh": dataclasses.replace(
-            base, freshness="120 ms", stale_verdict="fresh"
-        ),
-        "st-stale": dataclasses.replace(
-            base, freshness="301 ms", stale_verdict="stale"
-        ),
-        "st-no-cadence": dataclasses.replace(
-            base, freshness="120 ms", stale_verdict="no-verdict"
-        ),
+        "st-fresh": dataclasses.replace(base, freshness="120 ms", stale_verdict="fresh"),
+        "st-stale": dataclasses.replace(base, freshness="301 ms", stale_verdict="stale"),
+        "st-no-cadence": dataclasses.replace(base, freshness="120 ms", stale_verdict="no-verdict"),
         "st-unavailable": dataclasses.replace(
             base, freshness="Unavailable", stale_verdict="no-verdict"
         ),
@@ -584,9 +578,7 @@ def export(dest: Path) -> ExportResult:
             target.write_text(body, encoding="utf-8")
             written.append(target.relative_to(dest).as_posix())
     index = ENV.get_template("pattern-index.j2").render(
-        pages=tuple(
-            {"slug": page, "title": _PAGE_TITLES[page]} for page in pages()
-        ),
+        pages=tuple({"slug": page, "title": _PAGE_TITLES[page]} for page in pages()),
         themes=THEMES,
         count=len(PATTERNS),
     )
@@ -656,7 +648,7 @@ def _capture_with(browser: PlaywrightBrowser, dest: Path) -> int:
                 "<!doctype html><html data-theme="
                 f'"{theme}"><head><meta charset="utf-8">'
                 f"<style>{css}</style></head>"
-                '<body data-bw-pattern-library>'
+                "<body data-bw-pattern-library>"
                 f"{entry.render()}</body></html>"
             )
             page = browser.new_page(viewport=VIEWPORT)

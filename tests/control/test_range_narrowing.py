@@ -247,9 +247,7 @@ def test_a_missing_standards_manifest_raises_like_the_loader(
     SAME exception (it does, at its own read), never something broader."""
     from benchweave.control.documents import classify_descriptor_pin
 
-    corpus = _boundary_corpus(
-        tmp_path, "no-standards", drop=("standards-manifest.json",)
-    )
+    corpus = _boundary_corpus(tmp_path, "no-standards", drop=("standards-manifest.json",))
     monkeypatch.setattr(documents_module, "_otdp_corpus", lambda: corpus)
     with pytest.raises(FileNotFoundError):
         classify_descriptor_pin(pin)

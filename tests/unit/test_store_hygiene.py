@@ -68,8 +68,7 @@ FIXTURES = ROOT / "fixtures" / "execution"
 # The windowed cursor read, verbatim from Store.read_events_after's paging
 # branch — the query the events index must serve.
 _CURSOR_READ_SQL = (
-    "SELECT event_json FROM events WHERE stream_id = ? AND sequence > ?"
-    " ORDER BY sequence LIMIT ?"
+    "SELECT event_json FROM events WHERE stream_id = ? AND sequence > ? ORDER BY sequence LIMIT ?"
 )
 
 
@@ -161,9 +160,7 @@ def test_d13_store_stays_clock_free_expiry_lives_at_the_seam() -> None:
     """The store's constitution is caller-supplied timestamps (no clock
     reads), so expiry enforcement lives in the seam's injected clock, not
     the store — structural pin mirroring the no-device-I/O test."""
-    source = (ROOT / "src" / "benchweave" / "state" / "store.py").read_text(
-        encoding="utf-8"
-    )
+    source = (ROOT / "src" / "benchweave" / "state" / "store.py").read_text(encoding="utf-8")
     for banned in ("import time", "from datetime", "time.time", "datetime.now"):
         assert banned not in source, f"state code must stay clock-free: {banned}"
 
@@ -196,9 +193,7 @@ def test_d13_crash_window_request_key_reconciles_and_retry_proceeds(
     # The honest wedge: the replay peek resolves the key, the projection
     # cannot resolve the run.
     with pytest.raises(errors.OperationFailure) as exc:
-        ops.run_start(
-            _control("p1"), BENCH_ID, request_id, seam_control.binding_ref, 1, None
-        )
+        ops.run_start(_control("p1"), BENCH_ID, request_id, seam_control.binding_ref, 1, None)
     assert exc.value.failure.code == "not_found"
 
     # The recovery idiom WP03 already uses: the lifespan's one recovery
@@ -207,9 +202,7 @@ def test_d13_crash_window_request_key_reconciles_and_retry_proceeds(
     _recover_interrupted_runs(store, FIXTURES, emit_keep=100, now_iso=lambda: NOW)
     assert store.find_request(key) is None
 
-    run = ops.run_start(
-        _control("p1"), BENCH_ID, request_id, seam_control.binding_ref, 1, None
-    )
+    run = ops.run_start(_control("p1"), BENCH_ID, request_id, seam_control.binding_ref, 1, None)
     assert run["state"] in ("accepted", "running")
 
 
@@ -226,9 +219,7 @@ def test_d13_sweep_spares_change_submit_keys(
     store = seam_control.store
     admin = Identity("admin-1", "stg", frozenset({"stg:admin"}), 2**31)
     target = {"id": "t", "version": "1", "sha256": "0" * 64}
-    first = ops.change_submit(
-        admin, "chg-d13", BENCH_ID, "trip_reset", target, 1, "d13 covering"
-    )
+    first = ops.change_submit(admin, "chg-d13", BENCH_ID, "trip_reset", target, 1, "d13 covering")
     assert first["state"] == "proposed"
 
     store.reconcile_dangling_requests()  # the restart-class sweep
@@ -236,9 +227,7 @@ def test_d13_sweep_spares_change_submit_keys(
     assert store.find_request(key) is not None, "change keys are not dangling"
     assert store.get_change(str(first["change_id"])) is not None
 
-    second = ops.change_submit(
-        admin, "chg-d13", BENCH_ID, "trip_reset", target, 1, "d13 covering"
-    )
+    second = ops.change_submit(admin, "chg-d13", BENCH_ID, "trip_reset", target, 1, "d13 covering")
     assert second["change_id"] == first["change_id"]  # replay, not a re-file
 
     # Mirror in the same sweep pass: a genuine dangling run key still goes.
@@ -396,9 +385,7 @@ def test_v5_capture_staging_tables_and_the_sweep_serving_index(
             "data",
             "byte_length",
         ]
-        plans = store.connection.execute(
-            "EXPLAIN QUERY PLAN " + _SWEEP_READ_SQL
-        ).fetchall()
+        plans = store.connection.execute("EXPLAIN QUERY PLAN " + _SWEEP_READ_SQL).fetchall()
         detail = " | ".join(str(row[3]) for row in plans)
         assert "USING INDEX idx_capture_staging_state" in detail, detail
         assert "SCAN capture_staging" not in detail, detail
@@ -430,12 +417,10 @@ def test_refuse_newer_schema_is_loud(tmp_path: Path) -> None:
     path = tmp_path / "newer.db"
     connection = sqlite3.connect(str(path), isolation_level=None)
     connection.execute(
-        "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY,"
-        " applied_at TEXT NOT NULL)"
+        "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)"
     )
     connection.execute(
-        "INSERT INTO schema_migrations (version, applied_at)"
-        " VALUES (?, 'future')",
+        "INSERT INTO schema_migrations (version, applied_at) VALUES (?, 'future')",
         (MIGRATIONS[-1].version + 1,),
     )
     connection.close()
@@ -510,8 +495,7 @@ def test_v7_archive_columns_land_additive_on_fresh_and_upgrading_stores(
         columns = _table_columns(store, "dispositions")
         assert columns[-4:] == _V7_ARCHIVE_COLUMNS
         assert len(columns) == 25, (
-            "the 21 v6 columns plus exactly the four archive columns — "
-            "additive, nothing else moved"
+            "the 21 v6 columns plus exactly the four archive columns — additive, nothing else moved"
         )
         store.connection.execute(
             "INSERT INTO dispositions (disposition_id, invocation_id,"

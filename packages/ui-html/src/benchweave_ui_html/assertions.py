@@ -52,8 +52,22 @@ class _Collector(HTMLParser):
     frame. ``texts[i]`` aligns with ``elements[i]``."""
 
     _VOID = frozenset(
-        {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
-         "meta", "param", "source", "track", "wbr"}
+        {
+            "area",
+            "base",
+            "br",
+            "col",
+            "embed",
+            "hr",
+            "img",
+            "input",
+            "link",
+            "meta",
+            "param",
+            "source",
+            "track",
+            "wbr",
+        }
     )
 
     def __init__(self) -> None:
@@ -183,9 +197,7 @@ class RenderedComponent:
                 if not _RESOLVER.has_role(self.html, role):
                     messages.append(f"role item `{role}` not found by the role resolver")
             except RoleUnresolvable:
-                messages.append(
-                    f"role item `{role}`: outside the resolver's pinned role set"
-                )
+                messages.append(f"role item `{role}`: outside the resolver's pinned role set")
         for hook in class_hooks or []:
             if not self.has_class_hook(hook):
                 messages.append(f"class-hook item `{hook}` not carried by any element")

@@ -99,6 +99,8 @@ def unit_template() -> Path:
 def plist_template() -> Path:
     """The launchd plist template."""
     return _template("launchd/com.benchweave.gateway.plist.template")
+
+
 #: The unit's EnvironmentFile default (the deploy example's path).
 UNIT_ENV_FILE = "/etc/benchweave/benchweave.env"
 
@@ -122,11 +124,7 @@ def _still_owns(db: Path, pid: int) -> bool:
     process releases the flock even before its parent reaps it, so a
     zombie (probe reads running) with a free hold is DEAD for every
     purpose that matters here."""
-    return (
-        _pid_alive(pid)
-        and supervision.pid_path(db).exists()
-        and daemon_holds(db)
-    )
+    return _pid_alive(pid) and supervision.pid_path(db).exists() and daemon_holds(db)
 
 
 def _wait_verdict(db: Path, timeout: float) -> dict[str, Any] | None:
@@ -159,9 +157,7 @@ def plain_exit_wait_s(verdict: dict[str, Any]) -> float:
     return graceful + DRAIN_JOIN_S + EXIT_SLACK_S
 
 
-def _copy_terminal_observations(
-    db: Path, verdict: dict[str, Any], seen: set[str]
-) -> None:
+def _copy_terminal_observations(db: Path, verdict: dict[str, Any], seen: set[str]) -> None:
     """Journal the verdict's terminal_observed fields as they appear (the
     CLI is the sole journal writer — rung 2's quote, copied on
     observation, F1/F2 folds)."""
@@ -180,9 +176,7 @@ def _copy_terminal_observations(
         )
 
 
-def _copy_protective_cancel(
-    db: Path, verdict: dict[str, Any], seen: set[str]
-) -> None:
+def _copy_protective_cancel(db: Path, verdict: dict[str, Any], seen: set[str]) -> None:
     """G15(a): journal the verdict's `protective_cancel` fields like
     terminal_observed — on EVERY verdict refresh, once per run. The
     daemon's cancel set lands in a LATER verdict write than the accepted
@@ -318,8 +312,8 @@ def stop(data_dir: Path, *, protective: bool = False) -> dict[str, Any]:
 
             parsed = datetime.fromisoformat(deadline_wall.replace("Z", "+00:00"))
             bound = (
-                parsed - datetime.now(UTC)
-            ).total_seconds() + PROTECTIVE_MARGIN_S + KILL_WINDOW_S
+                (parsed - datetime.now(UTC)).total_seconds() + PROTECTIVE_MARGIN_S + KILL_WINDOW_S
+            )
         except ValueError:
             bound = plain_exit_wait_s(verdict)
         bound = max(bound, PROTECTIVE_MARGIN_S)
@@ -492,16 +486,12 @@ def start(data_dir: Path, *, host: str, port: int) -> dict[str, Any]:
             target_pid=stale.get("target_pid"),
         )
     log = supervision.log_path(db)
-    supervision.journal_append(
-        db, "start_requested", host=host, port=port, log=str(log)
-    )
+    supervision.journal_append(db, "start_requested", host=host, port=port, log=str(log))
     env = os.environ.copy()
     # §2.3: under start, <dir>.log is THE named daemon log destination.
     env["BENCHWEAVE_LOG_DESTINATION"] = str(log)
     log.parent.mkdir(parents=True, exist_ok=True)
-    handle = os.open(
-        log, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600
-    )
+    handle = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
     try:
         proc = subprocess.Popen(  # noqa: S603 — fixed argv, this interpreter
             [
@@ -530,9 +520,7 @@ def start(data_dir: Path, *, host: str, port: int) -> dict[str, Any]:
         while time.monotonic() < deadline:
             if proc.poll() is not None:
                 tail = _log_tail(log)
-                supervision.journal_append(
-                    db, "start_failed", pid=proc.pid, rc=proc.returncode
-                )
+                supervision.journal_append(db, "start_failed", pid=proc.pid, rc=proc.returncode)
                 raise LifecycleError(
                     f"start_failed: the serve child exited rc="
                     f"{proc.returncode} before readiness; log tail: {tail}"
@@ -643,16 +631,11 @@ def commissioned_protective_max_ms(store: Any, content: Any) -> int | None:
             if not isinstance(pin, dict):
                 continue
             envelope = content.get_document(str(pin.get("sha256", "")))
-            document = (
-                envelope.get("content") if isinstance(envelope, dict) else None
-            )
+            document = envelope.get("content") if isinstance(envelope, dict) else None
             if not isinstance(document, dict):
                 continue
             transition = document.get("safe_transition")
-            value = (
-                transition.get("max_duration_ms")
-                if isinstance(transition, dict) else None
-            )
+            value = transition.get("max_duration_ms") if isinstance(transition, dict) else None
             if (
                 isinstance(value, int)
                 and not isinstance(value, bool)
@@ -736,8 +719,7 @@ def service_install(
         hold.acquire()
     except StoreHeldError as error:
         raise LifecycleError(
-            "service_install_refused_store_held: install-time is stopped-"
-            f"time — {error}"
+            f"service_install_refused_store_held: install-time is stopped-time — {error}"
         ) from error
     try:
         store = Store.open(db, check_same_thread=False)

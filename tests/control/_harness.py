@@ -28,9 +28,7 @@ DESCRIPTORS = {
 Graph = dict[str, Any]
 
 
-def readmit_mutated(
-    tmp_path: Path, mutate: Callable[[Graph], None]
-) -> AdmittedDocuments:
+def readmit_mutated(tmp_path: Path, mutate: Callable[[Graph], None]) -> AdmittedDocuments:
     """Admit the fixture set with one mutation, every pin repointed."""
 
     filenames = {
@@ -41,8 +39,7 @@ def readmit_mutated(
         "commissioning": "commissioning.json",
     }
     graph: Graph = {
-        name: json.loads((FIXTURES / filename).read_text())
-        for name, filename in filenames.items()
+        name: json.loads((FIXTURES / filename).read_text()) for name, filename in filenames.items()
     }
     graph["descriptors"] = {
         device_id: json.loads(path.read_text()) for device_id, path in DESCRIPTORS.items()

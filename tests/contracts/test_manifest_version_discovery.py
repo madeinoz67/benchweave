@@ -33,9 +33,7 @@ def _tree_with_active_version(tmp_path: Path, version: str) -> Path:
 
 def test_out_and_title_follow_the_manifest_active_version(tmp_path: Path) -> None:
     standards = _tree_with_active_version(tmp_path, "0.1.2")
-    namespace = runpy.run_path(
-        str(SCRIPT), init_globals={"STANDARDS": standards}
-    )
+    namespace = runpy.run_path(str(SCRIPT), init_globals={"STANDARDS": standards})
     out: Path = namespace["OUT"]
     assert out == standards / "otdp" / "0.1.2", (
         "OUT must derive from the manifest's active otdp version, not a literal"

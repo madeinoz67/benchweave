@@ -225,8 +225,7 @@ check(
 # has a stored row by construction, so the claim is true there.
 check(
     "run_check origin description states the stored-binding rule",
-    "exactly when the checked binding document is stored"
-    in json.dumps(D["run_check_output"]),
+    "exactly when the checked binding document is stored" in json.dumps(D["run_check_output"]),
 )
 check(
     "no always-populates-everywhere claim remains in the schema",
@@ -252,8 +251,7 @@ check(
 # corpus-INVALID bytes.
 check(
     "origin basis descriptions name the store-time family identity",
-    "store-time family identity"
-    in D["origin"]["properties"]["basis"]["description"],
+    "store-time family identity" in D["origin"]["properties"]["basis"]["description"],
 )
 # Final-fold row 2: the descriptor schema root is validator-closed — the
 # approval quartet cannot appear on a schema-valid descriptor, so a
@@ -300,9 +298,7 @@ def _schema_site_description(def_name: str) -> str:
     """The schema's ``data.properties.origin`` site description for one
     output def — the authority the openapi sites must mirror."""
     for branch in D[def_name]["oneOf"]:
-        origin = (
-            branch.get("properties", {}).get("data", {}).get("properties", {}).get("origin")
-        )
+        origin = branch.get("properties", {}).get("data", {}).get("properties", {}).get("origin")
         if isinstance(origin, dict):
             return str(origin["description"])
     raise AssertionError(f"no origin site in {def_name}")
@@ -318,8 +314,9 @@ def _schema_site_description(def_name: str) -> str:
 check(
     "openapi origin site descriptions equal the schema's",
     all(
-        api["paths"][path][method]["responses"]["200"]["content"]["application/json"]
-        ["schema"]["properties"]["data"]["properties"]["origin"]["description"]
+        api["paths"][path][method]["responses"]["200"]["content"]["application/json"]["schema"][
+            "properties"
+        ]["data"]["properties"]["origin"]["description"]
         == _schema_site_description(def_name)
         for path, (method, def_name) in {
             "/v1/benches/{bench_id}/run-checks": ("post", "run_check_output"),
@@ -417,8 +414,7 @@ check(
     # Root-relative, not str(CONTRACT_DIR / ...): an absolute path here would
     # bake the host's checkout location into the pinned report bytes (the
     # portability guard in test_architecture.py pins this).
-    f"Stored fixture agrees: interface/{INTERFACE_VERSION}"
-    "/examples/operation-vectors.json",
+    f"Stored fixture agrees: interface/{INTERFACE_VERSION}/examples/operation-vectors.json",
     json.loads((CONTRACT_DIR / "examples/operation-vectors.json").read_text(encoding="utf-8"))
     == json.loads(
         json.dumps(
@@ -483,8 +479,7 @@ check(
     == wire["response"]["result"]["structuredContent"],
 )
 check(
-    f"Stored fixture agrees: interface/{INTERFACE_VERSION}"
-    "/examples/mcp-start-exchange.json",
+    f"Stored fixture agrees: interface/{INTERFACE_VERSION}/examples/mcp-start-exchange.json",
     json.loads((CONTRACT_DIR / "examples/mcp-start-exchange.json").read_text(encoding="utf-8"))
     == json.loads(json.dumps(wire, indent=2) + "\n"),
 )

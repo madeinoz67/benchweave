@@ -67,20 +67,20 @@ HONESTY_NO_SERVICE = "no hosted registry front end and no device-install command
 # releases." passed every prior guard); byte equality makes ANY change to
 # these bytes redden, so updating the pin is part of any intentional edit.
 TEASER_SECTION_BYTES = (
-    "<section class=\"panel\" id=\"panel-plugins\">\n    <div class=\"page-head\">\n      <h1>Pl"
+    '<section class="panel" id="panel-plugins">\n    <div class="page-head">\n      <h1>Pl'
     "ugins</h1>\n      <p>Plugin releases are published and signed in a git-native registry repo"
     "sitory of record — not a hosted front end. The catalogue is generated from that repository'"
     "s records and served from its own site; this page carries no copy of it, so what you reach "
     "is always the published state. Installation is local admission: publication never authorize"
-    "s control.</p>\n    </div>\n    <div class=\"ai-callout\">\n      <div>\n        <h2>The pl"
+    's control.</p>\n    </div>\n    <div class="ai-callout">\n      <div>\n        <h2>The pl'
     "ugin catalogue</h2>\n        <p>Every published release with its version, digest, compatibi"
     "lity and advisories — searchable, kind-tagged, and stamped with the commit it was generated"
-    " from.</p>\n      </div>\n      <a class=\"btn btn-secondary\" href=\"https://registry.benc"
-    "hweave.dev/\" target=\"_blank\" rel=\"noopener\">Browse the catalogue →</a>\n    </div>\n  "
-    "  <p class=\"note\">What the catalogue offers is generated from published releases only: a "
+    ' from.</p>\n      </div>\n      <a class="btn btn-secondary" href="https://registry.benc'
+    'hweave.dev/" target="_blank" rel="noopener">Browse the catalogue →</a>\n    </div>\n  '
+    '  <p class="note">What the catalogue offers is generated from published releases only: a '
     "yanked or revoked release drops out at the next regeneration — what is absent there is abse"
     "nt everywhere.</p>\n  "
-)# CR-23's honesty paragraph on the home panel (the <p> whose bytes carry
+)  # CR-23's honesty paragraph on the home panel (the <p> whose bytes carry
 # HONESTY_SENTENCE and HONESTY_NO_SERVICE), pinned the same way: the words of
 # an honesty claim are reviewable state, and drift in either direction —
 # over-claiming or under-claiming around the pinned sentences — is a visible
@@ -97,6 +97,8 @@ HONESTY_PARAGRAPH_BYTES = (
     "Hardware qualification and unattended bench operation remain separate, commissioned "
     "work.</p>"
 )
+
+
 def _html() -> str:
     return INDEX.read_text(encoding="utf-8")
 
@@ -235,8 +237,7 @@ def test_panel_index_agrees_with_the_dom() -> None:
     mapping = re.search(r"var PANEL_INDEX = \{ ([^}]*) \};", js)
     assert mapping is not None, "PANEL_INDEX not found in site.js"
     positions = {
-        name: int(value)
-        for name, value in re.findall(r"([a-z]+): (\d+)", mapping.group(1))
+        name: int(value) for name, value in re.findall(r"([a-z]+): (\d+)", mapping.group(1))
     }
     assert positions, "PANEL_INDEX parsed empty — scanner blind"
     indexed_order = [name for name, _ in sorted(positions.items(), key=lambda kv: kv[1])]

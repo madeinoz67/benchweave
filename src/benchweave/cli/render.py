@@ -107,16 +107,12 @@ def _demo_record_lines(record: Mapping[str, object]) -> list[str]:
         raw = record[FEED_BANNER]
         info = raw if isinstance(raw, Mapping) else {}
         if info.get("label"):
-            return [
-                f"=== {SIMULATION_LABEL} — ephemeral scratch bench, "
-                "no hardware was driven ==="
-            ]
+            return [f"=== {SIMULATION_LABEL} — ephemeral scratch bench, no hardware was driven ==="]
         return [f"live gateway — bench {info.get('bench_id')} run {info.get('run_id')}"]
     if FEED_ERROR in record:
         return [f"failed: {record[FEED_ERROR]}"]
     return [
-        f"event {record.get('sequence', '')} {record.get('kind', '')} "
-        f"{record.get('run_id') or ''}"
+        f"event {record.get('sequence', '')} {record.get('kind', '')} {record.get('run_id') or ''}"
     ]
 
 
@@ -126,9 +122,7 @@ def _demo_record_lines(record: Mapping[str, object]) -> list[str]:
 class StatusApp(App[None]):
     """Gateway identity + the bench inventory (one-shot snapshot view)."""
 
-    def __init__(
-        self, info: dict[str, object], benches: Sequence[Mapping[str, object]]
-    ) -> None:
+    def __init__(self, info: dict[str, object], benches: Sequence[Mapping[str, object]]) -> None:
         super().__init__()
         self._info = info
         self._benches = list(benches)
@@ -168,9 +162,7 @@ class ReportApp(App[None]):
     def _header(self) -> str:
         lines = [f"generated_at: {self._report.get('generated_at')}"]
         if self._report.get("simulation"):
-            lines.append(
-                f"{SIMULATION_LABEL} — the report includes simulated benches/runs"
-            )
+            lines.append(f"{SIMULATION_LABEL} — the report includes simulated benches/runs")
         missing = self._report.get("missing_evidence")
         if isinstance(missing, Sequence) and not isinstance(missing, str | bytes):
             lines.append(f"missing_evidence: {len(missing)}")
@@ -205,9 +197,7 @@ class DemoApp(App[None]):
 
     BINDINGS = [("q", "quit", "Quit")]
 
-    def __init__(
-        self, events: Iterable[Mapping[str, object]], *, auto_exit: bool = True
-    ) -> None:
+    def __init__(self, events: Iterable[Mapping[str, object]], *, auto_exit: bool = True) -> None:
         super().__init__()
         self._events = events
         self._auto_exit = auto_exit
@@ -296,9 +286,7 @@ class TextualRenderer:
     closes); the pilot tests drive the same App classes headless instead.
     """
 
-    def status_view(
-        self, info: dict[str, object], benches: Sequence[Mapping[str, object]]
-    ) -> None:
+    def status_view(self, info: dict[str, object], benches: Sequence[Mapping[str, object]]) -> None:
         StatusApp(info, benches).run()
 
     def report_view(self, report: Mapping[str, object]) -> None:
@@ -315,9 +303,7 @@ class PlainTextRenderer:
     protocol-complete plain view for embedders and tests that hold a
     ``Renderer`` without a terminal."""
 
-    def status_view(
-        self, info: dict[str, object], benches: Sequence[Mapping[str, object]]
-    ) -> None:
+    def status_view(self, info: dict[str, object], benches: Sequence[Mapping[str, object]]) -> None:
         click.echo(
             render_status({"gateway": dict(info), "benches": {"items": [dict(b) for b in benches]}})
         )
@@ -325,21 +311,19 @@ class PlainTextRenderer:
     def report_view(self, report: Mapping[str, object]) -> None:
         lines = [f"generated_at: {report.get('generated_at')}"]
         if report.get("simulation"):
-            lines.append(
-                f"{SIMULATION_LABEL} — the report includes simulated benches/runs"
-            )
+            lines.append(f"{SIMULATION_LABEL} — the report includes simulated benches/runs")
         runs = _mappings(report.get("runs"))
         lines.append(f"runs: {len(runs)}")
         for run in runs:
             # Task 13 settlement: the model's canonical run keys.
             lines.append(
-                "  {id}  bench={bench} state={state} "
-                "outcome={outcome}".format_map({k: str(v) for k, v in run.items()})
+                "  {id}  bench={bench} state={state} outcome={outcome}".format_map(
+                    {k: str(v) for k, v in run.items()}
+                )
             )
         for entry in _mappings(report.get("evidence")):
             lines.append(
-                f"evidence {entry.get('kind')}: {_digest_of(entry)} "
-                f"present={entry.get('present')}"
+                f"evidence {entry.get('kind')}: {_digest_of(entry)} present={entry.get('present')}"
             )
         # Task 13 settlement: ``missing_evidence`` is the canonical entry
         # shape (the same dict as ``evidence``) — named like the markdown
@@ -362,9 +346,7 @@ class StatusRender:
     carries the command's Textual view for ``emit``'s TTY branch (the Task
     12 wiring); ``__call__`` is the plain-text fallback."""
 
-    def __init__(
-        self, info: dict[str, object], benches: Sequence[Mapping[str, object]]
-    ) -> None:
+    def __init__(self, info: dict[str, object], benches: Sequence[Mapping[str, object]]) -> None:
         self._info = info
         self._benches = benches
 

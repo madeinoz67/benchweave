@@ -37,13 +37,9 @@ REFERENCE = DIRECTORY / "class-logic_analyser.json"
 REFERENCE_PSU = DIRECTORY / "class-dc_psu.json"
 REFERENCE_DMM = DIRECTORY / "class-dmm.json"
 CLASS_REF_ID = (
-    "https://benchweave.dev/contracts/plugin-ui-class-reference"
-    "/0.6.0/class-reference.schema.json"
+    "https://benchweave.dev/contracts/plugin-ui-class-reference/0.6.0/class-reference.schema.json"
 )
-LAYOUT_ID = (
-    "https://benchweave.dev/contracts/plugin-ui-class-reference"
-    "/0.6.0/layout.schema.json"
-)
+LAYOUT_ID = "https://benchweave.dev/contracts/plugin-ui-class-reference/0.6.0/layout.schema.json"
 LAYOUT_REF = f"{LAYOUT_ID}#/$defs/layout_page"
 # The plugin-ui manifest schema whose extensions seam carries the layout
 # block (D12a): the namespace key must match its patternProperties grammar.
@@ -68,8 +64,7 @@ def schemas() -> dict[str, dict[str, Any]]:
 def reference_validator() -> Draft202012Validator:
     documents = schemas()
     registry = Registry().with_resources(
-        (schema["$id"], Resource.from_contents(schema))
-        for schema in documents.values()
+        (schema["$id"], Resource.from_contents(schema)) for schema in documents.values()
     )
     return Draft202012Validator(documents["class-reference"], registry=registry)
 
@@ -126,8 +121,7 @@ def minimal_reference(**overrides: Any) -> dict[str, Any]:
 def test_all_family_schemas_are_valid_and_versioned() -> None:
     for name, schema in schemas().items():
         expected = (
-            "https://benchweave.dev/contracts/plugin-ui-class-reference"
-            f"/0.6.0/{name}.schema.json"
+            f"https://benchweave.dev/contracts/plugin-ui-class-reference/0.6.0/{name}.schema.json"
         )
         assert schema["$id"] == expected
 
@@ -160,9 +154,7 @@ def test_reference_rejects_missing_required_field(field: str) -> None:
 
 
 def test_contract_version_is_pinned() -> None:
-    assert not reference_validator().is_valid(
-        minimal_reference(contract_version="0.1.0")
-    )
+    assert not reference_validator().is_valid(minimal_reference(contract_version="0.1.0"))
 
 
 @pytest.mark.parametrize(
@@ -177,10 +169,7 @@ def test_contract_version_is_pinned() -> None:
     ids=["class", "other-class", "no-prefix", "hyphen", "two-part-version"],
 )
 def test_profile_id_pattern(profile_id: str, valid: bool) -> None:
-    assert (
-        reference_validator().is_valid(minimal_reference(profile_id=profile_id))
-        == valid
-    )
+    assert reference_validator().is_valid(minimal_reference(profile_id=profile_id)) == valid
 
 
 @pytest.mark.parametrize(
@@ -227,9 +216,7 @@ def test_slot_kinds_are_closed() -> None:
     ],
 )
 def test_action_urn_pattern_accepts_class_actions(action: str) -> None:
-    document = minimal_reference(
-        slots={"arm": {"kind": "procedure", "action": action}}
-    )
+    document = minimal_reference(slots={"arm": {"kind": "procedure", "action": action}})
     assert reference_validator().is_valid(document)
 
 
@@ -243,16 +230,12 @@ def test_action_urn_pattern_accepts_class_actions(action: str) -> None:
     ids=["vendor-urn", "short-version", "measurement-id"],
 )
 def test_action_urn_pattern_refuses_non_class_urns(action: str) -> None:
-    document = minimal_reference(
-        slots={"arm": {"kind": "procedure", "action": action}}
-    )
+    document = minimal_reference(slots={"arm": {"kind": "procedure", "action": action}})
     assert not reference_validator().is_valid(document)
 
 
 def test_action_slot_requires_its_action() -> None:
-    document = minimal_reference(
-        slots={"arm": {"kind": "procedure"}}
-    )
+    document = minimal_reference(slots={"arm": {"kind": "procedure"}})
     assert not reference_validator().is_valid(document)
 
 
@@ -311,9 +294,7 @@ def test_action_slot_requires_its_action() -> None:
         "group-radix",
     ],
 )
-def test_page_rules_refuse_malformed_pages(
-    overrides: dict[str, Any], label: str
-) -> None:
+def test_page_rules_refuse_malformed_pages(overrides: dict[str, Any], label: str) -> None:
     document = minimal_reference()
     page: dict[str, Any] = {
         "id": "capture",
@@ -378,9 +359,7 @@ def test_cannot_derive_rows_are_closed_world() -> None:
         "reason": "qualification is per bench",
         "author_action": "constrain the settings schema on the descriptor",
     }
-    assert reference_validator().is_valid(
-        minimal_reference(cannot_derive=[row])
-    )
+    assert reference_validator().is_valid(minimal_reference(cannot_derive=[row]))
     missing = {key: value for key, value in row.items() if key != "author_action"}
     assert not reference_validator().is_valid(minimal_reference(cannot_derive=[missing]))
     extra = dict(row)
@@ -454,9 +433,7 @@ def test_reference_layouts_refuse_a_deep_block() -> None:
                                 {
                                     "id": "beyond",
                                     "surface": "raised",
-                                    "children": [
-                                        {"binding_id": "arm", "kind": "button"}
-                                    ],
+                                    "children": [{"binding_id": "arm", "kind": "button"}],
                                 }
                             ],
                         }
@@ -484,16 +461,8 @@ def test_the_reference_binds_the_catalogued_class_actions() -> None:
     logic_analyser row, and every required action must be bound."""
     document = json.loads(REFERENCE.read_bytes())
     catalog = json.loads(OTDP_CATALOG.read_bytes())
-    profile = next(
-        p
-        for p in catalog["profiles"]
-        if p["id"] == document["profile_id"]
-    )
-    bound = {
-        slot["action"]
-        for slot in document["slots"].values()
-        if "action" in slot
-    }
+    profile = next(p for p in catalog["profiles"] if p["id"] == document["profile_id"])
+    bound = {slot["action"] for slot in document["slots"].values() if "action" in slot}
     assert bound <= set(catalog["actions"])
     assert set(profile["required_actions"]) <= bound
 
@@ -654,9 +623,7 @@ def test_text_body_is_bounded() -> None:
         "pages": [
             {
                 "page_id": "capture",
-                "sections": [
-                    {"id": "note", "surface": "raised", "children": [{"body": body}]}
-                ],
+                "sections": [{"id": "note", "surface": "raised", "children": [{"body": body}]}],
             }
         ],
     }
@@ -681,9 +648,7 @@ def test_layout_nodes_are_closed_world(node: dict[str, Any]) -> None:
         "pages": [
             {
                 "page_id": "capture",
-                "sections": [
-                    {"id": "s", "surface": "raised", "children": [node]}
-                ],
+                "sections": [{"id": "s", "surface": "raised", "children": [node]}],
             }
         ],
     }
@@ -697,17 +662,13 @@ def test_depth_is_bounded_at_three() -> None:
     leaf = node("inner", [{"binding_id": "arm", "kind": "button"}])
     three_deep: dict[str, Any] = {
         "contract_version": "0.6.0",
-        "pages": [
-            {"page_id": "capture", "sections": [node("outer", [node("middle", [leaf])])]}
-        ],
+        "pages": [{"page_id": "capture", "sections": [node("outer", [node("middle", [leaf])])]}],
     }
     assert layout_validator().is_valid(three_deep)
     beyond = node("inner", [node("beyond", [{"body": "x"}])])
     four_deep: dict[str, Any] = {
         "contract_version": "0.6.0",
-        "pages": [
-            {"page_id": "capture", "sections": [node("outer", [node("middle", [beyond])])]}
-        ],
+        "pages": [{"page_id": "capture", "sections": [node("outer", [node("middle", [beyond])])]}],
     }
     assert not layout_validator().is_valid(four_deep)
 
@@ -743,9 +704,7 @@ def test_depth_is_bounded_at_three() -> None:
 # closing clause: a new version-bearing literal is a defect — derive it
 # instead).
 
-FROZEN_050_LAYOUT = (
-    ROOT / "standards/plugin-ui-class-reference/0.5.0/layout.schema.json"
-)
+FROZEN_050_LAYOUT = ROOT / "standards/plugin-ui-class-reference/0.5.0/layout.schema.json"
 
 
 def _layout_validator_for(path: Path) -> Draft202012Validator:
@@ -852,26 +811,22 @@ def test_page_and_sections_ceilings_are_gone() -> None:
     section = {"id": "s", "surface": "raised", "children": [button]}
     seventeen_pages: dict[str, Any] = {
         "contract_version": _version_of(active),
-        "pages": [
-            {"page_id": f"p{i}", "sections": [dict(section)]} for i in range(17)
-        ],
+        "pages": [{"page_id": f"p{i}", "sections": [dict(section)]} for i in range(17)],
     }
     assert active.is_valid(seventeen_pages), (
         "the active layout schema still refuses 17 pages — the pages "
         "ceiling removal (issue #560, the composition case) is not in "
         "the active tree"
     )
-    assert not frozen.is_valid(
-        {**seventeen_pages, "contract_version": _version_of(frozen)}
-    ), "the frozen 0.5.0 schema admitted 17 pages its maxItems refuses"
+    assert not frozen.is_valid({**seventeen_pages, "contract_version": _version_of(frozen)}), (
+        "the frozen 0.5.0 schema admitted 17 pages its maxItems refuses"
+    )
     seventeen_sections: dict[str, Any] = {
         "contract_version": _version_of(active),
         "pages": [
             {
                 "page_id": "p",
-                "sections": [
-                    {**dict(section), "id": f"s{i}"} for i in range(17)
-                ],
+                "sections": [{**dict(section), "id": f"s{i}"} for i in range(17)],
             }
         ],
     }
@@ -879,9 +834,9 @@ def test_page_and_sections_ceilings_are_gone() -> None:
         "the active layout schema still refuses 17 sections — the "
         "sections ceiling removal (issue #560) is not in the active tree"
     )
-    assert not frozen.is_valid(
-        {**seventeen_sections, "contract_version": _version_of(frozen)}
-    ), "the frozen 0.5.0 schema admitted 17 sections its maxItems refuses"
+    assert not frozen.is_valid({**seventeen_sections, "contract_version": _version_of(frozen)}), (
+        "the frozen 0.5.0 schema admitted 17 sections its maxItems refuses"
+    )
 
 
 def _frozen_reference_validator() -> Draft202012Validator:
@@ -893,8 +848,7 @@ def _frozen_reference_validator() -> Draft202012Validator:
         for name in ("class-reference", "layout")
     }
     registry = Registry().with_resources(
-        (schema["$id"], Resource.from_contents(schema))
-        for schema in documents.values()
+        (schema["$id"], Resource.from_contents(schema)) for schema in documents.values()
     )
     return Draft202012Validator(documents["class-reference"], registry=registry)
 
@@ -937,10 +891,16 @@ def _cannot(i: int) -> dict[str, Any]:
             "layouts",
             lambda doc, n: doc.update(
                 layouts=[
-                    {"page_id": f"capture{i}", "sections": [
-                        {"id": "s", "surface": "raised",
-                         "children": [{"binding_id": "arm", "kind": "button"}]}
-                    ]}
+                    {
+                        "page_id": f"capture{i}",
+                        "sections": [
+                            {
+                                "id": "s",
+                                "surface": "raised",
+                                "children": [{"binding_id": "arm", "kind": "button"}],
+                            }
+                        ],
+                    }
                     for i in range(n)
                 ]
             ),
@@ -971,12 +931,14 @@ def _cannot(i: int) -> dict[str, Any]:
         pytest.param(
             "binding_slots",
             lambda doc, n: doc.update(
-                pages=[{
-                    "id": "capture",
-                    "title": "Capture",
-                    "kind": "dataset",
-                    "binding_slots": [f"slot{i}" for i in range(n)],
-                }],
+                pages=[
+                    {
+                        "id": "capture",
+                        "title": "Capture",
+                        "kind": "dataset",
+                        "binding_slots": [f"slot{i}" for i in range(n)],
+                    }
+                ],
                 slots={
                     "lanes": {"kind": "channels", "where_role": "digital_input"},
                 },
@@ -1003,9 +965,7 @@ def _cannot(i: int) -> dict[str, Any]:
                     "components": {
                         "digital-lanes": {
                             "count": "1",
-                            "must_not_be_wrapped_by": [
-                                f"wrapper-{i}" for i in range(n)
-                            ],
+                            "must_not_be_wrapped_by": [f"wrapper-{i}" for i in range(n)],
                         }
                     },
                     "controls": {},
@@ -1017,9 +977,7 @@ def _cannot(i: int) -> dict[str, Any]:
         ),
     ],
 )
-def test_classref_content_count_caps_are_gone(
-    name: str, mutate: Any, size: int
-) -> None:
+def test_classref_content_count_caps_are_gone(name: str, mutate: Any, size: int) -> None:
     """The declaration/inventory ceilings the widened ruling removes
     from class-reference.schema.json — 65 where the cap was 64, 257
     where it was 256, 17 where it was 16. Each site admits under the
@@ -1038,8 +996,7 @@ def test_classref_content_count_caps_are_gone(
     frozen_document = _ref_doc(_version_of(frozen))
     mutate(frozen_document, size)
     assert not frozen.is_valid(frozen_document), (
-        f"the frozen 0.5.0 schema admitted {size} x {name} its "
-        "maxItems refuses"
+        f"the frozen 0.5.0 schema admitted {size} x {name} its maxItems refuses"
     )
 
 
@@ -1052,27 +1009,36 @@ def test_composed_declaration_caps_are_gone() -> None:
     member_doc: dict[str, Any] = {
         "contract_version": "0.1.0",
         "members": [
-            {"slot": f"slot{i}", "kind": "channels",
-             "where_role": "digital_input", "page": "capture"}
+            {
+                "slot": f"slot{i}",
+                "kind": "channels",
+                "where_role": "digital_input",
+                "page": "capture",
+            }
             for i in range(65)
         ],
     }
     action_member_doc: dict[str, Any] = {
         "contract_version": "0.1.0",
         "members": [
-            {"slot": "arm", "kind": "procedure",
-             "claims": [f"com.lodestar.vx480.feature_{i}/1.0.0"
-                        for i in range(65)],
-             "page": "capture"}
+            {
+                "slot": "arm",
+                "kind": "procedure",
+                "claims": [f"com.lodestar.vx480.feature_{i}/1.0.0" for i in range(65)],
+                "page": "capture",
+            }
         ],
     }
     host_supplied_doc: dict[str, Any] = {
         "contract_version": "0.1.0",
         "members": [
-            {"slot": "cfg", "kind": "configuration",
-             "claims": ["com.lodestar.vx480.configure/1.0.0"],
-             "host_supplied": [f"field{i}" for i in range(17)],
-             "page": "capture"}
+            {
+                "slot": "cfg",
+                "kind": "configuration",
+                "claims": ["com.lodestar.vx480.configure/1.0.0"],
+                "host_supplied": [f"field{i}" for i in range(17)],
+                "page": "capture",
+            }
         ],
     }
     action_class_doc: dict[str, Any] = {
@@ -1087,24 +1053,18 @@ def test_composed_declaration_caps_are_gone() -> None:
     for schema_name, document, size, site in (
         ("composed-member-declaration", member_doc, 65, "members"),
         ("composed-member-declaration", action_member_doc, 65, "member claims"),
-        ("composed-member-declaration", host_supplied_doc, 17,
-         "member host_supplied"),
+        ("composed-member-declaration", host_supplied_doc, 17, "member host_supplied"),
         ("composed-action-class", action_class_doc, 65, "claims"),
     ):
-        active_schema = json.loads(
-            (DIRECTORY / f"{schema_name}.schema.json").read_bytes()
-        )
-        frozen_schema = json.loads(
-            (old / f"{schema_name}.schema.json").read_bytes()
-        )
+        active_schema = json.loads((DIRECTORY / f"{schema_name}.schema.json").read_bytes())
+        frozen_schema = json.loads((old / f"{schema_name}.schema.json").read_bytes())
         assert Draft202012Validator(active_schema).is_valid(document), (
             f"the active {schema_name} schema still refuses {size} x "
             f"{site} — the declaration ceiling removal (issue #560) is "
             "not in the active tree"
         )
         assert not Draft202012Validator(frozen_schema).is_valid(document), (
-            f"the frozen 0.5.0 {schema_name} schema admitted {size} x "
-            f"{site} its maxItems refuses"
+            f"the frozen 0.5.0 {schema_name} schema admitted {size} x {site} its maxItems refuses"
         )
 
 
@@ -1122,38 +1082,49 @@ def test_value_bounds_and_minima_stay() -> None:
     # minItems survives at every removed-cap array.
     for empty in (
         {"contract_version": version, "pages": []},
-        {"contract_version": version,
-         "pages": [{"page_id": "p", "sections": []}]},
-        {"contract_version": version,
-         "pages": [{"page_id": "p", "sections": [
-             {"id": "s", "surface": "raised", "children": []}]}]},
+        {"contract_version": version, "pages": [{"page_id": "p", "sections": []}]},
+        {
+            "contract_version": version,
+            "pages": [
+                {"page_id": "p", "sections": [{"id": "s", "surface": "raised", "children": []}]}
+            ],
+        },
     ):
         assert not active.is_valid(empty)
     # Value bounds survive: span 13 refuses (12 admits), text 513
     # refuses (512 admits), plot_index 16 refuses (15 admits).
     over_span = {
         "contract_version": version,
-        "pages": [{"page_id": "p", "sections": [
-            {"id": "s", "surface": "raised", "span": 13,
-             "children": [button]}]}],
+        "pages": [
+            {
+                "page_id": "p",
+                "sections": [{"id": "s", "surface": "raised", "span": 13, "children": [button]}],
+            }
+        ],
     }
     assert not active.is_valid(over_span)
     ok_span = json.loads(json.dumps(over_span).replace("13", "12"))
     assert active.is_valid(ok_span)
     over_text = {
         "contract_version": version,
-        "pages": [{"page_id": "p", "sections": [
-            {"id": "s", "surface": "raised",
-             "children": [{"body": "x" * 513}]}]}],
+        "pages": [
+            {
+                "page_id": "p",
+                "sections": [{"id": "s", "surface": "raised", "children": [{"body": "x" * 513}]}],
+            }
+        ],
     }
     assert not active.is_valid(over_text)
     ok_text = json.loads(json.dumps(over_text).replace("x" * 513, "x" * 512))
     assert active.is_valid(ok_text)
     over_plot = {
         "contract_version": version,
-        "pages": [{"page_id": "p", "sections": [
-            {"id": "s", "surface": "raised",
-             "children": [{"plot_index": 16}]}]}],
+        "pages": [
+            {
+                "page_id": "p",
+                "sections": [{"id": "s", "surface": "raised", "children": [{"plot_index": 16}]}],
+            }
+        ],
     }
     assert not active.is_valid(over_plot)
     ok_plot = json.loads(json.dumps(over_plot).replace("16", "15"))
@@ -1163,18 +1134,31 @@ def test_value_bounds_and_minima_stay() -> None:
     deep = {"id": "inner", "surface": "raised", "children": [{"body": "x"}]}
     four_deep = {
         "contract_version": version,
-        "pages": [{"page_id": "p", "sections": [
-            {"id": "outer", "surface": "raised", "children": [
-                {"id": "middle", "surface": "raised", "children": [
-                    {"id": "deep", "surface": "raised", "children": [
-                        deep]}]}]}]}],
+        "pages": [
+            {
+                "page_id": "p",
+                "sections": [
+                    {
+                        "id": "outer",
+                        "surface": "raised",
+                        "children": [
+                            {
+                                "id": "middle",
+                                "surface": "raised",
+                                "children": [
+                                    {"id": "deep", "surface": "raised", "children": [deep]}
+                                ],
+                            }
+                        ],
+                    }
+                ],
+            }
+        ],
     }
     assert not active.is_valid(four_deep)
     # The composed-member profiles singleton: zero rows refuse, two
     # rows refuse, one admits (the F1 seam's closed bound, kept).
-    member_schema = json.loads(
-        (DIRECTORY / "composed-member-declaration.schema.json").read_bytes()
-    )
+    member_schema = json.loads((DIRECTORY / "composed-member-declaration.schema.json").read_bytes())
     validator = Draft202012Validator(member_schema)
     profile = {
         "id": "com.lodestar.vx480/1.0.0",
@@ -1185,25 +1169,26 @@ def test_value_bounds_and_minima_stay() -> None:
     }
     base = {
         "contract_version": "0.1.0",
-        "members": [{"slot": "lanes", "kind": "channels",
-                     "where_role": "digital_input", "page": "capture"}],
+        "members": [
+            {"slot": "lanes", "kind": "channels", "where_role": "digital_input", "page": "capture"}
+        ],
     }
     assert validator.is_valid({**base, "profiles": [profile]})
     assert not validator.is_valid({**base, "profiles": []})
     assert not validator.is_valid({**base, "profiles": [profile, profile]})
     # Every minItems on the declaration side survives too.
     assert not validator.is_valid({"contract_version": "0.1.0", "members": []})
-    action_class = json.loads(
-        (DIRECTORY / "composed-action-class.schema.json").read_bytes()
+    action_class = json.loads((DIRECTORY / "composed-action-class.schema.json").read_bytes())
+    assert not Draft202012Validator(action_class).is_valid(
+        {
+            "contract_version": "0.1.0",
+            "urn": "otdp.action.lodestar_burst/1.0.0",
+            "title": "Burst",
+            "claims": [],
+            "input_schema": {"type": "object"},
+            "side_effect": "state_change",
+        }
     )
-    assert not Draft202012Validator(action_class).is_valid({
-        "contract_version": "0.1.0",
-        "urn": "otdp.action.lodestar_burst/1.0.0",
-        "title": "Burst",
-        "claims": [],
-        "input_schema": {"type": "object"},
-        "side_effect": "state_change",
-    })
 
 
 # --- the admission fold: adversary lanes 1 and 2 (RED-first batch) ---------------
@@ -1279,15 +1264,11 @@ def test_seventeen_layout_pages_admit_both_ways_frozen_050_refused() -> None:
     each side by the same ruling. The writers agreeing is the invariant;
     the cap was 0.5.0's frozen spelling of it."""
     pages = [minimal_layout_page() for _ in range(17)]
-    assert layout_validator().is_valid(
-        {"contract_version": "0.6.0", "pages": pages}
-    )
+    assert layout_validator().is_valid({"contract_version": "0.6.0", "pages": pages})
     assert reference_validator().is_valid(minimal_reference(layouts=pages))
     frozen_layout = _layout_validator_for(FROZEN_050_LAYOUT)
     frozen_reference = _frozen_reference_validator()
-    assert not frozen_layout.is_valid(
-        {"contract_version": "0.5.0", "pages": pages}
-    )
+    assert not frozen_layout.is_valid({"contract_version": "0.5.0", "pages": pages})
     frozen_document = minimal_reference(layouts=pages)
     frozen_document["contract_version"] = "0.5.0"
     assert not frozen_reference.is_valid(frozen_document)
@@ -1297,9 +1278,7 @@ def test_sixteen_layout_pages_admit_both_ways() -> None:
     """The count that 0.5.0's seam cap admitted still admits — the
     removal widens, never narrows."""
     pages = [minimal_layout_page() for _ in range(16)]
-    assert layout_validator().is_valid(
-        {"contract_version": "0.6.0", "pages": pages}
-    )
+    assert layout_validator().is_valid({"contract_version": "0.6.0", "pages": pages})
     assert reference_validator().is_valid(minimal_reference(layouts=pages))
 
 
@@ -1385,24 +1364,44 @@ def test_retained_freeze_predecessor_rows_verify_against_bytes() -> None:
     pins = {str(row["path"]): str(row["sha256"]) for row in manifest["files"]}
     checked = 0
     for directory, names in (
-        ("plugin-ui-class-reference/0.1.0",
-         ("class-reference.schema.json", "layout.schema.json",
-          "class-logic_analyser.json")),
-        ("plugin-ui-class-reference/0.2.0",
-         ("class-reference.schema.json", "layout.schema.json",
-          "class-logic_analyser.json")),
-        ("plugin-ui-class-reference/0.4.0",
-         ("class-reference.schema.json", "composed-action-class.schema.json")),
-        ("plugin-ui-class-reference/0.5.0",
-         ("class-reference.schema.json", "layout.schema.json",
-          "composed-action-class.schema.json",
-          "composed-member-declaration.schema.json",
-          "class-logic_analyser.json", "class-dc_psu.json", "class-dmm.json",
-          "class-oscilloscope.json", "class-function_generator.json",
-          "class-electronic_load.json", "class-smu.json", "class-daq.json")),
-        ("plugin-ui/0.3.1",
-         ("ui-manifest.schema.json", "binding-catalogue.schema.json",
-          "configuration-preset.schema.json", "presentation-envelope.schema.json")),
+        (
+            "plugin-ui-class-reference/0.1.0",
+            ("class-reference.schema.json", "layout.schema.json", "class-logic_analyser.json"),
+        ),
+        (
+            "plugin-ui-class-reference/0.2.0",
+            ("class-reference.schema.json", "layout.schema.json", "class-logic_analyser.json"),
+        ),
+        (
+            "plugin-ui-class-reference/0.4.0",
+            ("class-reference.schema.json", "composed-action-class.schema.json"),
+        ),
+        (
+            "plugin-ui-class-reference/0.5.0",
+            (
+                "class-reference.schema.json",
+                "layout.schema.json",
+                "composed-action-class.schema.json",
+                "composed-member-declaration.schema.json",
+                "class-logic_analyser.json",
+                "class-dc_psu.json",
+                "class-dmm.json",
+                "class-oscilloscope.json",
+                "class-function_generator.json",
+                "class-electronic_load.json",
+                "class-smu.json",
+                "class-daq.json",
+            ),
+        ),
+        (
+            "plugin-ui/0.3.1",
+            (
+                "ui-manifest.schema.json",
+                "binding-catalogue.schema.json",
+                "configuration-preset.schema.json",
+                "presentation-envelope.schema.json",
+            ),
+        ),
     ):
         for name in names:
             relpath = f"{directory}/{name}"
@@ -1419,28 +1418,30 @@ def test_retained_freeze_predecessor_schemas_keep_their_own_consts() -> None:
     """The frozen schemas still pin their own versions — a retained
     version's const is frozen history, never re-stamped."""
     family = json.loads(
-        (ROOT / "standards/plugin-ui-class-reference/0.1.0/class-reference.schema.json")
-        .read_bytes()
+        (
+            ROOT / "standards/plugin-ui-class-reference/0.1.0/class-reference.schema.json"
+        ).read_bytes()
     )
     assert family["properties"]["contract_version"]["const"] == "0.1.0"
     layout = json.loads(
-        (ROOT / "standards/plugin-ui-class-reference/0.1.0/layout.schema.json")
-        .read_bytes()
+        (ROOT / "standards/plugin-ui-class-reference/0.1.0/layout.schema.json").read_bytes()
     )
     assert layout["properties"]["contract_version"]["const"] == "0.1.0"
     family_040 = json.loads(
-        (ROOT / "standards/plugin-ui-class-reference/0.4.0/class-reference.schema.json")
-        .read_bytes()
+        (
+            ROOT / "standards/plugin-ui-class-reference/0.4.0/class-reference.schema.json"
+        ).read_bytes()
     )
     assert family_040["properties"]["contract_version"]["const"] == "0.4.0"
     assert layout["$defs"]["control"]["properties"]["kind"]["enum"] == [
-        "button", "numeric", "rotary",
+        "button",
+        "numeric",
+        "rotary",
     ]
     # The 0.5.0 predecessor (frozen at the 0.6.0 bump) keeps its own consts
     # AND its own children ceiling — the retired cap is frozen history too.
     family_050 = json.loads(
-        (ROOT / "standards/plugin-ui-class-reference/0.5.0/layout.schema.json")
-        .read_bytes()
+        (ROOT / "standards/plugin-ui-class-reference/0.5.0/layout.schema.json").read_bytes()
     )
     assert family_050["properties"]["contract_version"]["const"] == "0.5.0"
     for defs in ("section", "nested_section", "deep_section"):
@@ -1506,9 +1507,7 @@ CAP_REMOVALS: dict[str, tuple[tuple[Any, ...], ...]] = {
         ("$defs", "action_member", "properties", "claims"),
         ("$defs", "action_member", "properties", "host_supplied"),
     ),
-    "composed-action-class.schema.json": (
-        ("properties", "claims"),
-    ),
+    "composed-action-class.schema.json": (("properties", "claims"),),
 }
 
 
@@ -1552,9 +1551,9 @@ def test_restamp_fidelity_every_060_machine_file_equals_050_modulo_the_declared_
             expected["title"] = old["title"].replace("0.5.0", "0.6.0")
         if name == "class-reference.schema.json":
             expected["properties"]["contract_version"]["const"] = "0.6.0"
-            expected["properties"]["layouts"]["items"]["$ref"] = old[
-                "properties"
-            ]["layouts"]["items"]["$ref"].replace("0.5.0", "0.6.0")
+            expected["properties"]["layouts"]["items"]["$ref"] = old["properties"]["layouts"][
+                "items"
+            ]["$ref"].replace("0.5.0", "0.6.0")
         if name == "layout.schema.json":
             expected["properties"]["contract_version"]["const"] = "0.6.0"
             expected["description"] = new["description"]
@@ -1563,9 +1562,7 @@ def test_restamp_fidelity_every_060_machine_file_equals_050_modulo_the_declared_
         assert expected == new, f"{name} drifted beyond the declared 0.6.0 edits"
     # The description delta is pinned by name: the false census claim is
     # gone, the count-free bound is stated.
-    description = json.loads(
-        (DIRECTORY / "layout.schema.json").read_bytes()
-    )["description"]
+    description = json.loads((DIRECTORY / "layout.schema.json").read_bytes())["description"]
     assert "gate-time census" not in description
     assert "pages <=16" not in description
     assert "shape-checks content, it does not count it" in description
@@ -1670,14 +1667,10 @@ class TestPlotKindWidening:
         ``series: "numeric_variables"`` and both still validate."""
         for path in (REFERENCE_PSU, REFERENCE_DMM):
             document = json.loads(path.read_bytes())
-            plots = [
-                page["plot"] for page in document["pages"] if "plot" in page
-            ]
+            plots = [page["plot"] for page in document["pages"] if "plot" in page]
             time_series = [p for p in plots if p["kind"] == "time_series"]
             assert time_series, path.name
-            assert all(
-                p.get("series") == "numeric_variables" for p in time_series
-            ), path.name
+            assert all(p.get("series") == "numeric_variables" for p in time_series), path.name
             assert reference_validator().is_valid(document), path.name
 
 
@@ -1697,14 +1690,8 @@ class TestDcPsuReference:
         is bound."""
         document = json.loads(REFERENCE_PSU.read_bytes())
         catalog = json.loads(OTDP_CATALOG.read_bytes())
-        profile = next(
-            p for p in catalog["profiles"] if p["id"] == document["profile_id"]
-        )
-        bound = {
-            slot["action"]
-            for slot in document["slots"].values()
-            if "action" in slot
-        }
+        profile = next(p for p in catalog["profiles"] if p["id"] == document["profile_id"])
+        bound = {slot["action"] for slot in document["slots"].values() if "action" in slot}
         assert bound <= set(catalog["actions"])
         assert set(profile["required_actions"]) <= bound
 
@@ -1811,14 +1798,8 @@ class TestDmmReference:
         bound."""
         document = json.loads(REFERENCE_DMM.read_bytes())
         catalog = json.loads(OTDP_CATALOG.read_bytes())
-        profile = next(
-            p for p in catalog["profiles"] if p["id"] == document["profile_id"]
-        )
-        bound = {
-            slot["action"]
-            for slot in document["slots"].values()
-            if "action" in slot
-        }
+        profile = next(p for p in catalog["profiles"] if p["id"] == document["profile_id"])
+        bound = {slot["action"] for slot in document["slots"].values() if "action" in slot}
         assert bound <= set(catalog["actions"])
         assert set(profile["required_actions"]) <= bound
 
@@ -1920,9 +1901,7 @@ class TestDmmReference:
 # refusal here names a value the owner's own vocabulary does not admit.
 
 MEMBER_DECLARATION = (
-    ROOT
-    / "standards/plugin-ui-class-reference/0.6.0"
-    / "composed-member-declaration.schema.json"
+    ROOT / "standards/plugin-ui-class-reference/0.6.0" / "composed-member-declaration.schema.json"
 )
 
 
@@ -2045,22 +2024,16 @@ def test_member_declaration_plot_belongs_to_dataset_members() -> None:
         "page": "capture",
     }
     plot = {"kind": "time_series", "over_slot": "capture", "series": "numeric_variables"}
-    assert validator.is_valid(
-        minimal_member_declaration(members=[{**dataset, "plot": plot}])
-    )
+    assert validator.is_valid(minimal_member_declaration(members=[{**dataset, "plot": plot}]))
     # The plot vocabulary is the existing three kinds: a fourth kind is a
     # dual-family standards motion, never a member field.
     assert not validator.is_valid(
-        minimal_member_declaration(
-            members=[{**dataset, "plot": {**plot, "kind": "spectrum"}}]
-        )
+        minimal_member_declaration(members=[{**dataset, "plot": {**plot, "kind": "spectrum"}}])
     )
     # time_series requires the closed series rule (the 0.3.0 conditional).
     assert not validator.is_valid(
         minimal_member_declaration(
-            members=[
-                {**dataset, "plot": {"kind": "time_series", "over_slot": "capture"}}
-            ]
+            members=[{**dataset, "plot": {"kind": "time_series", "over_slot": "capture"}}]
         )
     )
     # digital_lanes may not carry the series rule.
@@ -2085,9 +2058,7 @@ def test_member_declaration_plot_belongs_to_dataset_members() -> None:
         "claims": ["com.meridian.m400.arm/1.0.0"],
         "page": "capture",
     }
-    assert not validator.is_valid(
-        minimal_member_declaration(members=[{**procedure, "plot": plot}])
-    )
+    assert not validator.is_valid(minimal_member_declaration(members=[{**procedure, "plot": plot}]))
 
 
 def vendor_profile_row() -> dict[str, Any]:
@@ -2110,12 +2081,8 @@ def test_member_declaration_profile_row_is_the_catalog_shape_verbatim() -> None:
     assert validator.is_valid(minimal_member_declaration(profiles=[profile]))
     for field in ("id", "title", "channel_roles", "required_actions", "optional_actions"):
         incomplete = {key: value for key, value in profile.items() if key != field}
-        assert not validator.is_valid(
-            minimal_member_declaration(profiles=[incomplete])
-        ), field
-    assert not validator.is_valid(
-        minimal_member_declaration(profiles=[{**profile, "extra": True}])
-    )
+        assert not validator.is_valid(minimal_member_declaration(profiles=[incomplete])), field
+    assert not validator.is_valid(minimal_member_declaration(profiles=[{**profile, "extra": True}]))
 
 
 def test_member_declaration_profiles_is_an_array_of_exactly_one_row() -> None:
@@ -2141,9 +2108,7 @@ def test_member_declaration_profiles_is_an_array_of_exactly_one_row() -> None:
     # The singular spelling is refused, not tolerated: a document carrying
     # it must fail the schema, never pass while contributing nothing to the
     # validator's profile map.
-    assert not validator.is_valid(
-        minimal_member_declaration(profile=profile)
-    )
+    assert not validator.is_valid(minimal_member_declaration(profile=profile))
 
 
 def _member_schema() -> dict[str, Any]:
@@ -2156,9 +2121,7 @@ def test_member_declaration_plot_is_the_reference_plot_block_verbatim() -> None:
     member's plot def is structurally identical to
     ``page_template.plot``, per-kind conditionals included. A widening here
     without a widening there would fork the vocabulary."""
-    reference_plot = schemas()["class-reference"]["$defs"]["page_template"][
-        "properties"
-    ]["plot"]
+    reference_plot = schemas()["class-reference"]["$defs"]["page_template"]["properties"]["plot"]
     assert _member_schema()["$defs"]["plot"] == reference_plot
 
 
@@ -2189,12 +2152,8 @@ def test_member_declaration_claims_replace_the_reference_singular_action() -> No
     assert "action" in reference_branch["properties"]
     member = _member_schema()
     assert "action" not in member["$defs"]["action_member"]["properties"]
-    composed = json.loads(
-        (DIRECTORY / "composed-action-class.schema.json").read_bytes()
-    )
-    assert member["$defs"]["claimed_action_urn"] == composed["$defs"][
-        "claimed_action_urn"
-    ]
+    composed = json.loads((DIRECTORY / "composed-action-class.schema.json").read_bytes())
+    assert member["$defs"]["claimed_action_urn"] == composed["$defs"]["claimed_action_urn"]
 
 
 def test_member_declaration_profile_row_is_the_catalog_profile_row() -> None:
@@ -2214,9 +2173,7 @@ def test_member_declaration_page_id_is_the_reference_page_id_shape() -> None:
     """A member names an existing reference page by the reference's own page
     id shape; the existence check is a document-pair rule the derivation
     owns."""
-    reference_page_id = schemas()["class-reference"]["$defs"]["page_template"][
-        "properties"
-    ]["id"]
+    reference_page_id = schemas()["class-reference"]["$defs"]["page_template"]["properties"]["id"]
     assert _member_schema()["$defs"]["page_id"] == reference_page_id
 
 

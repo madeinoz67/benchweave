@@ -92,11 +92,7 @@ def test_gap_detector_reports_planted_gaps_and_wraps() -> None:
     # for the wrap to be seamless — a jump from a low counter to the top
     # is itself a (huge) gap, correctly reported as one.
     wrapped = GapDetector()
-    got2 = [
-        g
-        for c in (0xFFFFFFFE, 0xFFFFFFFF, 0, 5)
-        if (g := wrapped.feed(c)) is not None
-    ]
+    got2 = [g for c in (0xFFFFFFFE, 0xFFFFFFFF, 0, 5) if (g := wrapped.feed(c)) is not None]
     assert got2 == [(0, 5, 4)]
     assert counter_delta(0xFFFFFFFF, 0) == 1
     assert gaps_in_stream([10, 11, 12]) == []

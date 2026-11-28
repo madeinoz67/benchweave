@@ -178,11 +178,7 @@ def latest_retained_readings(
             continue
         binding = record.get("binding")
         entries = binding.get("bindings", []) if isinstance(binding, dict) else []
-        bound = {
-            str(entry.get("device_id", ""))
-            for entry in entries
-            if isinstance(entry, dict)
-        }
+        bound = {str(entry.get("device_id", "")) for entry in entries if isinstance(entry, dict)}
         if device_id not in bound:
             continue
         rows = content.evidence_rows_by_context(f"run:{run_id}", limit=scan_rows)
@@ -199,9 +195,7 @@ def latest_retained_readings(
                 # are excluded structurally, not by string matching.
                 continue
             artifact_id = row["artifact_id"]
-            if not isinstance(artifact_id, str) or not isinstance(
-                reference.get("sha256"), str
-            ):
+            if not isinstance(artifact_id, str) or not isinstance(reference.get("sha256"), str):
                 continue
             # F2: every attempt counts — an open that fails verification
             # is the cheap-to-forget case that left the walk unbounded.
@@ -273,6 +267,7 @@ def populate_tiles(
         for row in descriptor.get("parameters", [])
         if isinstance(row, dict)
     }
+
     def _populate_node(node: Any) -> Any:
         """One section node: a tile populates from its retained reading,
         a nested section recurses its child NODES (the layout vocabulary's
@@ -288,15 +283,11 @@ def populate_tiles(
             policy = parameters.get(key, {}).get("read_policy")
             if isinstance(policy, dict):
                 raw_window = policy.get("max_age_ms")
-                if isinstance(raw_window, (int, float)) and not isinstance(
-                    raw_window, bool
-                ):
+                if isinstance(raw_window, (int, float)) and not isinstance(raw_window, bool):
                     window = float(raw_window)
             moment = _parse_observed(reading.observed_at)
             freshness_ms: float | None = (
-                now_epoch_ms - round(moment.timestamp() * 1000)
-                if moment is not None
-                else None
+                now_epoch_ms - round(moment.timestamp() * 1000) if moment is not None else None
             )
             unit = node.tile.unit
             if reading.unit is not None and reading.unit != node.tile.unit:
@@ -309,8 +300,7 @@ def populate_tiles(
                     unit=unit,
                     quality=reading.quality,
                     freshness=(
-                        f"{reading.observed_at}"
-                        f" (retained observation from run {reading.run_id})"
+                        f"{reading.observed_at} (retained observation from run {reading.run_id})"
                     ),
                     stale_verdict=reading_staleness(freshness_ms, window),
                 ),
@@ -354,9 +344,7 @@ def populate_tiles(
                     window = float(raw)
             moment = _parse_observed(reading.observed_at)
             freshness_ms: float | None = (
-                now_epoch_ms - round(moment.timestamp() * 1000)
-                if moment is not None
-                else None
+                now_epoch_ms - round(moment.timestamp() * 1000) if moment is not None else None
             )
             unit = tile.unit
             if reading.unit is not None and reading.unit != tile.unit:
@@ -368,13 +356,10 @@ def populate_tiles(
                     unit=unit,
                     quality=reading.quality,
                     freshness=(
-                        f"{reading.observed_at}"
-                        f" (retained observation from run {reading.run_id})"
+                        f"{reading.observed_at} (retained observation from run {reading.run_id})"
                     ),
                     stale_verdict=reading_staleness(freshness_ms, window),
                 )
             )
-        pages.append(
-            replace(page, tiles=tuple(tiles), sections=_sections(page.sections))
-        )
+        pages.append(replace(page, tiles=tuple(tiles), sections=_sections(page.sections)))
     return replace(state, pages=tuple(pages))

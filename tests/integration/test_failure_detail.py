@@ -186,9 +186,7 @@ def test_dump_at_rest_runs_dumps_foreign_records_as_raw(tmp_path: Path) -> None:
         VALUES ('run-foreign', '{}', 'p', '2026-09-18T00:00:00Z', ?);
         """
     )
-    connection.execute(
-        "UPDATE runs SET terminal_json = ? WHERE run_id = 'run-foreign'", (foreign,)
-    )
+    connection.execute("UPDATE runs SET terminal_json = ? WHERE run_id = 'run-foreign'", (foreign,))
     connection.commit()
     connection.close()
 

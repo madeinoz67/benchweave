@@ -353,9 +353,7 @@ def _mcp_post(
         "Accept": "application/json, text/event-stream",
         **extra_headers,
     }
-    request = urllib.request.Request(
-        url, data=json.dumps(payload).encode(), headers=headers
-    )
+    request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=10) as response:
             status = response.status
@@ -581,9 +579,7 @@ def journey_discover_admit_select(app: Gateway, tokens: Tokens) -> Admitted:
         package_pins[root] = root_release.manifest_sha256
     # The psu closure is the three exact releases the admission pins below.
     admitted_closure = closures[SIM_PSU]
-    manifest_sha256s = {
-        release.manifest_sha256 for release in admitted_closure.releases
-    }
+    manifest_sha256s = {release.manifest_sha256 for release in admitted_closure.releases}
     assert len(manifest_sha256s) == 3
 
     # Step 2: admit exact releases — two-phase, staged, independently
@@ -640,13 +636,11 @@ def journey_discover_admit_select(app: Gateway, tokens: Tokens) -> Admitted:
     # The wire's admitted inventory (discovery, wire side): the devices the
     # startup lattice admitted, keyed by their DESCRIPTOR ids — the PSU
     # device is the one carrying the dc_psu profile.
-    devices = rest.get(
-        f"/v1/benches/{BENCH}/devices", params={"limit": 100}
-    ).json()["data"]["items"]
-    device_ids = tuple(str(device["device_id"]) for device in devices)
-    psu_devices = [
-        device for device in devices if device["profiles"] == [DC_PSU_PROFILE]
+    devices = rest.get(f"/v1/benches/{BENCH}/devices", params={"limit": 100}).json()["data"][
+        "items"
     ]
+    device_ids = tuple(str(device["device_id"]) for device in devices)
+    psu_devices = [device for device in devices if device["profiles"] == [DC_PSU_PROFILE]]
     assert len(psu_devices) == 1, devices
     # Anti-fabrication pin: the inventory reports the descriptor's own
     # version (full-form descriptor_version), never a defaulted "1".
@@ -770,9 +764,7 @@ def journey_run(
     del app  # wire-only drive: the handle stays in the signature for Tasks 6–9
     ref = dict(binding_ref or admitted.binding_ref)
     rid = request_id if request_id is not None else str(ref["id"])
-    generation = (
-        expected_generation if expected_generation is not None else admitted.generation
-    )
+    generation = expected_generation if expected_generation is not None else admitted.generation
 
     # Advisory preflight: valid binding + the canonical generation the
     # fence reads. An Admitted carrying a stale generation fails HERE,
@@ -807,9 +799,7 @@ def journey_run(
     # principal, to the run that was just accepted.
     found_rest = rest.get(f"/v1/requests/{rid}", principal="operator").json()["data"]
     assert str(found_rest["run_id"]) == run_id
-    found_mcp = mcp.call(
-        "stg_v1_run_find", {"request_id": rid}, principal="operator"
-    )["data"]
+    found_mcp = mcp.call("stg_v1_run_find", {"request_id": rid}, principal="operator")["data"]
     assert str(found_mcp["run_id"]) == run_id
     via_mcp = mcp.call("stg_v1_run_get", {"run_id": run_id})["data"]
     mcp_run_id = str(via_mcp["run_id"])
@@ -887,9 +877,7 @@ def test_journey_discover_admit_select(
     bench = poc_rest.get(f"/v1/benches/{journey_admitted.bench_id}").json()["data"]
     assert bench["generation"] == journey_admitted.generation
     for change_id in journey_admitted.change_ids:
-        change = poc_rest.get(f"/v1/admin/changes/{change_id}", principal="admin").json()[
-            "data"
-        ]
+        change = poc_rest.get(f"/v1/admin/changes/{change_id}", principal="admin").json()["data"]
         assert change["state"] == "applied"
 
     # Step 3 (select leg): versioned procedure + policy; simulation visible.
@@ -977,9 +965,7 @@ def test_journey_run_rest_retrieve_mcp_report(
 
     # Step 5: the report — SIMULATION visibly identified (the pure model
     # the at-rest ``benchweave report`` command renders; see docstring).
-    report = build_report(
-        poc_app.store, poc_app.content, bench_id=record.bench_id, now=NOW_ISO
-    )
+    report = build_report(poc_app.store, poc_app.content, bench_id=record.bench_id, now=NOW_ISO)
     assert report["simulation"] is True
     markdown = render_markdown(report)
     assert "SIMULATION" in markdown
@@ -1059,20 +1045,13 @@ def test_journey_admin_change_and_stale_generation_rejected(
     # applied, and the bench stream carries the admin event for THIS change.
     bench = poc_rest.get(f"/v1/benches/{bench_id}").json()["data"]
     assert bench["generation"] == generation + 1
-    change = poc_rest.get(
-        f"/v1/admin/changes/{change_id}", principal="admin"
-    ).json()["data"]
+    change = poc_rest.get(f"/v1/admin/changes/{change_id}", principal="admin").json()["data"]
     assert change["state"] == "applied"
     page = poc_rest.get(
         f"/v1/benches/{bench_id}/events", params={"after": "", "limit": 1000}
     ).json()["data"]
-    admin_events = [
-        event for event in page["events"] if str(event["kind"]) == "bench_changed"
-    ]
-    assert any(
-        event["evidence"] == journey_admitted.commissioning_ref
-        for event in admin_events
-    )
+    admin_events = [event for event in page["events"] if str(event["kind"]) == "bench_changed"]
+    assert any(event["evidence"] == journey_admitted.commissioning_ref for event in admin_events)
 
     # PRD-05: the same start presenting the pre-change generation is fenced.
     stale = poc_rest.post(
@@ -1273,9 +1252,7 @@ def _stale_procedure() -> dict[str, Any]:
     (``max_age_ms`` 500): the sample is INVALID at selection —
     ``execution_error``, never a passing assertion.
     """
-    procedure: dict[str, Any] = json.loads(
-        (FIXTURES / "procedure-voltage-check.json").read_bytes()
-    )
+    procedure: dict[str, Any] = json.loads((FIXTURES / "procedure-voltage-check.json").read_bytes())
     steps = procedure["steps"]
     index = next(i for i, step in enumerate(steps) if step["id"] == "measure")
     steps.insert(index + 1, {"id": "age", "kind": "delay", "duration_ms": 600})
@@ -1291,9 +1268,7 @@ def _trip_procedure() -> dict[str, Any]:
     the setpoint above threshold (sim_psu._check_trips) — the plugin
     contract's OVP pins (test_sim_plugins: latch until reset, dispatched).
     """
-    procedure: dict[str, Any] = json.loads(
-        (FIXTURES / "procedure-voltage-check.json").read_bytes()
-    )
+    procedure: dict[str, Any] = json.loads((FIXTURES / "procedure-voltage-check.json").read_bytes())
     configure = next(step for step in procedure["steps"] if step["id"] == "configure")
     configure["input"]["voltage_v"] = 5.4
     configure["input"]["ovp_v"] = 5.3
@@ -1353,26 +1328,20 @@ def _leg_lost_response(
         "expected_generation": generation,
         "lease_id": None,
     }
-    started = rest.post(
-        f"/v1/benches/{admitted.bench_id}/runs", principal="operator", json=body
-    )
+    started = rest.post(f"/v1/benches/{admitted.bench_id}/runs", principal="operator", json=body)
     assert started.status_code == 202, started.text
     run_id = str(started.json()["data"]["run_id"])
 
     # The response is "lost" — the client holds only the request it filed;
     # the byte-identical retry must resolve to the SAME live run.
-    retry = rest.post(
-        f"/v1/benches/{admitted.bench_id}/runs", principal="operator", json=body
-    )
+    retry = rest.post(f"/v1/benches/{admitted.bench_id}/runs", principal="operator", json=body)
     assert retry.status_code == 202, retry.text
     replayed = retry.json()["data"]
     assert str(replayed["run_id"]) == run_id
     assert replayed["state"] in ("accepted", "running"), replayed
 
     final = _poll_terminal(rest, run_id)
-    found = mcp.call(
-        "stg_v1_run_find", {"request_id": ref["id"]}, principal="operator"
-    )["data"]
+    found = mcp.call("stg_v1_run_find", {"request_id": ref["id"]}, principal="operator")["data"]
     assert str(found["run_id"]) == run_id  # one run under the request, both transports
     via_mcp = mcp.call("stg_v1_run_get", {"run_id": run_id})["data"]
     assert str(via_mcp["run_id"]) == run_id
@@ -1494,24 +1463,22 @@ def _leg_restart(
         for event in bench_events
         if event.get("run_id") == RESTART_RUN_ID and str(event["kind"]) == "run_changed"
     ]
-    assert len(recovery_events) == 1, (
-        [e["kind"] for e in bench_events if e.get("run_id") == RESTART_RUN_ID]
-    )
+    assert len(recovery_events) == 1, [
+        e["kind"] for e in bench_events if e.get("run_id") == RESTART_RUN_ID
+    ]
     # D4 (interface-errata slice): the recovery event pins the run's
     # binding document; the reason rides the gateway log.
     assert set(recovery_events[0].get("evidence", {})) == {"id", "version", "sha256"}
     run_kinds = [
-        str(event["kind"])
-        for event in bench_events
-        if event.get("run_id") == RESTART_RUN_ID
+        str(event["kind"]) for event in bench_events if event.get("run_id") == RESTART_RUN_ID
     ]
     assert run_kinds == ["run_changed"]  # no invented protective event
 
     # §9 under the journey's principal, both transports: the staged request
     # resolves to the recovered run — one run, recovered not re-executed.
-    found = mcp.call(
-        "stg_v1_run_find", {"request_id": RESTART_REQUEST_ID}, principal="operator"
-    )["data"]
+    found = mcp.call("stg_v1_run_find", {"request_id": RESTART_REQUEST_ID}, principal="operator")[
+        "data"
+    ]
     assert str(found["run_id"]) == RESTART_RUN_ID
     via_mcp = mcp.call("stg_v1_run_get", {"run_id": RESTART_RUN_ID})["data"]
     assert str(via_mcp["run_id"]) == RESTART_RUN_ID
@@ -1598,9 +1565,7 @@ class WheelTree:
             # the same on Windows as on POSIX (see the sentinel below).
             path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
             for path in sorted(root.rglob("*"))
-            if path.is_file()
-            and "__pycache__" not in path.parts
-            and path.suffix != ".pyc"
+            if path.is_file() and "__pycache__" not in path.parts and path.suffix != ".pyc"
         }
         assert digests, f"no vendored plugin files under {root}"
         assert "sim_psu/src/benchweave_sim_psu/plugin.py" in digests
@@ -1662,9 +1627,7 @@ def _install_wheel(wheel: Path, root: Path) -> WheelTree:
     binary = bin_dir / ("benchweave.exe" if sys.platform == "win32" else "benchweave")
     assert binary.is_file(), "the wheel must install the benchweave console script"
     # Windows lays the venv out as <venv>\Lib\site-packages, with no python3.x level.
-    sites = sorted((venv / "lib").glob("python*/site-packages")) or [
-        venv / "Lib" / "site-packages"
-    ]
+    sites = sorted((venv / "lib").glob("python*/site-packages")) or [venv / "Lib" / "site-packages"]
     assert len(sites) == 1 and sites[0].is_dir(), f"expected one site-packages, found: {sites}"
     return WheelTree(binary=binary, site_packages=sites[0])
 
@@ -1674,9 +1637,7 @@ def _demo_end_to_end(install: WheelTree, scratch: Path) -> dict[str, Any]:
     test_clean_install demo step, tightened to the Task-4/5 assertions):
     SIMULATION-identified, terminal ``passed``, verified safe condition, a
     real terminal-record digest and real evidence digests."""
-    env = {
-        key: value for key, value in os.environ.items() if not key.startswith("BENCHWEAVE_")
-    }
+    env = {key: value for key, value in os.environ.items() if not key.startswith("BENCHWEAVE_")}
     result = subprocess.run(
         [
             str(install.binary),
@@ -1749,4 +1710,3 @@ def test_journey_second_install_reuse(journey_wheel: Path, tmp_path: Path) -> No
     # The reused install repeats the demonstration journey end-to-end.
     demo = _demo_end_to_end(secondary, tmp_path / "demo-two")
     assert demo["outcome"] == "passed"
-

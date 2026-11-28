@@ -197,8 +197,7 @@ def classify(trials: Sequence[TrialRecord], bounds: Mapping[str, float | None]) 
     qualifying = {
         label: group
         for label, group in kill_by_class.items()
-        if len(group) >= 5
-        and all(t.tightening_admitted or t.splitting_admitted for t in group)
+        if len(group) >= 5 and all(t.tightening_admitted or t.splitting_admitted for t in group)
     }
     if len(qualifying) >= 2 and any(
         all(t.unsplittable_class for t in group) for group in qualifying.values()

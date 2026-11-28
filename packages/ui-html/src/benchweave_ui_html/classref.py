@@ -86,9 +86,7 @@ from benchweave_ui_html.plot import ComposedPlot, TraceSpec, compose_plot
 #: The mode banner (§E.1 placement: first component of the page). The
 #: pattern library's own disclosure — one entry, the SIMULATED literal the
 #: mode-banner fixture carries.
-_MODE = ModeBannerData(
-    modes=(ModeEntry("simulated", "SIMULATED PRESENTATION DATA"),)
-)
+_MODE = ModeBannerData(modes=(ModeEntry("simulated", "SIMULATED PRESENTATION DATA"),))
 
 #: The staged configuration evidence line (fixture-documented: the
 #: vectors' canonical cfg-1/acq-1 identity names, not a live binding).
@@ -473,10 +471,7 @@ def _dmm_plot() -> ComposedPlot:
     traces; the mockup's two, no subset choice to disclose)."""
     return compose_plot(
         title="Readings",
-        description=(
-            "Both declared measure channels' voltage readings over the "
-            "trend window."
-        ),
+        description=("Both declared measure channels' voltage readings over the trend window."),
         traces=(
             TraceSpec(
                 "Reference channel 1 · voltage",
@@ -561,7 +556,6 @@ def render_dmm_readings_page() -> str:
     )
 
 
-
 # --- the oscilloscope capture page (L13; design record 2026-10-19) -------------
 #
 # The capture class's own geometry, fourth composer, same standing shape:
@@ -585,6 +579,7 @@ def render_dmm_readings_page() -> str:
 # are cannot_derive (host-knowledge seam) and compose nothing here; the
 # capture page carries NO data table — a table of waveform samples is not
 # a surface this class presents (the drift guard pins the absence).
+
 
 def _scope_traces() -> tuple[TraceSpec, ...]:
     """One trace per (channel, quantity) of the OTDP example's analogue
@@ -645,8 +640,7 @@ def _scope_plot() -> ComposedPlot:
     return compose_plot(
         title="Capture",
         description=(
-            "Both declared analogue channels' voltage waveforms over the "
-            "acquisition window."
+            "Both declared analogue channels' voltage waveforms over the acquisition window."
         ),
         traces=_scope_traces(),
         hints={},
@@ -803,10 +797,7 @@ _FG_PREVIEW_SVG = (
 #: The staged-output card's §C.1 directional lines (painted idiom, the
 #: mockup's own wording): the enable arm's armed line names effect and
 #: target (stage-then-confirm); the disable arm is one ungated action.
-_FG_ARMED_LINE = (
-    "ENABLE · REFERENCE CHANNEL 1 · EFFECT: OUTPUT ON AT THE STAGED "
-    "CONFIGURATION"
-)
+_FG_ARMED_LINE = "ENABLE · REFERENCE CHANNEL 1 · EFFECT: OUTPUT ON AT THE STAGED CONFIGURATION"
 _FG_UNGATED_LINE = "DISABLE · REFERENCE CHANNEL 1 · ONE ACTION · NO CONFIRMATION"
 
 _FG_CONFIGURATION_TEMPLATE = """<div class="bw-classref-page">
@@ -957,8 +948,7 @@ def _eload_plot() -> ComposedPlot:
     return compose_plot(
         title="Input",
         description=(
-            "Input voltage and current over the trend window for the "
-            "first declared sink channel."
+            "Input voltage and current over the trend window for the first declared sink channel."
         ),
         traces=(
             TraceSpec(
@@ -1309,8 +1299,7 @@ def _daq_plot() -> ComposedPlot:
     return compose_plot(
         title="Capture",
         description=(
-            "All six declared analogue channels' voltage waveforms over "
-            "the acquisition window."
+            "All six declared analogue channels' voltage waveforms over the acquisition window."
         ),
         traces=_daq_traces(),
         hints={},

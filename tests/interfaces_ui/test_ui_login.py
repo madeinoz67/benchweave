@@ -112,15 +112,11 @@ def test_mint_returns_a_login_url_and_nothing_else(login_gateway: SimpleNamespac
 def test_mint_authentication_failures(
     login_gateway: SimpleNamespace, header: dict[str, str], status: int
 ) -> None:
-    response = httpx.post(
-        f"{login_gateway.base}/ui/login-codes", headers=header, json={}
-    )
+    response = httpx.post(f"{login_gateway.base}/ui/login-codes", headers=header, json={})
     assert response.status_code == status
     body = response.json()
     assert body["ok"] is False
-    assert body["error"]["code"] == (
-        "unauthenticated" if status == 401 else "forbidden"
-    )
+    assert body["error"]["code"] == ("unauthenticated" if status == 401 else "forbidden")
 
 
 def test_mint_narrowing_refusals(login_gateway: SimpleNamespace) -> None:
@@ -165,14 +161,10 @@ def test_mint_ignores_posted_identity_data(login_gateway: SimpleNamespace) -> No
         },
     )
     assert response.status_code == 201
-    exchanged = httpx.get(
-        response.json()["data"]["login_url"], follow_redirects=False
-    )
+    exchanged = httpx.get(response.json()["data"]["login_url"], follow_redirects=False)
     assert exchanged.status_code == 303
     with httpx.Client(base_url=login_gateway.base) as client:
-        page = client.get(
-            "/ui/", cookies={SESSION_COOKIE: exchanged.cookies[SESSION_COOKIE]}
-        )
+        page = client.get("/ui/", cookies={SESSION_COOKIE: exchanged.cookies[SESSION_COOKIE]})
     assert 'data-bw-principal="real-principal"' in page.text
     assert "attacker" not in page.text
 
@@ -204,7 +196,8 @@ def test_exchange_redirects_to_a_clean_url_with_the_cookie(
     assert re.fullmatch(r"[A-Za-z0-9_-]{40,}", cookie)
     # And the cookie works: the shell renders the session.
     page = httpx.get(
-        f"{login_gateway.base}/ui/", cookies={SESSION_COOKIE: cookie},
+        f"{login_gateway.base}/ui/",
+        cookies={SESSION_COOKIE: cookie},
         follow_redirects=True,
     )
     assert page.status_code == 200
@@ -288,9 +281,7 @@ def test_logout_kills_the_cookie_and_requires_csrf(
     cookie = exchanged.cookies[SESSION_COOKIE]
 
     # Without the CSRF token: the guard refuses (NFR-S4).
-    refused = httpx.post(
-        f"{login_gateway.base}/ui/logout", cookies={SESSION_COOKIE: cookie}
-    )
+    refused = httpx.post(f"{login_gateway.base}/ui/logout", cookies={SESSION_COOKIE: cookie})
     assert refused.status_code == 403
     # With the wrong token: refused too.
     wrong = httpx.post(
@@ -311,9 +302,7 @@ def test_logout_kills_the_cookie_and_requires_csrf(
     assert leaked.status_code == 403
 
     # The session is still alive after those refusals.
-    alive = httpx.get(
-        f"{login_gateway.base}/ui/", cookies={SESSION_COOKIE: cookie}
-    )
+    alive = httpx.get(f"{login_gateway.base}/ui/", cookies={SESSION_COOKIE: cookie})
     assert 'data-bw-principal="logout-probe"' in alive.text
 
     # The real logout: server-side deletion, cookie dead from this moment.
@@ -323,9 +312,7 @@ def test_logout_kills_the_cookie_and_requires_csrf(
         headers={"x-csrf-token": _csrf_for(login_gateway.app, cookie)},
     )
     assert gone.status_code == 303
-    replay = httpx.get(
-        f"{login_gateway.base}/ui/", cookies={SESSION_COOKIE: cookie}
-    )
+    replay = httpx.get(f"{login_gateway.base}/ui/", cookies={SESSION_COOKIE: cookie})
     assert replay.status_code == 401
 
 
@@ -449,9 +436,7 @@ def test_the_code_is_redacted_at_the_record_level(tmp_path: Path) -> None:
     from benchweave.interfaces.ui import build_serving_log_config
 
     app = module_gateway("ui-logs-record", tmp_path)
-    config = uvicorn.Config(
-        app, host="127.0.0.1", port=0, log_config=build_serving_log_config()
-    )
+    config = uvicorn.Config(app, host="127.0.0.1", port=0, log_config=build_serving_log_config())
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -485,9 +470,7 @@ def test_the_code_is_redacted_at_the_record_level(tmp_path: Path) -> None:
         assert captured, "no access records captured — the arm proves nothing"
         for record in captured:
             rendered = record.getMessage()
-            assert code not in rendered, (
-                f"a plain sink rendered the login code: {rendered}"
-            )
+            assert code not in rendered, f"a plain sink rendered the login code: {rendered}"
         access = [r.getMessage() for r in captured if "/ui/login" in r.getMessage()]
         assert access, "the exchange request never reached the access logger"
         assert all("code=[redacted]" in line for line in access), access

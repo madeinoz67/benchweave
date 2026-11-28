@@ -60,9 +60,7 @@ def _valid_settings(package: Path) -> Path:
                 "document": "reference-provider.json",
             }
         ],
-        "connections": [
-            {"connection_key": "power_meter", "provider_id": contract["id"]}
-        ],
+        "connections": [{"connection_key": "power_meter", "provider_id": contract["id"]}],
     }
     path = package / "transport-settings.json"
     path.write_text(json.dumps(settings, indent=2) + "\n")
@@ -73,9 +71,7 @@ def test_loads_the_identity_axis_and_builds_the_registry(tmp_path: Path) -> None
     mod = _module()
     registry = mod.load_transport_settings(_valid_settings(tmp_path))
     contract, _raw = _write_pair(tmp_path)
-    digest = hashlib.sha256(
-        (tmp_path / "reference-provider.json").read_bytes()
-    ).hexdigest()
+    digest = hashlib.sha256((tmp_path / "reference-provider.json").read_bytes()).hexdigest()
     entry = registry.find(contract["id"], contract["version"], digest)
     assert entry is not None
     assert entry.feature_id == "otdp.transport.reference-hid/1.0.0"
@@ -154,9 +150,7 @@ def test_the_schema_is_closed_at_every_object_level(tmp_path: Path) -> None:
         ),
     ],
 )
-def test_schema_refusals_are_typed(
-    tmp_path: Path, mutation: Any, label: str
-) -> None:
+def test_schema_refusals_are_typed(tmp_path: Path, mutation: Any, label: str) -> None:
     mod = _module()
     path = _valid_settings(tmp_path)
     settings = json.loads(path.read_text())
@@ -177,9 +171,7 @@ def test_schema_refusals_are_typed(
         "a//b.json",
     ],
 )
-def test_document_paths_are_settings_relative_and_contained(
-    tmp_path: Path, document: str
-) -> None:
+def test_document_paths_are_settings_relative_and_contained(tmp_path: Path, document: str) -> None:
     mod = _module()
     path = _valid_settings(tmp_path)
     settings = json.loads(path.read_text())
@@ -341,8 +333,7 @@ def test_provider_site_refuses_a_traversal_normative_row(
                         "status": "stable",
                         "released": "2026-10-01",
                         "normative": [
-                            "standards/otdp/0.2.2/../0.2.2-dev/"
-                            + mod.PROVIDER_SCHEMA_NAME
+                            "standards/otdp/0.2.2/../0.2.2-dev/" + mod.PROVIDER_SCHEMA_NAME
                         ],
                     }
                 ],

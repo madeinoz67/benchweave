@@ -919,9 +919,7 @@ def _refresh_snapshot() -> dict[str, dict[str, int]]:
     return document
 
 
-def _check_docs_ratchet(
-    sites: list[dict[str, Any]], scanned: int, names: list[str]
-) -> list[str]:
+def _check_docs_ratchet(sites: list[dict[str, Any]], scanned: int, names: list[str]) -> list[str]:
     """Refuse any (file, literal) count that DIFFERS from the committed
     snapshot, in either direction (fold row 4): growth refuses because a new
     claim must be reviewed; SHRINKAGE refuses too — the snapshot is an

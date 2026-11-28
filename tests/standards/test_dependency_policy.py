@@ -123,9 +123,7 @@ def test_policy_block_loads_and_derives_the_served_set() -> None:
     policy = load_dependency_policy(ROOT)
     manifest = load_manifest(ROOT)
     validate_dependency_policy(policy, manifest, ROOT)
-    served = {
-        entry.id: served_versions(policy, ROOT, entry.id) for entry in manifest.standards
-    }
+    served = {entry.id: served_versions(policy, ROOT, entry.id) for entry in manifest.standards}
     assert served == {
         "otdp": ("0.2.0", "0.2.2", "0.2.3", "0.2.4"),
         "registry": ("0.1.0", "0.1.1", "0.1.2", "0.1.3"),
@@ -133,7 +131,12 @@ def test_policy_block_loads_and_derives_the_served_set() -> None:
         "interface": ("0.1.0", "0.1.1"),
         "plugin-ui": ("0.4.0",),
         "plugin-ui-class-reference": (
-            "0.1.0", "0.2.0", "0.3.0", "0.4.0", "0.5.0", "0.6.0",
+            "0.1.0",
+            "0.2.0",
+            "0.3.0",
+            "0.4.0",
+            "0.5.0",
+            "0.6.0",
         ),
         "plugin-ui-preview": ("0.1.1", "0.2.0"),
     }
@@ -215,9 +218,7 @@ def test_yanked_entry_with_a_non_iso_since_refuses(tmp_path: Path, since: str) -
 
 
 @pytest.mark.parametrize("since", ["2026-13-45", "9999-99-99", "2026-02-30"])
-def test_yanked_entry_with_an_impossible_calendar_date_refuses(
-    tmp_path: Path, since: str
-) -> None:
+def test_yanked_entry_with_an_impossible_calendar_date_refuses(tmp_path: Path, since: str) -> None:
     """The shape gate admits impossible calendars; only a real parse refuses
     them — the same two-step gate the dev-head ``opened`` field runs
     (manifest.py review row 4)."""
@@ -238,11 +239,7 @@ def test_retired_entry_naming_the_active_version_refuses(tmp_path: Path) -> None
     # The retired entry names the DERIVED active version — a literal here
     # named a retained version instead the day the active advanced past it
     # (the 0.2.3 bump's finding: the refusal became policy_status_conflict).
-    active = next(
-        entry.version
-        for entry in load_manifest(root).standards
-        if entry.id == "otdp"
-    )
+    active = next(entry.version for entry in load_manifest(root).standards if entry.id == "otdp")
 
     def mutate(block: dict[str, Any]) -> dict[str, Any]:
         block["standards"]["otdp"]["retired"] = [active]
@@ -414,9 +411,7 @@ def test_a_planted_literal_fails_the_zero_gate_in_a_scratch_copy(tmp_path: Path)
     payload = json.loads(detail.stdout)
     gateway = payload["scopes"]["gateway"]
     assert gateway["outside"] == 1
-    assert any(
-        row["file"] == "src/benchweave/planted_literal.py" for row in gateway["sites"]
-    )
+    assert any(row["file"] == "src/benchweave/planted_literal.py" for row in gateway["sites"])
 
 
 def test_leading_zero_range_components_refuse(tmp_path: Path) -> None:
@@ -455,9 +450,7 @@ def test_per_version_rows_carry_the_from_predecessor_migration_note(
 
     _edit_policy(root, mutate)
     policy = load_dependency_policy(root)
-    assert policy.standards["otdp"].versions == {
-        "0.2.2": "docs/migration/otdp-0.2.2.md"
-    }
+    assert policy.standards["otdp"].versions == {"0.2.2": "docs/migration/otdp-0.2.2.md"}
 
 
 def test_a_versions_row_without_a_note_pointer_refuses(tmp_path: Path) -> None:

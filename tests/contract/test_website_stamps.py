@@ -106,7 +106,8 @@ def _assert_cards_agree(html: str) -> None:
         assert len(set(ids)) == 1, f"card mixes tokens: {sorted(set(ids))}"
         hrefs = re.findall(r'href="([^"]+)"', card)
         versioned = [
-            h for h in hrefs
+            h
+            for h in hrefs
             if not h.startswith(("https://", "http://", "#"))
             and re.search(r"standards/[a-z-]+/(?:\d+\.\d+\.\d+|\{\{stg-)", h)
         ]
@@ -273,7 +274,8 @@ def test_stamped_output_carries_the_active_versions(tmp_path: Path) -> None:
         # tagged `docs/v/dev/` (issue #456's regime-derived docs prefix) —
         # and keeps resolving every named version dir against the in-tree
         # corpus, so the pin's teeth survive the prefix.
-        r'href="(?:docs/v/dev/)?standards/([a-z-]+)/([0-9.]+)/([a-z-]+)\.html"', stamped
+        r'href="(?:docs/v/dev/)?standards/([a-z-]+)/([0-9.]+)/([a-z-]+)\.html"',
+        stamped,
     ):
         source = ROOT / "standards" / standard_id / version
         assert source.is_dir(), f"href names no in-tree version: {standard_id}/{version}"
@@ -464,9 +466,7 @@ def test_tamper_nested_token_is_detected(tmp_path: Path) -> None:
     """F1 vehicle 2: `{{stg-{{stg-otdp}}}}` — the stamper substitutes the inner
     token and ships `{{stg-<version>}}`; the source pin flags the outer `{{`
     and verify_tree refuses the delimiter the grammar cannot even see."""
-    text = SOURCE.read_text(encoding="utf-8").replace(
-        "v{{stg-otdp}}", "v{{stg-{{stg-otdp}}}}", 1
-    )
+    text = SOURCE.read_text(encoding="utf-8").replace("v{{stg-otdp}}", "v{{stg-{{stg-otdp}}}}", 1)
     assert _stray_braces(text, tokens_allowed=True), "nested token invisible at source"
     stamped = _stamped_text(tmp_path, text)
     assert BRACES in stamped, "expected the inner-only substitution to leave the outer delimiter"

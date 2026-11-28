@@ -948,8 +948,7 @@ def test_trip_after_final_dispatch_still_ends_body_tripped(tmp_path: Path) -> No
         measures = [
             r
             for r in fault.dispatches
-            if r.verb is OperationVerb.INVOKE
-            and r.arguments.get("action_id") == PSU_MEASURE
+            if r.verb is OperationVerb.INVOKE and r.arguments.get("action_id") == PSU_MEASURE
         ]
         if len(measures) == 4:  # the loop's third remeasure: the body's final dispatch
             fault.force_voltage_v = 5.9  # the condition violates right after
@@ -984,8 +983,7 @@ def test_cancel_window_trip_still_carries_the_violation(tmp_path: Path) -> None:
         measures = [
             r
             for r in fault.dispatches
-            if r.verb is OperationVerb.INVOKE
-            and r.arguments.get("action_id") == PSU_MEASURE
+            if r.verb is OperationVerb.INVOKE and r.arguments.get("action_id") == PSU_MEASURE
         ]
         if len(measures) == 4:  # the body's final dispatch
             coordinator.cancel("run-cancel-trip", "principal-a")
@@ -1020,8 +1018,7 @@ def test_blocked_cancel_still_carries_the_violation(tmp_path: Path) -> None:
         measures = [
             r
             for r in fault.dispatches
-            if r.verb is OperationVerb.INVOKE
-            and r.arguments.get("action_id") == PSU_MEASURE
+            if r.verb is OperationVerb.INVOKE and r.arguments.get("action_id") == PSU_MEASURE
         ]
         if len(measures) == 3:  # one dispatch remains for the cancel to block
             coordinator.cancel("run-cancel-block", "principal-a")
@@ -1078,9 +1075,7 @@ def test_passed_is_reachable_from_exactly_one_body_outcome() -> None:
     schema = json.loads(RUN_RECORD_SCHEMA.read_text(encoding="utf-8"))
     body_outcomes = schema["properties"]["body_outcome"]["enum"]
     passed_producers = [
-        outcome
-        for outcome in body_outcomes
-        if terminal_outcome(outcome, "verified") == "passed"
+        outcome for outcome in body_outcomes if terminal_outcome(outcome, "verified") == "passed"
     ]
     assert passed_producers == ["completed"]
 
@@ -1320,9 +1315,7 @@ def test_uncaught_protection_exception_still_terminalises_and_releases(
         captured["monitor"] = coordinator._active_monitor
         return prepared
 
-    def _raising_enter(
-        self: ProtectionEngine, reasons: list[str], entered_at_ns: int
-    ) -> Any:
+    def _raising_enter(self: ProtectionEngine, reasons: list[str], entered_at_ns: int) -> Any:
         raise RuntimeError("synthetic protection-engine escape")
 
     monkeypatch.setattr(coordinator, "_prepare_run", _capture_monitor)
@@ -1455,9 +1448,7 @@ def test_weird_ne_status_is_coerced_inside_the_region_not_an_escape() -> None:
 
     assert [action["id"] for action in result.actions] == ["lying-relay", "disable"]
     assert result.actions[0]["status"] == "error"  # out-of-vocabulary -> plain error
-    assert result.actions[0]["error"] == (
-        "INTERNAL_ERROR: synthetic comparison-hostile status"
-    )
+    assert result.actions[0]["error"] == ("INTERNAL_ERROR: synthetic comparison-hostile status")
     assert result.actions[1]["status"] == "ok"
     assert "safe_action lying-relay: error" in result.reasons
     # The verify conjunction — not the action failure — decides safety.

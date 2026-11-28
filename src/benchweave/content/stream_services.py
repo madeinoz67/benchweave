@@ -71,6 +71,7 @@ def landing_originated(exception: BaseException, subscription_id: str) -> bool:
         and stamp.subscription_id == subscription_id
     )
 
+
 #: The landing kind — Decision 4: event rows land as ``event_log``-kind
 #: evidence, sharing the kind-scoped dimension with the bundle's
 #: ``record_evidence`` entries and forensic abort markers (conservative for
@@ -315,9 +316,7 @@ class StreamController:
             return []
         bound = int(self._quota.max_event_batch)
         if len(entries) > bound:
-            raise ValueError(
-                f"landing batch {len(entries)} exceeds max_event_batch {bound}"
-            )
+            raise ValueError(f"landing batch {len(entries)} exceeds max_event_batch {bound}")
         evidence_ids: list[str] = []
         try:
             self._conn.execute("BEGIN IMMEDIATE")
@@ -374,9 +373,7 @@ class StreamController:
 
     # --- the marker mold ------------------------------------------------------------
 
-    def _marker(
-        self, subscription_id: str, *, marker: str, cause: str, **extra: Any
-    ) -> None:
+    def _marker(self, subscription_id: str, *, marker: str, cause: str, **extra: Any) -> None:
         """The C1 forensic mold, streaming: payload content-addressed, an
         ``event_log`` row carrying the marker fields with ``quota=None`` —
         a full evidence quota can never refuse a teardown or annotation

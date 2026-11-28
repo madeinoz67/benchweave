@@ -73,11 +73,7 @@ class _Clock:
         return self.epoch
 
     def iso(self) -> str:
-        return (
-            datetime.fromtimestamp(self.epoch, tz=UTC)
-            .isoformat()
-            .replace("+00:00", "Z")
-        )
+        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace("+00:00", "Z")
 
     def advance(self, seconds: int) -> None:
         self.epoch += seconds
@@ -95,9 +91,7 @@ def _session_identity(record: Any) -> Identity:
     )
 
 
-def _mint(
-    served: SimpleNamespace, *, principal: str, scopes: frozenset[str], ttl_s: int
-) -> Any:
+def _mint(served: SimpleNamespace, *, principal: str, scopes: frozenset[str], ttl_s: int) -> Any:
     """A live session minted at the CURRENT clock epoch (inside-test
     mints stay live no matter how far earlier arms advanced the clock)."""
     sessions: SessionStore = served.sessions
@@ -124,9 +118,7 @@ def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespace
     """
     clock = _Clock()
     data_dir = tmp_path_factory.mktemp("g3a-browser")
-    store = Store.open(
-        str(data_dir / "state-g3a-browser.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(data_dir / "state-g3a-browser.sqlite"), check_same_thread=False)
     app = create_app(
         store=store,
         content=ContentStore(store),
@@ -246,17 +238,16 @@ def test_take_renew_release_through_real_buttons_no_403(
 
     _open(page, served, record, f"/ui/benches/{BENCH_ID}")
     assert (
-        page.locator('meta[name="bw-csrf-token"]').get_attribute("content")
-        == record.csrf_token
+        page.locator('meta[name="bw-csrf-token"]').get_attribute("content") == record.csrf_token
     ), "the shell did not deliver the session's CSRF token"
     assert page.locator('[data-bw-lease-state="none"]').count() == 1
 
     page.click('[data-bw-lease-take] button[type="submit"]')
     page.wait_for_selector('[data-bw-lease-state="held"]', state="attached")
     assert post_tokens[-1] == record.csrf_token, "the take POST carried no CSRF token"
-    assert page.locator(
-        f'[data-bw-lease-holder="{record.principal}"]'
-    ).count() == 1, "the held facts row does not name this session as holder"
+    assert page.locator(f'[data-bw-lease-holder="{record.principal}"]').count() == 1, (
+        "the held facts row does not name this session as holder"
+    )
     assert page.locator("[data-bw-controls]").count() == 1
     assert page.locator("[data-bw-bench-facts]").count() == 1, (
         "the bench page navigated: the take outcome must swap in place"
@@ -264,9 +255,7 @@ def test_take_renew_release_through_real_buttons_no_403(
     assert page.url == f"{served.base}/ui/benches/{BENCH_ID}"
 
     page.click('[data-bw-lease-renew] button[type="submit"]')
-    expect(
-        page.locator('[data-bw-lease-renew] input[name=sequence]')
-    ).to_have_value("2")
+    expect(page.locator("[data-bw-lease-renew] input[name=sequence]")).to_have_value("2")
     assert post_tokens[-1] == record.csrf_token, "the renew POST carried no CSRF token"
     assert page.locator("[data-bw-bench-facts]").count() == 1
 
@@ -278,9 +267,8 @@ def test_take_renew_release_through_real_buttons_no_403(
     )
 
     refused = [r for r in responses if r.status == 403]
-    assert refused == [], (
-        "a session-bearing POST was refused: "
-        + "; ".join(f"{r.url} -> {r.status}" for r in refused)
+    assert refused == [], "a session-bearing POST was refused: " + "; ".join(
+        f"{r.url} -> {r.status}" for r in refused
     )
 
 
@@ -315,9 +303,9 @@ def test_conflict_renewal_draws_the_refusal_inside_the_controls_region(
     page.click('[data-bw-lease-renew] button[type="submit"]')
     page.wait_for_selector('section[data-bw-failure="conflict"]', state="attached")
 
-    assert page.locator(
-        '[data-bw-controls-region] section[data-bw-failure="conflict"]'
-    ).count() == 1, "the refusal did not draw inside the controls region"
+    assert (
+        page.locator('[data-bw-controls-region] section[data-bw-failure="conflict"]').count() == 1
+    ), "the refusal did not draw inside the controls region"
     assert page.locator('[data-bw-refusal-code="conflict"]').count() == 1, (
         "the section-C.3 row for the conflict code is absent"
     )
@@ -343,12 +331,13 @@ def test_observe_session_renders_controls_disabled_and_direct_post_still_403s(
     _open(page, served, observe, f"/ui/benches/{BENCH_ID}")
 
     for control in ("take", "renew", "release"):
-        assert page.locator(
-            f'[data-bw-lease-{control}] button[disabled]'
-            f'[data-bw-disabled-reason="no-authority"]'
-        ).count() == 1, (
-            f"the {control} control is not the disabled observe shape"
-        )
+        assert (
+            page.locator(
+                f"[data-bw-lease-{control}] button[disabled]"
+                f'[data-bw-disabled-reason="no-authority"]'
+            ).count()
+            == 1
+        ), f"the {control} control is not the disabled observe shape"
     assert page.locator("[data-bw-controls] form").count() == 0, (
         "an observe session must not be handed a live form"
     )
@@ -367,9 +356,7 @@ def test_observe_session_renders_controls_disabled_and_direct_post_still_403s(
     )
 
     page.reload(wait_until="networkidle")
-    assert page.locator("[data-bw-lease-none]").count() == 1, (
-        "the refused POST created a lease"
-    )
+    assert page.locator("[data-bw-lease-none]").count() == 1, "the refused POST created a lease"
 
 
 def test_lease_in_warning_window_persists_banner_and_tightens_poll(
@@ -392,16 +379,12 @@ def test_lease_in_warning_window_persists_banner_and_tightens_poll(
     assert section.get_attribute("data-bw-panel-poll-ms") == expected_ms, (
         "the poll cadence did not tighten inside the warning window"
     )
-    bubble = page.locator(
-        '[data-bw-controls] aside.bw-alert-bubble[data-severity="warning"]'
-    )
+    bubble = page.locator('[data-bw-controls] aside.bw-alert-bubble[data-severity="warning"]')
     assert bubble.count() == 1, "the section-B.1 warning bubble did not render"
     assert "Lease ending soon" in bubble.inner_text()
     assert "every" in (section.get_attribute("hx-trigger") or "")
 
-    page.eval_on_selector(
-        "[data-bw-controls]", "el => { el.__staleMarker = true; }"
-    )
+    page.eval_on_selector("[data-bw-controls]", "el => { el.__staleMarker = true; }")
     page.evaluate(
         """async (url) => {
             await htmx.ajax('GET', url, {
@@ -414,12 +397,12 @@ def test_lease_in_warning_window_persists_banner_and_tightens_poll(
         "() => document.querySelector('[data-bw-controls]').__staleMarker === undefined"
     ), "the poll-equivalent swap did not replace the section"
     assert (
-        page.locator("[data-bw-controls]").get_attribute("data-bw-panel-poll-ms")
-        == expected_ms
+        page.locator("[data-bw-controls]").get_attribute("data-bw-panel-poll-ms") == expected_ms
     ), "the tightened cadence did not survive the poll re-render"
-    assert page.locator(
-        '[data-bw-controls] aside.bw-alert-bubble[data-severity="warning"]'
-    ).count() == 1, "the warning bubble did not persist across the poll re-render"
+    assert (
+        page.locator('[data-bw-controls] aside.bw-alert-bubble[data-severity="warning"]').count()
+        == 1
+    ), "the warning bubble did not persist across the poll re-render"
 
 
 def test_typed_duration_survives_a_poll_swap(
@@ -446,15 +429,10 @@ def test_typed_duration_survives_a_poll_swap(
         }""",
         f"{served.base}/ui/benches/{BENCH_ID}/controls",
     )
-    value, live = page.eval_on_selector(
-        selector, "el => [el.value, el.__liveInput === true]"
-    )
-    assert value == "111111", (
-        f"the typed duration was reset by the poll swap (value now {value!r})"
-    )
+    value, live = page.eval_on_selector(selector, "el => [el.value, el.__liveInput === true]")
+    assert value == "111111", f"the typed duration was reset by the poll swap (value now {value!r})"
     assert live, (
-        "the input is a fresh node: hx-preserve did not carry the live "
-        "element across the swap"
+        "the input is a fresh node: hx-preserve did not carry the live element across the swap"
     )
     swapped = page.eval_on_selector(
         '[data-bw-lease-take] button[type="submit"]',
@@ -496,9 +474,7 @@ def test_session_too_short_for_any_lease_renders_the_bounded_shape(
     action beside it - no live form."""
     short = _mint(served, principal="g3a-browser-short", scopes=CONTROL, ttl_s=30)
     _open(page, served, short, f"/ui/benches/{BENCH_ID}")
-    bounded = page.locator(
-        '[data-bw-lease-take] button[disabled][data-bw-session-bound="true"]'
-    )
+    bounded = page.locator('[data-bw-lease-take] button[disabled][data-bw-session-bound="true"]')
     assert bounded.count() == 1, "the take control is not the GW-95 bounded shape"
     note = page.locator("[data-bw-session-bound-note]")
     assert note.count() == 1

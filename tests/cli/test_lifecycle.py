@@ -109,9 +109,7 @@ def test_l6a_dead_pidfile_clears_sidecars(tmp_path: Path) -> None:
     stop reports `not running`, clears the stale sidecars, journals."""
     from benchweave.supervision import journal_path, pid_path, stop_path
 
-    dead = subprocess.Popen(
-        [sys.executable, "-c", "pass"], stdout=subprocess.DEVNULL
-    )
+    dead = subprocess.Popen([sys.executable, "-c", "pass"], stdout=subprocess.DEVNULL)
     dead.wait(timeout=10)
     data_dir = tmp_path / "gateway"
     data_dir.mkdir()
@@ -205,9 +203,7 @@ def test_l6c_ticks_unobtainable_and_hold_free_is_unknown_refusal(
     )
     monkeypatch.setattr(supervision, "process_start_ticks", lambda pid: None)
     signaled: list[tuple[int, int]] = []
-    monkeypatch.setattr(
-        supervision, "_signal_pid", lambda pid, sig: signaled.append((pid, sig))
-    )
+    monkeypatch.setattr(supervision, "_signal_pid", lambda pid, sig: signaled.append((pid, sig)))
     result = CliRunner().invoke(cli, ["stop", "--data-dir", str(data_dir)])
     assert result.exit_code != 0
     combined = _combined(result)
@@ -244,22 +240,17 @@ def test_l6c_ticks_unobtainable_hold_vouches_signals(
     monkeypatch.setattr(supervision, "process_start_ticks", lambda pid: None)
     hold = _hold_with_body(
         db,
-        {"pid": live_child, "label": "gateway gw-x",
-         "acquired_at": "2026-10-08T00:00:00Z"},
+        {"pid": live_child, "label": "gateway gw-x", "acquired_at": "2026-10-08T00:00:00Z"},
     )
     try:
         verdict = supervision.verify_gateway_identity(db)
     finally:
         hold.release()
     assert verdict.verdict == "ours", verdict.detail
-    assert "vouches" in verdict.detail, (
-        "the vouching cell is the one that permits signaling"
-    )
+    assert "vouches" in verdict.detail, "the vouching cell is the one that permits signaling"
 
 
-def test_l9_hold_desync_names_both_pids_nothing_signaled(
-    tmp_path: Path, live_child: int
-) -> None:
+def test_l9_hold_desync_names_both_pids_nothing_signaled(tmp_path: Path, live_child: int) -> None:
     """L9: the hold is held by a gateway label whose pid DISAGREES with the
     pidfile (a hand-written sidecar) — typed `supervision_hold_desync:`
     naming BOTH numbers; nothing is signaled."""
@@ -283,8 +274,7 @@ def test_l9_hold_desync_names_both_pids_nothing_signaled(
     other_pid = live_child + 40000
     hold = _hold_with_body(
         db,
-        {"pid": other_pid, "label": "gateway gw-x",
-         "acquired_at": "2026-10-08T00:00:00Z"},
+        {"pid": other_pid, "label": "gateway gw-x", "acquired_at": "2026-10-08T00:00:00Z"},
     )
     try:
         verdict = supervision.verify_gateway_identity(db)
@@ -320,8 +310,7 @@ def test_hold_label_cross_check_no_desync_on_atrest_holders(
     )
     hold = _hold_with_body(
         db,
-        {"pid": 1, "label": "backup pid 1",
-         "acquired_at": "2026-10-08T00:00:00Z"},
+        {"pid": 1, "label": "backup pid 1", "acquired_at": "2026-10-08T00:00:00Z"},
     )
     try:
         verdict = supervision.verify_gateway_identity(db)
@@ -357,14 +346,9 @@ def test_journal_rows_are_typed_and_append_only(tmp_path: Path) -> None:
     from benchweave.supervision import journal_append, journal_path
 
     db = tmp_path / "state.sqlite"
-    journal_append(
-        db, "stop_requested", mode="plain", target_pid=99, signal_name="SIGTERM"
-    )
+    journal_append(db, "stop_requested", mode="plain", target_pid=99, signal_name="SIGTERM")
     journal_append(db, "stopped")
-    rows = [
-        json.loads(line)
-        for line in journal_path(db).read_text().splitlines()
-    ]
+    rows = [json.loads(line) for line in journal_path(db).read_text().splitlines()]
     assert [row["event"] for row in rows] == ["stop_requested", "stopped"]
     assert all("wall" in row for row in rows)
     assert rows[0]["target_pid"] == 99
@@ -446,9 +430,7 @@ class Daemon:
         if slow:
             derived = tmp_path / "fixtures-slow"
             shutil.copytree(FIXTURES, derived)
-            procedure = json.loads(
-                (FIXTURES / "procedure-voltage-check.json").read_text()
-            )
+            procedure = json.loads((FIXTURES / "procedure-voltage-check.json").read_text())
             procedure["id"] = "slow-voltage-check"
             procedure["description"] = (
                 "Runtime-derived slow twin of the voltage check (the "
@@ -457,10 +439,7 @@ class Daemon:
 
             def stretch(steps: list[dict[str, Any]]) -> None:
                 for step in steps:
-                    if (
-                        step.get("kind") == "delay"
-                        and step.get("duration_ms") == 100
-                    ):
+                    if step.get("kind") == "delay" and step.get("duration_ms") == 100:
                         # 4000 ms: the worst-case body (this delay + the
                         # nested repeat's own delays, 3400 ms) stays under
                         # the procedure's 8000 ms bound with the 100 ms
@@ -473,24 +452,18 @@ class Daemon:
             stretch(procedure.get("steps", []))
             procedure_path = derived / "procedure-slow-voltage-check.json"
             procedure_path.write_text(json.dumps(procedure, indent=2) + "\n")
-            procedure_digest = hashlib.sha256(
-                procedure_path.read_bytes()
-            ).hexdigest()
+            procedure_digest = hashlib.sha256(procedure_path.read_bytes()).hexdigest()
             binding = json.loads((FIXTURES / "run-binding.json").read_text())
             binding["procedure"] = {
                 "id": "slow-voltage-check",
                 "version": "0.1.0",
                 "sha256": procedure_digest,
             }
-            (derived / "run-binding.json").write_text(
-                json.dumps(binding, indent=2) + "\n"
-            )
+            (derived / "run-binding.json").write_text(json.dumps(binding, indent=2) + "\n")
             # The commissioning document enumerates the commissioned
             # procedures (admission's procedure_refs pin): the slow twin
             # joins the set — an ADDITIVE row, the original untouched.
-            commissioning = json.loads(
-                (FIXTURES / "commissioning.json").read_text()
-            )
+            commissioning = json.loads((FIXTURES / "commissioning.json").read_text())
             commissioning.setdefault("procedure_refs", []).append(
                 {
                     "id": "slow-voltage-check",
@@ -498,28 +471,18 @@ class Daemon:
                     "sha256": procedure_digest,
                 }
             )
-            (derived / "commissioning.json").write_text(
-                json.dumps(commissioning, indent=2) + "\n"
-            )
+            (derived / "commissioning.json").write_text(json.dumps(commissioning, indent=2) + "\n")
             # The binding pins the commissioning digest; the patched
             # commissioning gets its new pin in the derived binding.
             binding["commissioning"] = {
                 "id": binding["commissioning"]["id"],
                 "version": binding["commissioning"]["version"],
-                "sha256": hashlib.sha256(
-                    (derived / "commissioning.json").read_bytes()
-                ).hexdigest(),
+                "sha256": hashlib.sha256((derived / "commissioning.json").read_bytes()).hexdigest(),
             }
-            (derived / "run-binding.json").write_text(
-                json.dumps(binding, indent=2) + "\n"
-            )
+            (derived / "run-binding.json").write_text(json.dumps(binding, indent=2) + "\n")
             self.fixtures = derived
         self.stderr_path = tmp_path / "daemon.stderr.log"
-        env = {
-            key: value
-            for key, value in os.environ.items()
-            if not key.startswith("BENCHWEAVE_")
-        }
+        env = {key: value for key, value in os.environ.items() if not key.startswith("BENCHWEAVE_")}
         env.update(
             {
                 "BENCHWEAVE_DATA_DIR": str(self.data_dir),
@@ -548,9 +511,7 @@ class Daemon:
     def _wait_ready(self) -> None:
         last_error = "daemon never became ready"
         try:
-            with httpx.Client(
-                base_url=f"http://127.0.0.1:{self.port}", timeout=5.0
-            ) as client:
+            with httpx.Client(base_url=f"http://127.0.0.1:{self.port}", timeout=5.0) as client:
                 deadline = time.monotonic() + 30.0
                 while time.monotonic() < deadline:
                     if self.proc.poll() is not None:
@@ -559,9 +520,7 @@ class Daemon:
                             f"\nstderr tail:\n{self.stderr_tail()}"
                         )
                     try:
-                        resp = client.get(
-                            "/v1", headers={"Authorization": f"Bearer {self.token}"}
-                        )
+                        resp = client.get("/v1", headers={"Authorization": f"Bearer {self.token}"})
                         if resp.status_code == 200:
                             return
                         last_error = f"/v1 -> {resp.status_code} {resp.text[:200]}"
@@ -592,9 +551,7 @@ class Daemon:
         after acceptance observe the run in-body — record §7, F14)."""
         import hashlib
 
-        bench = client.get(
-            "/v1/benches", params={"limit": 100}
-        ).json()["data"]["items"][0]
+        bench = client.get("/v1/benches", params={"limit": 100}).json()["data"]["items"][0]
         raw = (self.fixtures / "run-binding.json").read_bytes()
         request_id = json.loads(raw)["request_id"]
         binding = {
@@ -663,9 +620,7 @@ def slow_daemon(tmp_path: Path) -> Iterator[Daemon]:
         gate.close()
 
 
-def _stop_cli(
-    data_dir: Path, *args: str
-) -> tuple[int, str]:
+def _stop_cli(data_dir: Path, *args: str) -> tuple[int, str]:
     """Run the REAL stop CLI as a subprocess (thread-safe, isolated)."""
     proc = subprocess.run(
         [sys.executable, "-m", "benchweave", "stop", "--data-dir", str(data_dir), *args],
@@ -715,9 +670,7 @@ def test_l1_idle_stop_drains_releases_and_journals(daemon: Daemon) -> None:
     code, output = _stop_cli(daemon.data_dir)
     elapsed = time.monotonic() - started
     assert code == 0, output
-    assert elapsed < L1_WALL_BOUND_S, (
-        f"the idle plain stop must be bounded: took {elapsed:.1f}s"
-    )
+    assert elapsed < L1_WALL_BOUND_S, f"the idle plain stop must be bounded: took {elapsed:.1f}s"
     assert "accepted" in output
     daemon.proc.wait(timeout=10)
     assert daemon.proc.returncode == 0, daemon.stderr_tail()
@@ -728,9 +681,7 @@ def test_l1_idle_stop_drains_releases_and_journals(daemon: Daemon) -> None:
     events = [row["event"] for row in _journal_events(daemon.data_dir)]
     assert "stop_requested" in events
     requested = _journal_events(daemon.data_dir)[events.index("stop_requested")]
-    assert requested["signal_name"] == (
-        "file-poll-only" if sys.platform == "win32" else "SIGTERM"
-    )
+    assert requested["signal_name"] == ("file-poll-only" if sys.platform == "win32" else "SIGTERM")
     assert requested["target_pid"] == pid
     assert "stopped" in events
     assert "did not drain" not in daemon.stderr_tail()
@@ -802,13 +753,10 @@ def test_l3_protective_stop_cancels_with_transition_truth(slow_daemon: Daemon) -
     events = {row["event"]: row for row in _journal_events(daemon.data_dir)}
     assert "protective_cancel" in events
     assert run_id in events["protective_cancel"]["run_ids"]
-    observed = [r for r in _journal_events(daemon.data_dir)
-                if r["event"] == "terminal_observed"]
+    observed = [r for r in _journal_events(daemon.data_dir) if r["event"] == "terminal_observed"]
     assert any(r["run_id"] == run_id and r["outcome"] == "cancelled" for r in observed)
     # The quoted safe_state is the coordinator's own record, verbatim.
-    assert all(
-        r.get("safe_state") == run["terminal"]["safe_state"] for r in observed
-    )
+    assert all(r.get("safe_state") == run["terminal"]["safe_state"] for r in observed)
 
 
 def test_l3b_active_and_queued_one_writer_per_run(slow_daemon: Daemon) -> None:
@@ -845,9 +793,7 @@ def test_l3b_active_and_queued_one_writer_per_run(slow_daemon: Daemon) -> None:
                 principal_id="lifecycle-seeder",
                 now=_now_iso(),
             )
-            store.put_run_state(
-                "run-queuedghost0001", BENCH_ID, "accepted", "2026-10-08T00:00:01Z"
-            )
+            store.put_run_state("run-queuedghost0001", BENCH_ID, "accepted", "2026-10-08T00:00:01Z")
         finally:
             store.close()
     code, output = _stop_cli(daemon.data_dir, "--protective")
@@ -897,14 +843,26 @@ def test_l11_two_concurrent_stops_one_action_truthful_reports(
         run_id = daemon.start_run(client)
         daemon.wait_run_state(client, run_id, "running")
     plain = subprocess.Popen(
-        [sys.executable, "-m", "benchweave", "stop", "--data-dir",
-         str(daemon.data_dir)],
-        cwd=str(REPO), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        [sys.executable, "-m", "benchweave", "stop", "--data-dir", str(daemon.data_dir)],
+        cwd=str(REPO),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
     )
     protective = subprocess.Popen(
-        [sys.executable, "-m", "benchweave", "stop", "--data-dir",
-         str(daemon.data_dir), "--protective"],
-        cwd=str(REPO), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        [
+            sys.executable,
+            "-m",
+            "benchweave",
+            "stop",
+            "--data-dir",
+            str(daemon.data_dir),
+            "--protective",
+        ],
+        cwd=str(REPO),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
     )
     plain_out = plain.communicate(timeout=120)[0]
     protective_out = protective.communicate(timeout=120)[0]
@@ -984,9 +942,7 @@ def test_l12_foreign_owner_request_not_consumed(
         # check reads through supervision._path_owner_uid — the arm pins
         # the real decision over a foreign uid (the chown the record's
         # table presumes needs root neither macOS nor CI runners have).
-        monkeypatch.setattr(
-            supervision, "_path_owner_uid", lambda path: os.getuid() + 4242
-        )
+        monkeypatch.setattr(supervision, "_path_owner_uid", lambda path: os.getuid() + 4242)
         with caplog.at_level(logging.WARNING, logger="benchweave.interfaces"):
             surface.poll_once()
         assert "supervision_stop_foreign_owner:" in caplog.text, caplog.text
@@ -1020,9 +976,14 @@ def _compose_armed(
         store=store,
         content=content,
         secret=b"wp08-task-nine-secret",
-        limits={"max_json_bytes": 1048576, "max_page_size": 100,
-                "max_chunk_bytes": 65536, "max_lease_ms": 21600000,
-                "min_poll_ms": 100, "max_admission_ms": 5000},
+        limits={
+            "max_json_bytes": 1048576,
+            "max_page_size": 100,
+            "max_chunk_bytes": 65536,
+            "max_lease_ms": 21600000,
+            "min_poll_ms": 100,
+            "max_admission_ms": 5000,
+        },
         gateway_id="gw-lifecycle-arm",
         fixtures_dir=FIXTURES,
         now_iso=_now_iso,
@@ -1069,9 +1030,7 @@ def test_l13_run_start_concurrent_with_idle_plain_stop(tmp_path: Path) -> None:
         surface = app.state.supervision
         operations = app.state.operations
         gate = app.state.write_gate
-        identity = Identity(
-            "l13-principal", "stg", frozenset({"stg:control"}), 2**31
-        )
+        identity = Identity("l13-principal", "stg", frozenset({"stg:control"}), 2**31)
         binding = _binding_ref()
 
         # The forced interleave: the stop window OPENS (flag set + states
@@ -1090,8 +1049,7 @@ def test_l13_run_start_concurrent_with_idle_plain_stop(tmp_path: Path) -> None:
         assert window.live_runs == [], "the window read idle (accepted-shape)"
         # No run row exists: the refused start created nothing.
         assert store.list_run_states(BENCH_ID) == [] or all(
-            row["state"] == "terminal"
-            for row in store.list_run_states(BENCH_ID)
+            row["state"] == "terminal" for row in store.list_run_states(BENCH_ID)
         ), "a refused start must leave no live run behind"
     finally:
         server.should_exit = True
@@ -1120,9 +1078,7 @@ def test_l13_racing_loop_never_abandons_a_run_under_an_idle_window(
             # request_id, and the binding document's own request_id must
             # equal the wire request id — so the round's freshness rides
             # the principal, never the request id.
-            identity = Identity(
-                f"l13-race-{round_no}", "stg", frozenset({"stg:control"}), 2**31
-            )
+            identity = Identity(f"l13-race-{round_no}", "stg", frozenset({"stg:control"}), 2**31)
             created: list[bool] = []
             errors: list[OperationFailure] = []
 
@@ -1152,8 +1108,7 @@ def test_l13_racing_loop_never_abandons_a_run_under_an_idle_window(
             racer.join()
             if window.live_runs == []:
                 assert not created or errors, (
-                    "an idle window with a created run is the abandoned-run "
-                    "shape F4 closes"
+                    "an idle window with a created run is the abandoned-run shape F4 closes"
                 )
             surface.reset_stop_window()
             if created:
@@ -1194,8 +1149,7 @@ def test_start_refuses_when_pidfile_verifies_ours(tmp_path: Path) -> None:
     data_dir = tmp_path / "gateway"
     data_dir.mkdir()
     (data_dir / "state.sqlite").write_bytes(b"")
-    write_pidfile(data_dir / "state.sqlite", gateway_id="gw-x",
-                  log_destination="stderr")
+    write_pidfile(data_dir / "state.sqlite", gateway_id="gw-x", log_destination="stderr")
     result = CliRunner().invoke(cli, ["start", "--data-dir", str(data_dir)])
     assert result.exit_code != 0
     combined = _combined(result)
@@ -1238,16 +1192,26 @@ def test_start_spawns_detached_and_reports_readiness(tmp_path: Path) -> None:
     data_dir = tmp_path / "gateway"
     atrest.setup(data_dir)
     port = _free_port()
-    env = {
-        key: value
-        for key, value in os.environ.items()
-        if not key.startswith("BENCHWEAVE_")
-    }
+    env = {key: value for key, value in os.environ.items() if not key.startswith("BENCHWEAVE_")}
     env.update({"BENCHWEAVE_FIXTURES": str(FIXTURES)})
     proc = subprocess.run(
-        [sys.executable, "-m", "benchweave", "start", "--data-dir", str(data_dir),
-         "--host", "127.0.0.1", "--port", str(port)],
-        cwd=str(REPO), capture_output=True, text=True, timeout=60, env=env,
+        [
+            sys.executable,
+            "-m",
+            "benchweave",
+            "start",
+            "--data-dir",
+            str(data_dir),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+        ],
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
     record = read_pidfile(data_dir / "state.sqlite")
@@ -1260,15 +1224,16 @@ def test_start_spawns_detached_and_reports_readiness(tmp_path: Path) -> None:
 
         token = issue(
             atrest.read_secret(data_dir).encode(),
-            principal="start-arm", audience="stg", scopes={"stg:observe"},
+            principal="start-arm",
+            audience="stg",
+            scopes={"stg:observe"},
             expires_at=int(time.time()) + 3600,
         )
         with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=5.0) as client:
             deadline = time.monotonic() + 30.0
             while True:
                 try:
-                    resp = client.get("/v1", headers={
-                        "Authorization": f"Bearer {token}"})
+                    resp = client.get("/v1", headers={"Authorization": f"Bearer {token}"})
                     if resp.status_code == 200:
                         break
                 except httpx.HTTPError:
@@ -1277,9 +1242,11 @@ def test_start_spawns_detached_and_reports_readiness(tmp_path: Path) -> None:
                 time.sleep(0.2)
     finally:
         stopped = subprocess.run(
-            [sys.executable, "-m", "benchweave", "stop", "--data-dir",
-             str(data_dir)],
-            cwd=str(REPO), capture_output=True, text=True, timeout=60,
+            [sys.executable, "-m", "benchweave", "stop", "--data-dir", str(data_dir)],
+            cwd=str(REPO),
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
         assert stopped.returncode == 0, stopped.stdout + stopped.stderr
     # The child is gone and the sidecar cleaned.
@@ -1305,11 +1272,7 @@ def test_start_child_dying_in_the_window_is_nonzero_with_log_hint(
 
     data_dir = tmp_path / "gateway"
     atrest.setup(data_dir)
-    env = {
-        key: value
-        for key, value in os.environ.items()
-        if not key.startswith("BENCHWEAVE_")
-    }
+    env = {key: value for key, value in os.environ.items() if not key.startswith("BENCHWEAVE_")}
     env.update(
         {
             "BENCHWEAVE_ENV": "production",
@@ -1318,9 +1281,23 @@ def test_start_child_dying_in_the_window_is_nonzero_with_log_hint(
         }
     )
     proc = subprocess.run(
-        [sys.executable, "-m", "benchweave", "start", "--data-dir", str(data_dir),
-         "--host", "127.0.0.1", "--port", str(_free_port())],
-        cwd=str(REPO), capture_output=True, text=True, timeout=60, env=env,
+        [
+            sys.executable,
+            "-m",
+            "benchweave",
+            "start",
+            "--data-dir",
+            str(data_dir),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(_free_port()),
+        ],
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
     )
     assert proc.returncode != 0
     combined = proc.stdout + proc.stderr
@@ -1337,25 +1314,49 @@ def test_restart_stops_then_starts_with_a_new_pid(tmp_path: Path) -> None:
     data_dir = tmp_path / "gateway"
     atrest.setup(data_dir)
     port = _free_port()
-    env = {
-        key: value
-        for key, value in os.environ.items()
-        if not key.startswith("BENCHWEAVE_")
-    }
+    env = {key: value for key, value in os.environ.items() if not key.startswith("BENCHWEAVE_")}
     env.update({"BENCHWEAVE_FIXTURES": str(FIXTURES)})
     first = subprocess.run(
-        [sys.executable, "-m", "benchweave", "start", "--data-dir", str(data_dir),
-         "--host", "127.0.0.1", "--port", str(port)],
-        cwd=str(REPO), capture_output=True, text=True, timeout=60, env=env,
+        [
+            sys.executable,
+            "-m",
+            "benchweave",
+            "start",
+            "--data-dir",
+            str(data_dir),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+        ],
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
     )
     assert first.returncode == 0, first.stdout + first.stderr
     old_record = read_pidfile(data_dir / "state.sqlite")
     assert old_record is not None
     old_pid = int(old_record["pid"])
     second = subprocess.run(
-        [sys.executable, "-m", "benchweave", "restart", "--data-dir", str(data_dir),
-         "--host", "127.0.0.1", "--port", str(port)],
-        cwd=str(REPO), capture_output=True, text=True, timeout=90, env=env,
+        [
+            sys.executable,
+            "-m",
+            "benchweave",
+            "restart",
+            "--data-dir",
+            str(data_dir),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+        ],
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        timeout=90,
+        env=env,
     )
     assert second.returncode == 0, second.stdout + second.stderr
     new_record = read_pidfile(data_dir / "state.sqlite")
@@ -1367,15 +1368,16 @@ def test_restart_stops_then_starts_with_a_new_pid(tmp_path: Path) -> None:
 
         token = issue(
             atrest.read_secret(data_dir).encode(),
-            principal="restart-arm", audience="stg", scopes={"stg:observe"},
+            principal="restart-arm",
+            audience="stg",
+            scopes={"stg:observe"},
             expires_at=int(time.time()) + 3600,
         )
         with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=5.0) as client:
             deadline = time.monotonic() + 30.0
             while True:
                 try:
-                    resp = client.get("/v1", headers={
-                        "Authorization": f"Bearer {token}"})
+                    resp = client.get("/v1", headers={"Authorization": f"Bearer {token}"})
                     if resp.status_code == 200:
                         break
                 except httpx.HTTPError:
@@ -1384,9 +1386,11 @@ def test_restart_stops_then_starts_with_a_new_pid(tmp_path: Path) -> None:
                 time.sleep(0.2)
     finally:
         subprocess.run(
-            [sys.executable, "-m", "benchweave", "stop", "--data-dir",
-             str(data_dir)],
-            cwd=str(REPO), capture_output=True, text=True, timeout=60,
+            [sys.executable, "-m", "benchweave", "stop", "--data-dir", str(data_dir)],
+            cwd=str(REPO),
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
 
 
@@ -1403,9 +1407,7 @@ def _commissioned_store(data_dir: Path) -> None:
 
     store = Store.open(data_dir / "state.sqlite", check_same_thread=False)
     try:
-        admit_startup_bench(
-            store, ContentStore(store), FIXTURES, now=_now_iso()
-        )
+        admit_startup_bench(store, ContentStore(store), FIXTURES, now=_now_iso())
     finally:
         store.close()
 
@@ -1423,8 +1425,7 @@ def test_l10_service_install_derives_timeout_from_commissioned_ceilings(
     unit_out = tmp_path / "benchweave.service"
     result = CliRunner().invoke(
         cli,
-        ["service", "install", "--data-dir", str(data_dir),
-         "--unit-output", str(unit_out)],
+        ["service", "install", "--data-dir", str(data_dir), "--unit-output", str(unit_out)],
     )
     assert result.exit_code == 0, _combined(result)
     text = unit_out.read_text()
@@ -1443,15 +1444,14 @@ def test_l10_service_install_uncommissioned_renders_default_with_comment(
     unit_out = tmp_path / "benchweave.service"
     result = CliRunner().invoke(
         cli,
-        ["service", "install", "--data-dir", str(data_dir),
-         "--unit-output", str(unit_out)],
+        ["service", "install", "--data-dir", str(data_dir), "--unit-output", str(unit_out)],
     )
     assert result.exit_code == 0, _combined(result)
     text = unit_out.read_text()
     assert re.search(r"^ExecStop=.+benchweave stop", text, re.MULTILINE)
-    assert "TimeoutStopSec=" not in text.replace(
-        "# TimeoutStopSec=", ""
-    ), "uncommissioned renders the manager default, not a fabricated ceiling"
+    assert "TimeoutStopSec=" not in text.replace("# TimeoutStopSec=", ""), (
+        "uncommissioned renders the manager default, not a fabricated ceiling"
+    )
     assert "no commissioned" in text, "the fallback carries the disclosed comment"
 
 
@@ -1466,8 +1466,14 @@ def test_service_install_refuses_while_a_live_gateway_holds_the_store(
     with StoreHold(data_dir / "state.sqlite", label="gateway gw-live"):
         result = CliRunner().invoke(
             cli,
-            ["service", "install", "--data-dir", str(data_dir),
-             "--unit-output", str(tmp_path / "u.service")],
+            [
+                "service",
+                "install",
+                "--data-dir",
+                str(data_dir),
+                "--unit-output",
+                str(tmp_path / "u.service"),
+            ],
         )
     assert result.exit_code != 0
     assert "gateway gw-live" in _combined(result)
@@ -1482,8 +1488,7 @@ def test_service_install_renders_launchd_plist_on_macos(tmp_path: Path) -> None:
     plist_out = tmp_path / "com.benchweave.gateway.plist"
     result = CliRunner().invoke(
         cli,
-        ["service", "install", "--data-dir", str(data_dir),
-         "--plist-output", str(plist_out)],
+        ["service", "install", "--data-dir", str(data_dir), "--plist-output", str(plist_out)],
     )
     if sys.platform != "darwin":
         # The plist renders only on darwin (drift-and-obligations row 9:
@@ -1531,8 +1536,7 @@ def test_service_install_plist_output_refuses_typed_off_darwin(
     plist_out = tmp_path / "com.benchweave.gateway.plist"
     result = CliRunner().invoke(
         cli,
-        ["service", "install", "--data-dir", str(data_dir),
-         "--plist-output", str(plist_out)],
+        ["service", "install", "--data-dir", str(data_dir), "--plist-output", str(plist_out)],
     )
     assert result.exit_code != 0, _combined(result)
     combined = _combined(result)
@@ -1563,12 +1567,14 @@ def test_l10_template_header_names_every_placeholder() -> None:
     assert placeholders, "the template carries placeholders"
     header = text.split("# Every directive")[0]
     words = {
-        "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+        "one": 1,
+        "two": 2,
+        "three": 3,
+        "four": 4,
+        "five": 5,
+        "six": 6,
     }
-    stated = [
-        words[word]
-        for word in re.findall(r"\b(one|two|three|four|five|six)\b", header)
-    ]
+    stated = [words[word] for word in re.findall(r"\b(one|two|three|four|five|six)\b", header)]
     assert stated, "the header states its placeholder count in words"
     assert max(stated) == len(placeholders), (
         f"the header's stated count ({max(stated)}) must match the "
@@ -1640,17 +1646,13 @@ def test_g2_ui_staging_fire_path_holds_the_write_gate(tmp_path: Path) -> None:
         port = server.servers[0].sockets[0].getsockname()[1]
         sessions = app.state.ui_sessions
         code = sessions.mint_login_code(
-            Identity(
-                "g2-staging", "stg", frozenset({"stg:control"}), 2**31
-            ),
+            Identity("g2-staging", "stg", frozenset({"stg:control"}), 2**31),
             ttl_seconds=3600,
         )
         record = sessions.exchange(code)
         import hashlib
 
-        binding_sha = hashlib.sha256(
-            (FIXTURES / "run-binding.json").read_bytes()
-        ).hexdigest()
+        binding_sha = hashlib.sha256((FIXTURES / "run-binding.json").read_bytes()).hexdigest()
         base = f"http://127.0.0.1:{port}"
         with httpx.Client(
             base_url=base,
@@ -1669,15 +1671,11 @@ def test_g2_ui_staging_fire_path_holds_the_write_gate(tmp_path: Path) -> None:
                 headers=headers,
             )
             assert staged.status_code == 200, staged.text[:500]
-            checked = client.post(
-                f"/ui/benches/{BENCH_ID}/run-checks", data={}, headers=headers
-            )
+            checked = client.post(f"/ui/benches/{BENCH_ID}/run-checks", data={}, headers=headers)
             assert checked.status_code == 200, checked.text[:500]
             # The stock procedure energises its supply output — the armed
             # confirm is part of the fire path (GW-51's ordering).
-            armed = client.post(
-                f"/ui/benches/{BENCH_ID}/staging/arm", data={}, headers=headers
-            )
+            armed = client.post(f"/ui/benches/{BENCH_ID}/staging/arm", data={}, headers=headers)
             assert armed.status_code == 200, armed.text[:500]
 
             # The interleave: a DECISION thread whose stop window can only
@@ -1728,8 +1726,7 @@ def test_g2_ui_staging_fire_path_holds_the_write_gate(tmp_path: Path) -> None:
                 "abandoned shape F4 closes (G2)"
             )
             assert serialized, (
-                "the staging fire path must hold the write gate across its "
-                "run_start seam call (G2)"
+                "the staging fire path must hold the write gate across its run_start seam call (G2)"
             )
             surface.reset_stop_window()
             _drain_live_runs(store)
@@ -1831,9 +1828,7 @@ def test_g5_verdict_write_retries_bounded_on_transient_replace(
 
         monkeypatch.setattr(os, "replace", failing_once)
         future = asyncio.run_coroutine_threadsafe(
-            surface._run_decision(
-                supervision.read_stop_file(db), trigger="file"
-            ),
+            surface._run_decision(supervision.read_stop_file(db), trigger="file"),
             surface._loop,
         )
         import contextlib
@@ -1866,9 +1861,7 @@ def test_g6_rung3_sends_the_kill_on_windows_and_journals_truthfully(
     kills: list[tuple[int, int]] = []
     # The spy on os.kill intercepts supervision.send_sigkill's own call
     # (one os module process-wide) — nothing signals a real pid 4242.
-    monkeypatch.setattr(
-        os, "kill", lambda pid, sig: kills.append((pid, sig))
-    )
+    monkeypatch.setattr(os, "kill", lambda pid, sig: kills.append((pid, sig)))
     db = tmp_path / "gateway" / "state.sqlite"
     db.parent.mkdir()
     message = ""
@@ -1883,22 +1876,16 @@ def test_g6_rung3_sends_the_kill_on_windows_and_journals_truthfully(
     except lifecycle.LifecycleError as error:
         message = str(error)
     assert kills == [(4242, 9)], (
-        "the Windows rung sends the TerminateProcess kill, never a "
-        "skip-while-asserted (G6)"
+        "the Windows rung sends the TerminateProcess kill, never a skip-while-asserted (G6)"
     )
-    rows = [
-        json.loads(line)
-        for line in supervision.journal_path(db).read_text().splitlines()
-    ]
+    rows = [json.loads(line) for line in supervision.journal_path(db).read_text().splitlines()]
     kills_rows = [row for row in rows if row["event"] == "sigkill_sent"]
     assert len(kills_rows) == 1, rows
     assert kills_rows[0]["signal_name"] == "TerminateProcess"
     assert "TerminateProcess" in message or "SIGKILL" in message
 
 
-def test_g8_identity_seam_params_are_wired(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_g8_identity_seam_params_are_wired(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """G8: ``verify_gateway_identity``'s probe/ticks seam parameters are
     WIRED (the inc3 build accepted them and ignored both — dead seams).
     An injected unknown probe must decide the verdict with no real
@@ -1907,9 +1894,7 @@ def test_g8_identity_seam_params_are_wired(
 
     db = tmp_path / "gateway" / "state.sqlite"
     db.parent.mkdir()
-    _write_pidfile(
-        db.parent, {"pid": 424242, "started_ticks": 1, "schema": 1}
-    )
+    _write_pidfile(db.parent, {"pid": 424242, "started_ticks": 1, "schema": 1})
     verdict = supervision.verify_gateway_identity(
         db,
         probe=lambda pid: "unknown",
@@ -1942,9 +1927,14 @@ def test_g9_unarmed_demo_composition_has_no_supervision_surface(
         store=store,
         content=content,
         secret=b"wp08-task-nine-secret",
-        limits={"max_json_bytes": 1048576, "max_page_size": 100,
-                "max_chunk_bytes": 65536, "max_lease_ms": 21600000,
-                "min_poll_ms": 100, "max_admission_ms": 5000},
+        limits={
+            "max_json_bytes": 1048576,
+            "max_page_size": 100,
+            "max_chunk_bytes": 65536,
+            "max_lease_ms": 21600000,
+            "min_poll_ms": 100,
+            "max_admission_ms": 5000,
+        },
         gateway_id="gw-g9-demo",
         fixtures_dir=FIXTURES,
         now_iso=_now_iso,
@@ -1998,9 +1988,7 @@ def test_g10_plain_exit_wait_is_derived_from_the_stated_graceful_timeout(
     assert stated > 120.0, "the fixed 120 s bound is the false-timeout class"
     fallback = lifecycle.plain_exit_wait_s({})
     assert fallback >= (
-        lifecycle.MANAGER_DEFAULT_STOP_S
-        + lifecycle.TIMEOUT_STOP_MARGIN_S
-        + lifecycle.DRAIN_JOIN_S
+        lifecycle.MANAGER_DEFAULT_STOP_S + lifecycle.TIMEOUT_STOP_MARGIN_S + lifecycle.DRAIN_JOIN_S
     ), fallback
 
     # The verdict half: the daemon states what it will wait.
@@ -2024,9 +2012,7 @@ def test_g10_plain_exit_wait_is_derived_from_the_stated_graceful_timeout(
             encoding="utf-8",
         )
         future = asyncio.run_coroutine_threadsafe(
-            surface._run_decision(
-                supervision.read_stop_file(db), trigger="file"
-            ),
+            surface._run_decision(supervision.read_stop_file(db), trigger="file"),
             surface._loop,
         )
         future.result(timeout=15.0)
@@ -2071,14 +2057,8 @@ def test_s1twin_stale_stop_request_is_not_the_new_daemons_to_consume(
         encoding="utf-8",
     )
     port = _free_port()
-    env = {
-        key: value
-        for key, value in os.environ.items()
-        if not key.startswith("BENCHWEAVE_")
-    }
-    env.update(
-        {"BENCHWEAVE_DATA_DIR": str(data_dir), "BENCHWEAVE_FIXTURES": str(FIXTURES)}
-    )
+    env = {key: value for key, value in os.environ.items() if not key.startswith("BENCHWEAVE_")}
+    env.update({"BENCHWEAVE_DATA_DIR": str(data_dir), "BENCHWEAVE_FIXTURES": str(FIXTURES)})
     token = issue(
         secret.encode(),
         principal="s1twin",
@@ -2088,9 +2068,11 @@ def test_s1twin_stale_stop_request_is_not_the_new_daemons_to_consume(
     )
     handle = (tmp_path / "daemon.stderr.log").open("wb")
     proc = subprocess.Popen(
-        [sys.executable, "-m", "benchweave", "serve",
-         "--host", "127.0.0.1", "--port", str(port)],
-        cwd=str(REPO), env=env, stdout=subprocess.DEVNULL, stderr=handle,
+        [sys.executable, "-m", "benchweave", "serve", "--host", "127.0.0.1", "--port", str(port)],
+        cwd=str(REPO),
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=handle,
     )
     try:
         with httpx.Client(
@@ -2100,9 +2082,7 @@ def test_s1twin_stale_stop_request_is_not_the_new_daemons_to_consume(
         ) as client:
             deadline = time.monotonic() + 30.0
             while True:
-                assert proc.poll() is None, (
-                    "the daemon died in boot — not this arm's shape"
-                )
+                assert proc.poll() is None, "the daemon died in boot — not this arm's shape"
                 try:
                     if client.get("/v1").status_code == 200:
                         break
@@ -2156,25 +2136,38 @@ def test_s1twin_start_clears_unconsumed_stale_requests(tmp_path: Path) -> None:
     )
     port = _free_port()
     started = subprocess.run(
-        [sys.executable, "-m", "benchweave", "start", "--data-dir",
-         str(data_dir), "--host", "127.0.0.1", "--port", str(port)],
-        cwd=str(REPO), capture_output=True, text=True, timeout=60,
+        [
+            sys.executable,
+            "-m",
+            "benchweave",
+            "start",
+            "--data-dir",
+            str(data_dir),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+        ],
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        timeout=60,
     )
     try:
         assert started.returncode == 0, started.stdout + started.stderr
         rows = _journal_events(data_dir)
         cleared = [row for row in rows if row["event"] == "stale_stop_request_cleared"]
-        assert cleared, (
-            f"start journals the typed stale-request clear (S1's twin): {rows}"
-        )
+        assert cleared, f"start journals the typed stale-request clear (S1's twin): {rows}"
         assert not supervision.stop_path(db).exists(), (
             "the stale request is gone before the child boots"
         )
     finally:
         subprocess.run(
-            [sys.executable, "-m", "benchweave", "stop", "--data-dir",
-             str(data_dir)],
-            cwd=str(REPO), capture_output=True, text=True, timeout=60,
+            [sys.executable, "-m", "benchweave", "stop", "--data-dir", str(data_dir)],
+            cwd=str(REPO),
+            capture_output=True,
+            text=True,
+            timeout=60,
         )
 
 
@@ -2203,16 +2196,18 @@ def test_g12_foreign_request_signal_path_is_bare_not_adoptive(
         surface = app.state.supervision
         operations = app.state.operations
         gate = app.state.write_gate
-        identity = Identity(
-            "g12-principal", "stg", frozenset({"stg:control"}), 2**31
-        )
+        identity = Identity("g12-principal", "stg", frozenset({"stg:control"}), 2**31)
         # A LIVE run: a bare decision over it REFUSES (serving continues);
         # an adopted protective request CANCELS it — the discriminator.
         with gate:
             try:
                 operations.run_start(
-                    identity, BENCH_ID, BINDING_REQUEST_ID, _binding_ref(),
-                    store.current_generation(BENCH_ID), None,
+                    identity,
+                    BENCH_ID,
+                    BINDING_REQUEST_ID,
+                    _binding_ref(),
+                    store.current_generation(BENCH_ID),
+                    None,
                 )
             except OperationFailure as failure:
                 pytest.fail(f"the seeding run_start refused: {failure}")
@@ -2226,17 +2221,14 @@ def test_g12_foreign_request_signal_path_is_bare_not_adoptive(
             actor_pid=os.getpid(),
             target_pid=os.getpid(),
         )
-        monkeypatch.setattr(
-            supervision, "_path_owner_uid", lambda path: os.getuid() + 4242
-        )
+        monkeypatch.setattr(supervision, "_path_owner_uid", lambda path: os.getuid() + 4242)
         future = asyncio.run_coroutine_threadsafe(
             surface._run_decision(None, trigger="signal"), surface._loop
         )
         future.result(timeout=15.0)
         leftover = supervision.read_stop_file(surface.db_path)
         assert leftover is not None and "status" not in leftover, (
-            "a signal-triggered decision must NEVER consume a request the "
-            "daemon does not own (G12)"
+            "a signal-triggered decision must NEVER consume a request the daemon does not own (G12)"
         )
         assert server.should_exit is False, (
             "the bare decision over a live run refuses — the gateway keeps "
@@ -2245,17 +2237,14 @@ def test_g12_foreign_request_signal_path_is_bare_not_adoptive(
         deadline = time.monotonic() + 30.0
         while time.monotonic() < deadline:
             if all(
-                row["state"] == "terminal"
-                for row in store.list_run_states(BENCH_ID)
+                row["state"] == "terminal" for row in store.list_run_states(BENCH_ID)
             ) and store.list_run_states(BENCH_ID):
                 break
             time.sleep(0.2)
-        runs = [
-            store.get_run(str(row["run_id"]))
-            for row in store.list_run_states(BENCH_ID)
-        ]
+        runs = [store.get_run(str(row["run_id"])) for row in store.list_run_states(BENCH_ID)]
         assert runs and all(
-            run is not None and run["terminal"] is not None
+            run is not None
+            and run["terminal"] is not None
             and str(run["terminal"]["body_outcome"]) != "cancelled"
             for run in runs
         ), "the live run reached its OWN terminal — the forged protective "
@@ -2283,14 +2272,16 @@ def test_g4i_protective_cancel_names_only_cancelled_runs(tmp_path: Path) -> None
         surface = app.state.supervision
         operations = app.state.operations
         gate = app.state.write_gate
-        identity = Identity(
-            "g4i-principal", "stg", frozenset({"stg:control"}), 2**31
-        )
+        identity = Identity("g4i-principal", "stg", frozenset({"stg:control"}), 2**31)
         with gate:
             try:
                 active = operations.run_start(
-                    identity, BENCH_ID, BINDING_REQUEST_ID, _binding_ref(),
-                    store.current_generation(BENCH_ID), None,
+                    identity,
+                    BENCH_ID,
+                    BINDING_REQUEST_ID,
+                    _binding_ref(),
+                    store.current_generation(BENCH_ID),
+                    None,
                 )
             except OperationFailure as failure:
                 pytest.fail(f"the active run_start refused: {failure}")
@@ -2304,8 +2295,7 @@ def test_g4i_protective_cancel_names_only_cancelled_runs(tmp_path: Path) -> None
         pickup_deadline = time.monotonic() + 10.0
         while True:
             states = {
-                str(row["run_id"]): str(row["state"])
-                for row in store.list_run_states(BENCH_ID)
+                str(row["run_id"]): str(row["state"]) for row in store.list_run_states(BENCH_ID)
             }
             if states.get(active_id) == "running":
                 break
@@ -2325,19 +2315,17 @@ def test_g4i_protective_cancel_names_only_cancelled_runs(tmp_path: Path) -> None
                 principal_id="g4i-seeder",
                 now=_now_iso(),
             )
-            seeder.put_run_state(
-                "run-g4i-ghost00001", BENCH_ID, "accepted", _now_iso()
-            )
+            seeder.put_run_state("run-g4i-ghost00001", BENCH_ID, "accepted", _now_iso())
         finally:
             seeder.close()
         supervision.write_stop_request(
-            surface.db_path, mode="protective", actor_pid=os.getpid(),
+            surface.db_path,
+            mode="protective",
+            actor_pid=os.getpid(),
             target_pid=os.getpid(),
         )
         future = asyncio.run_coroutine_threadsafe(
-            surface._run_decision(
-                supervision.read_stop_file(surface.db_path), trigger="file"
-            ),
+            surface._run_decision(supervision.read_stop_file(surface.db_path), trigger="file"),
             surface._loop,
         )
         future.result(timeout=30.0)
@@ -2386,14 +2374,12 @@ def test_g4ii_gate_wait_derives_from_the_commissioned_window(
         surface = app.state.supervision
         far = datetime_now() + timedelta(seconds=120)
         assert surface._gate_exit_wait_s(far) >= 110.0, (
-            "the gate budget extends to the commissioned window's end, "
-            "not a flat constant (G4ii)"
+            "the gate budget extends to the commissioned window's end, not a flat constant (G4ii)"
         )
         past = datetime_now() - timedelta(seconds=5)
-        assert (
-            surface._gate_exit_wait_s(past)
-            == supervision_module.GATE_EXIT_FLOOR_S
-        ), "the degenerate shapes floor at the bookkeeping beat"
+        assert surface._gate_exit_wait_s(past) == supervision_module.GATE_EXIT_FLOOR_S, (
+            "the degenerate shapes floor at the bookkeeping beat"
+        )
     finally:
         server.should_exit = True
         thread.join(timeout=5)
@@ -2419,7 +2405,9 @@ def test_g5ext_poll_loop_survives_decision_task_exceptions(
     try:
         surface = app.state.supervision
         supervision.write_stop_request(
-            surface.db_path, mode="plain", actor_pid=os.getpid(),
+            surface.db_path,
+            mode="plain",
+            actor_pid=os.getpid(),
             target_pid=os.getpid(),
         )
         calls: list[int] = []
@@ -2456,9 +2444,7 @@ def test_g15a_protective_cancel_copied_on_every_refresh() -> None:
         db = Path(tmp) / "state.sqlite"
         seen: set[str] = set()
         # First read: the accepted verdict carries no cancel set yet.
-        lifecycle._copy_protective_cancel(
-            db, {"status": "accepted", "mode": "protective"}, seen
-        )
+        lifecycle._copy_protective_cancel(db, {"status": "accepted", "mode": "protective"}, seen)
         assert not supervision.journal_path(db).exists()
         # The refresh carries it.
         lifecycle._copy_protective_cancel(
@@ -2466,13 +2452,8 @@ def test_g15a_protective_cancel_copied_on_every_refresh() -> None:
             {"protective_cancel": {"run_ids": ["run-a", "run-b"]}},
             seen,
         )
-        rows = [
-            json.loads(line)
-            for line in supervision.journal_path(db).read_text().splitlines()
-        ]
-        assert rows == [
-            {"event": "protective_cancel", "run_ids": ["run-a", "run-b"]}
-        ] or (
+        rows = [json.loads(line) for line in supervision.journal_path(db).read_text().splitlines()]
+        assert rows == [{"event": "protective_cancel", "run_ids": ["run-a", "run-b"]}] or (
             len(rows) == 1
             and rows[0]["event"] == "protective_cancel"
             and sorted(rows[0]["run_ids"]) == ["run-a", "run-b"]
@@ -2483,10 +2464,7 @@ def test_g15a_protective_cancel_copied_on_every_refresh() -> None:
             {"protective_cancel": {"run_ids": ["run-a", "run-b", "run-c"]}},
             seen,
         )
-        rows = [
-            json.loads(line)
-            for line in supervision.journal_path(db).read_text().splitlines()
-        ]
+        rows = [json.loads(line) for line in supervision.journal_path(db).read_text().splitlines()]
         assert len(rows) == 2 and rows[-1]["run_ids"] == ["run-c"], rows
 
 
@@ -2506,7 +2484,8 @@ def test_g15b_rung3_dead_before_kill_is_typed(
     db.parent.mkdir()
     try:
         raise lifecycle._rung3_kill(
-            db, 4242,
+            db,
+            4242,
             {"run_ids": ["run-g15b"], "protective_deadline_wall": _now_iso()},
         )
     except lifecycle.LifecycleError as error:
@@ -2556,9 +2535,7 @@ def test_g13_sweep_pages_every_bench(slow_daemon: Daemon) -> None:
             principal_id="g13-seeder",
             now=_now_iso(),
         )
-        store.put_run_state(
-            "run-otherbench0001", "sim-bench-other", "accepted", _now_iso()
-        )
+        store.put_run_state("run-otherbench0001", "sim-bench-other", "accepted", _now_iso())
     finally:
         store.close()
     code, output = _stop_cli(daemon.data_dir, "--protective")
@@ -2604,19 +2581,13 @@ def test_g14_open_events_stream_drains_clean_on_plain_stop(
         import httpx
 
         try:
-            with httpx.Client(
-                base_url=f"http://127.0.0.1:{port}", timeout=30.0
-            ) as ui:
-                minted = ui.post("/ui/login-codes", json={}, headers={
-                    "Authorization": f"Bearer {bearer}"
-                })
-                assert minted.status_code == 201, minted.text
-                code_value = str(
-                    minted.json()["data"]["login_url"]
-                ).split("code=")[-1]
-                login = ui.get(
-                    f"/ui/login?code={code_value}", follow_redirects=False
+            with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=30.0) as ui:
+                minted = ui.post(
+                    "/ui/login-codes", json={}, headers={"Authorization": f"Bearer {bearer}"}
                 )
+                assert minted.status_code == 201, minted.text
+                code_value = str(minted.json()["data"]["login_url"]).split("code=")[-1]
+                login = ui.get(f"/ui/login?code={code_value}", follow_redirects=False)
                 assert login.status_code == 303, login.text
                 session = login.cookies.get("bw_session")
                 assert session, login.headers

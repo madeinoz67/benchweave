@@ -44,9 +44,7 @@ LATER = "2026-09-22T00:01:00Z"
 
 
 def a_writer(store: Store) -> capture_module.CaptureStagingStore:
-    return capture_module.CaptureStagingStore(
-        store, max_capture_bytes=100, max_dataset_bytes=200
-    )
+    return capture_module.CaptureStagingStore(store, max_capture_bytes=100, max_dataset_bytes=200)
 
 
 def open_capture(
@@ -110,22 +108,16 @@ def test_open_admits_up_to_genuine_headroom_past_the_crossover(store: Store) -> 
     rejected alternative min(Mc−u, Md−u) = min(−50, 50) refuses everything,
     including the genuine 50-byte headroom)."""
     writer = a_writer(store)
-    open_capture(
-        writer, "cap-held", fmt="raw_binary", sample_count=None, max_bytes=100
-    )
+    open_capture(writer, "cap-held", fmt="raw_binary", sample_count=None, max_bytes=100)
     writer.append("cap-held", b"\x01" * 100, "session-a")
     writer.finalise("cap-held", LATER, "session-a")  # charged 100
-    open_capture(
-        writer, "cap-held-2", fmt="raw_binary", sample_count=None, max_bytes=50
-    )
+    open_capture(writer, "cap-held-2", fmt="raw_binary", sample_count=None, max_bytes=50)
     writer.append("cap-held-2", b"\x02" * 50, "session-a")
     writer.finalise("cap-held-2", LATER, "session-a")  # charged 50: used = 150
     assert writer.used_bytes("session-a") == 150
     with pytest.raises(gateway_types.CaptureQuotaExceeded, match="allowance"):
         open_capture(writer, "cap-over-headroom", max_bytes=51)
-    open_capture(
-        writer, "cap-at-headroom", fmt="raw_binary", sample_count=None, max_bytes=50
-    )
+    open_capture(writer, "cap-at-headroom", fmt="raw_binary", sample_count=None, max_bytes=50)
 
 
 def test_open_is_capped_by_mc_never_by_mc_minus_used(store: Store) -> None:
@@ -146,12 +138,8 @@ def test_open_refuses_a_context_already_over_the_dataset_ceiling(
 ) -> None:
     writer = a_writer(store)
     # Two captures at Mc=100 each: used=200 == Md (Mc admits no single 200).
-    open_capture(
-        writer, "cap-a", fmt="raw_binary", sample_count=None, max_bytes=100
-    )
-    open_capture(
-        writer, "cap-b", fmt="raw_binary", sample_count=None, max_bytes=100
-    )
+    open_capture(writer, "cap-a", fmt="raw_binary", sample_count=None, max_bytes=100)
+    open_capture(writer, "cap-b", fmt="raw_binary", sample_count=None, max_bytes=100)
     # used=200 == Md: the dataset term is 0, so any positive request refuses.
     with pytest.raises(gateway_types.CaptureQuotaExceeded, match="allowance"):
         open_capture(writer, "cap-next", max_bytes=1)
@@ -229,8 +217,7 @@ def test_append_assigns_ordered_seqs_under_begin_immediate(store: Store) -> None
     for index in range(3):
         writer.append("cap-1", bytes([index]) * 8, "session-a")
     seqs = store.connection.execute(
-        "SELECT seq, byte_length FROM capture_chunks WHERE capture_id = ?"
-        " ORDER BY seq",
+        "SELECT seq, byte_length FROM capture_chunks WHERE capture_id = ? ORDER BY seq",
         ("cap-1",),
     ).fetchall()
     assert [(s, length) for s, length in seqs] == [(0, 8), (1, 8), (2, 8)]
@@ -297,9 +284,7 @@ def test_finalise_cross_checks_the_running_digest_against_stored_bytes(
 
 
 @pytest.mark.parametrize("fmt", ["waveform_f64le", "raw_binary"])
-def test_zero_byte_finalise_is_refused_for_both_formats(
-    store: Store, fmt: str
-) -> None:
+def test_zero_byte_finalise_is_refused_for_both_formats(store: Store, fmt: str) -> None:
     """Spec §7 line 156: failed/incomplete captures are aborted, not
     published as complete — an empty acquisition window routes through
     abort, never through publication."""
@@ -475,9 +460,7 @@ def test_the_state_vocabulary_is_code_enforced_and_raw_sql_is_unconstrained(
     open_capture(writer, "cap-staged", fmt="raw_binary", sample_count=None, max_bytes=16)
     states = {
         str(found[0])
-        for found in store.connection.execute(
-            "SELECT state FROM capture_staging"
-        ).fetchall()
+        for found in store.connection.execute("SELECT state FROM capture_staging").fetchall()
     }
     assert states == {"staged", "finalised", "aborted"}
     store.connection.execute(

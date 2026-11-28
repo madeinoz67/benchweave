@@ -62,9 +62,7 @@ def ui_token(
     )
 
 
-def build_ui_gateway(
-    data_dir: Path, *, ui_enabled: bool = True, name: str = "app"
-) -> FastAPI:
+def build_ui_gateway(data_dir: Path, *, ui_enabled: bool = True, name: str = "app") -> FastAPI:
     """A composed app on its OWN store (the hold rule: never share a DB
     between two composed apps — every call opens a fresh database file)."""
     store = Store.open(str(data_dir / f"state-{name}.sqlite"), check_same_thread=False)
@@ -117,9 +115,7 @@ def mint_and_exchange(app: FastAPI, token: str) -> SimpleNamespace:
         code = login_url.split("code=")[-1]
         exchanged = client.get(f"/ui/login?code={code}", follow_redirects=False)
     cookie = exchanged.cookies.get("bw_session")
-    return SimpleNamespace(
-        login_url=login_url, code=code, response=exchanged, cookie=cookie or ""
-    )
+    return SimpleNamespace(login_url=login_url, code=code, response=exchanged, cookie=cookie or "")
 
 
 def put_approval(
@@ -156,9 +152,7 @@ def put_approval(
 def module_gateway(gateway_id: str, data_dir: Path) -> FastAPI:
     """The module-gateway app factory (the parity suite's shape: real
     store, bootstrap admission, frozen clocks)."""
-    store = Store.open(
-        str(data_dir / f"state-{gateway_id}.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(data_dir / f"state-{gateway_id}.sqlite"), check_same_thread=False)
     return create_app(
         store=store,
         content=ContentStore(store),

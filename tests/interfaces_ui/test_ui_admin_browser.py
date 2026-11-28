@@ -99,16 +99,10 @@ class _Clock:
     def iso(self) -> str:
         from datetime import UTC, datetime
 
-        return (
-            datetime.fromtimestamp(self.epoch, tz=UTC)
-            .isoformat()
-            .replace("+00:00", "Z")
-        )
+        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace("+00:00", "Z")
 
 
-def _session(
-    sessions: SessionStore, *, principal: str, scopes: frozenset[str]
-) -> Any:
+def _session(sessions: SessionStore, *, principal: str, scopes: frozenset[str]) -> Any:
     code = sessions.mint_login_code(
         Identity(
             principal=principal,
@@ -150,12 +144,8 @@ def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespace
         content=content,
         store=store,
         db_path=db_path,
-        admin=_session(
-            sessions_store, principal="g4-browser-admin", scopes=ADMIN
-        ),
-        observe=_session(
-            sessions_store, principal="g4-browser-observe", scopes=OBSERVE
-        ),
+        admin=_session(sessions_store, principal="g4-browser-admin", scopes=ADMIN),
+        observe=_session(sessions_store, principal="g4-browser-observe", scopes=OBSERVE),
     )
     stop(server, thread)
     store.close()
@@ -209,11 +199,7 @@ def _store_rows(served: SimpleNamespace) -> list[tuple[str, str]]:
     has none; G4-D2). Read-only SQL over the rig's database file."""
     connection = sqlite3.connect(f"file:{served.db_path}?mode=ro", uri=True)
     try:
-        return list(
-            connection.execute(
-                "SELECT change_id, state FROM changes ORDER BY change_id"
-            )
-        )
+        return list(connection.execute("SELECT change_id, state FROM changes ORDER BY change_id"))
     finally:
         connection.close()
 
@@ -336,8 +322,7 @@ def test_admin_cycle_through_real_buttons(served: SimpleNamespace, page: Page) -
 
     _open(page, served, record, f"/ui/benches/{BENCH_ID}")
     assert (
-        page.locator('meta[name="bw-csrf-token"]').get_attribute("content")
-        == record.csrf_token
+        page.locator('meta[name="bw-csrf-token"]').get_attribute("content") == record.csrf_token
     ), "the shell did not deliver the session's CSRF token"
     region = page.locator("section[data-bw-admin]")
     assert region.count() == 1, "the bench page carries no administration region"
@@ -351,9 +336,7 @@ def test_admin_cycle_through_real_buttons(served: SimpleNamespace, page: Page) -
     # R5 convention) and the generation from bench_get.
     bench = served.operations.bench_get(_identity(record), BENCH_ID)
     configuration = bench.get("configuration") or {}
-    assert form.locator('input[name="target_id"]').input_value() == str(
-        configuration.get("id", "")
-    )
+    assert form.locator('input[name="target_id"]').input_value() == str(configuration.get("id", ""))
     assert form.locator('input[name="target_version"]').input_value() == str(
         configuration.get("version", "")
     )
@@ -364,18 +347,12 @@ def test_admin_cycle_through_real_buttons(served: SimpleNamespace, page: Page) -
         bench.get("generation", 0)
     )
 
-    change_id = _submit_via_region(
-        page, served, reason="browser lane: the admin cycle"
-    )
+    change_id = _submit_via_region(page, served, reason="browser lane: the admin cycle")
     assert post_tokens, "no POST reached the wire"
-    assert post_tokens[-1] == record.csrf_token, (
-        "the submit POST carried no CSRF token on the wire"
-    )
+    assert post_tokens[-1] == record.csrf_token, "the submit POST carried no CSRF token on the wire"
     assert [r for r in responses if r.status == 403] == [], (
         "a session-bearing POST was refused: "
-        + "; ".join(
-            f"{r.url} -> {r.status}" for r in responses if r.status == 403
-        )
+        + "; ".join(f"{r.url} -> {r.status}" for r in responses if r.status == 403)
     )
 
     row = page.locator(f'[data-bw-change-row][data-bw-change-id="{change_id}"]')
@@ -391,9 +368,7 @@ def test_admin_cycle_through_real_buttons(served: SimpleNamespace, page: Page) -
     )
     assert page.url == f"{served.base}/ui/benches/{BENCH_ID}"
 
-    page.goto(
-        f"{served.base}/ui/changes/{change_id}", wait_until="networkidle"
-    )
+    page.goto(f"{served.base}/ui/changes/{change_id}", wait_until="networkidle")
     record_section = page.locator("[data-bw-change-record]")
     assert record_section.count() == 1, "the review page renders no record"
     for hook in (
@@ -410,21 +385,18 @@ def test_admin_cycle_through_real_buttons(served: SimpleNamespace, page: Page) -
         assert page.locator(f"[{hook}]").count() == 1, (
             f"the ten-field record is missing its {hook} field"
         )
-    assert page.locator("[data-bw-change-page]").get_attribute(
-        "data-bw-change-id"
-    ) == change_id
+    assert page.locator("[data-bw-change-page]").get_attribute("data-bw-change-id") == change_id
     assert ">trip_reset<" in page.content()
     assert "browser lane: the admin cycle" in page.content()
 
     _open(page, served, record, f"/ui/benches/{BENCH_ID}")
-    assert page.locator(
-        f'[data-bw-change-row][data-bw-change-id="{change_id}"]'
-    ).count() == 1, "the region does not list the change after a reload"
+    assert page.locator(f'[data-bw-change-row][data-bw-change-id="{change_id}"]').count() == 1, (
+        "the region does not list the change after a reload"
+    )
 
     states = dict(_store_rows(served))
     assert states[change_id] == "proposed", (
-        f"the store does not hold the submitted change as proposed:"
-        f" {states.get(change_id)!r}"
+        f"the store does not hold the submitted change as proposed: {states.get(change_id)!r}"
     )
     filed = [row for row in _store_rows(served) if row[0] == change_id]
     assert len(filed) == 1, f"the change id is not unique in the store: {filed}"
@@ -450,16 +422,10 @@ def test_approval_load_displays_the_approver_and_self_approval_is_not_offered(
 
     # A binding INDEPENDENT approval: the approver displays, apply offered.
     _open(page, served, record, f"/ui/benches/{BENCH_ID}")
-    independent = _submit_via_region(
-        page, served, reason="browser lane: the independent load"
-    )
-    ref, token = put_approval(
-        served.content, change_id=independent, approver="approver-x"
-    )
+    independent = _submit_via_region(page, served, reason="browser lane: the independent load")
+    ref, token = put_approval(served.content, change_id=independent, approver="approver-x")
     assert token
-    page.goto(
-        f"{served.base}/ui/changes/{independent}", wait_until="networkidle"
-    )
+    page.goto(f"{served.base}/ui/changes/{independent}", wait_until="networkidle")
     assert page.locator("[data-bw-approval-load]").count() == 1, (
         "the workspace does not open on the approval-load form"
     )
@@ -469,26 +435,27 @@ def test_approval_load_displays_the_approver_and_self_approval_is_not_offered(
     approver = page.locator('[data-bw-approval-approver="approver-x"]')
     assert approver.count() == 1, "the approver principal does not display"
     assert approver.inner_text().strip() == "approver-x"
-    assert page.locator(
-        f'[data-bw-approval-change="{independent}"]'
-    ).count() == 1, "the loaded approval does not name the bound change"
-    assert page.locator(
-        f'a[href="/ui/documents/{ref["sha256"]}"]'
-    ).count() == 1, "the approval facts carry no link to the stored document"
+    assert page.locator(f'[data-bw-approval-change="{independent}"]').count() == 1, (
+        "the loaded approval does not name the bound change"
+    )
+    assert page.locator(f'a[href="/ui/documents/{ref["sha256"]}"]').count() == 1, (
+        "the approval facts carry no link to the stored document"
+    )
     apply_form = page.locator(
         f'form[data-bw-apply-control][hx-post="/ui/changes/{independent}/apply"]'
     )
     assert apply_form.count() == 1, "the live apply form is not offered"
-    assert apply_form.locator(
-        'input[name="approver_token"][type="password"][autocomplete="off"]'
-    ).count() == 1, "the token field is not the never-echo password shape"
+    assert (
+        apply_form.locator(
+            'input[name="approver_token"][type="password"][autocomplete="off"]'
+        ).count()
+        == 1
+    ), "the token field is not the never-echo password shape"
 
     # A SELF-approval: the approver displays, apply NOT offered.
     _open(page, served, record, f"/ui/benches/{BENCH_ID}")
     own = _submit_via_region(page, served, reason="browser lane: the self load")
-    own_ref, _own_token = put_approval(
-        served.content, change_id=own, approver=record.principal
-    )
+    own_ref, _own_token = put_approval(served.content, change_id=own, approver=record.principal)
     page.goto(f"{served.base}/ui/changes/{own}", wait_until="networkidle")
     _load_approval_via_form(page, served, own, own_ref)
     own_facts = page.locator("[data-bw-approval-facts]")
@@ -496,8 +463,7 @@ def test_approval_load_displays_the_approver_and_self_approval_is_not_offered(
     own_approver = page.locator(f'[data-bw-approval-approver="{record.principal}"]')
     assert own_approver.count() == 1, "the self-approval's approver does not display"
     disabled = page.locator(
-        '[data-bw-change-workspace]'
-        ' button[disabled][data-bw-disabled-reason="no-authority"]'
+        '[data-bw-change-workspace] button[disabled][data-bw-disabled-reason="no-authority"]'
     )
     assert disabled.count() == 1, "the self-approval apply control is not disabled"
     note = page.locator("[data-bw-apply-note]")
@@ -505,9 +471,9 @@ def test_approval_load_displays_the_approver_and_self_approval_is_not_offered(
     assert "Independent approval" in note.inner_text(), (
         "the independence note is absent from the disabled shape"
     )
-    assert page.locator(
-        f'form[hx-post="/ui/changes/{own}/apply"]'
-    ).count() == 0, "a live apply form is offered for a self-approval"
+    assert page.locator(f'form[hx-post="/ui/changes/{own}/apply"]').count() == 0, (
+        "a live apply form is offered for a self-approval"
+    )
 
 
 # --- arm 3: the apply flow through real buttons + the §9 replay --------
@@ -523,15 +489,9 @@ def test_apply_with_an_independent_approval_and_no_token_echo(
     byte (the apply response, the change page, the bench page)."""
     record = served.admin
     _open(page, served, record, f"/ui/benches/{BENCH_ID}")
-    change_id = _submit_via_region(
-        page, served, reason="browser lane: the apply"
-    )
-    ref, token = put_approval(
-        served.content, change_id=change_id, approver="approver-x"
-    )
-    page.goto(
-        f"{served.base}/ui/changes/{change_id}", wait_until="networkidle"
-    )
+    change_id = _submit_via_region(page, served, reason="browser lane: the apply")
+    ref, token = put_approval(served.content, change_id=change_id, approver="approver-x")
+    page.goto(f"{served.base}/ui/changes/{change_id}", wait_until="networkidle")
     _load_approval_via_form(page, served, change_id, ref)
 
     with page.expect_response(
@@ -548,14 +508,10 @@ def test_apply_with_an_independent_approval_and_no_token_echo(
     assert "Generation 1 → 2" in page.content(), (
         "the applied shape does not render the generation increment"
     )
-    assert token not in apply_response.text(), (
-        "the approver token is echoed in the apply response"
-    )
+    assert token not in apply_response.text(), "the approver token is echoed in the apply response"
     for path in (f"/ui/changes/{change_id}", f"/ui/benches/{BENCH_ID}"):
         page.goto(f"{served.base}{path}", wait_until="networkidle")
-        assert token not in page.content(), (
-            f"the approver token appears on {path}"
-        )
+        assert token not in page.content(), f"the approver token appears on {path}"
     states = dict(_store_rows(served))
     assert states[change_id] == "applied"
 
@@ -623,16 +579,13 @@ def test_the_section9_replay_of_the_carried_form_returns_the_original_change(
         "the refusal body carries no resubmit form (the reconcile is not"
         " executable from the surface it renders on)"
     )
-    hidden_names = carried.locator("input[type=hidden]").evaluate_all(
-        "els => els.map(e => e.name)"
-    )
+    hidden_names = carried.locator("input[type=hidden]").evaluate_all("els => els.map(e => e.name)")
     hidden_values = carried.locator("input[type=hidden]").evaluate_all(
         "els => els.map(e => e.value)"
     )
     carried_fields = dict(zip(hidden_names, hidden_values, strict=True))
     assert carried_fields.get("request_id") == original_fields["request_id"], (
-        f"the carried form does not carry the original §9 id:"
-        f" {carried_fields.get('request_id')!r}"
+        f"the carried form does not carry the original §9 id: {carried_fields.get('request_id')!r}"
     )
     assert carried_fields.get("reason") == "browser lane: the replay original"
     assert carried_fields.get("kind") == "trip_reset"
@@ -643,12 +596,11 @@ def test_the_section9_replay_of_the_carried_form_returns_the_original_change(
     # §9: the identical form returns the ORIGINAL change — one row.
     rows_after = _store_rows(served)
     assert rows_after == rows_before, (
-        f"the carried-form resubmit filed a second change:"
-        f" {rows_after} != {rows_before}"
+        f"the carried-form resubmit filed a second change: {rows_after} != {rows_before}"
     )
-    assert page.locator(
-        f'[data-bw-change-row][data-bw-change-id="{original_id}"]'
-    ).count() == 1, "the resubmitted region does not name the original change"
+    assert page.locator(f'[data-bw-change-row][data-bw-change-id="{original_id}"]').count() == 1, (
+        "the resubmitted region does not name the original change"
+    )
 
 
 def test_the_carried_reconcile_swaps_in_place(
@@ -710,15 +662,9 @@ def test_gw72_failed_apply_renders_the_persistent_alert_until_acknowledged(
     record = served.admin
 
     _open(page, served, record, f"/ui/benches/{BENCH_ID}")
-    failed = _submit_via_region(
-        page, served, reason="browser lane: the failed apply"
-    )
-    proposed = _submit_via_region(
-        page, served, reason="browser lane: the correction"
-    )
-    generation = int(
-        served.operations.bench_get(_identity(record), BENCH_ID)["generation"]
-    )
+    failed = _submit_via_region(page, served, reason="browser lane: the failed apply")
+    proposed = _submit_via_region(page, served, reason="browser lane: the correction")
+    generation = int(served.operations.bench_get(_identity(record), BENCH_ID)["generation"])
     ref, _token = put_approval(
         served.content,
         change_id=failed,
@@ -728,50 +674,41 @@ def test_gw72_failed_apply_renders_the_persistent_alert_until_acknowledged(
 
     page.goto(f"{served.base}/ui/changes/{failed}", wait_until="networkidle")
     _load_approval_via_form(page, served, failed, ref)
-    with page.expect_response(
-        lambda r: r.url.endswith(f"/changes/{failed}/apply")
-    ) as apply_info:
+    with page.expect_response(lambda r: r.url.endswith(f"/changes/{failed}/apply")) as apply_info:
         page.fill("#bw-approver-token", "not-a-token")
         page.click('[data-bw-apply-control] button[type="submit"]')
-    assert apply_info.value.status == 401, (
-        apply_info.value.text()[:500]
-    )
+    assert apply_info.value.status == 401, apply_info.value.text()[:500]
     refusal = page.locator('[data-bw-refusal-code="unauthenticated"]')
     assert refusal.count() == 1, "the decided refusal row did not draw"
     states = dict(_store_rows(served))
     assert states[failed] == "failed", "the seam did not record the failure"
 
     _open(page, served, record, f"/ui/benches/{BENCH_ID}")
-    alert = page.locator(
-        '[data-bw-admin] aside.bw-alert-bubble[data-severity="critical"]'
-    )
+    alert = page.locator('[data-bw-admin] aside.bw-alert-bubble[data-severity="critical"]')
     assert alert.count() == 1, "the critical alert did not render on the region"
-    expected_reason = served.operations.change_get(
-        _identity(record), failed
-    )["reasons"][0]
-    assert expected_reason in alert.inner_text(), (
-        "the alert does not carry reasons[0] verbatim"
-    )
+    expected_reason = served.operations.change_get(_identity(record), failed)["reasons"][0]
+    assert expected_reason in alert.inner_text(), "the alert does not carry reasons[0] verbatim"
     assert f"Change {failed} failed" in alert.inner_text()
     assert "never re-apply" in alert.inner_text(), (
         "the alert does not state the reconciliation route"
     )
     acknowledge = page.locator("form[data-bw-change-acknowledge]")
     assert acknowledge.count() == 1, "the region carries no acknowledge affordance"
-    assert (
-        page.locator(f'[hx-post="/ui/changes/{failed}/acknowledgements"]').count()
-        == 1
-    ), "the acknowledge form does not POST the failed change's route"
+    assert page.locator(f'[hx-post="/ui/changes/{failed}/acknowledgements"]').count() == 1, (
+        "the acknowledge form does not POST the failed change's route"
+    )
 
     # The proposed row's apply affordance is inhibited, naming the blocker.
     row = page.locator(f'[data-bw-change-row][data-bw-change-id="{proposed}"]')
     assert row.locator("[data-bw-change-inhibited]").count() == 1, (
         "the proposed row renders no disabled apply affordance under inhibition"
     )
-    assert row.locator(
-        '[data-bw-change-inhibited] button[disabled]'
-        '[data-bw-disabled-reason="no-authority"]'
-    ).count() == 1
+    assert (
+        row.locator(
+            '[data-bw-change-inhibited] button[disabled][data-bw-disabled-reason="no-authority"]'
+        ).count()
+        == 1
+    )
     assert failed in row.locator("[data-bw-inhibit-note]").inner_text(), (
         "the inhibit note does not name the blocking change"
     )
@@ -779,18 +716,16 @@ def test_gw72_failed_apply_renders_the_persistent_alert_until_acknowledged(
     assert page.locator("form[data-bw-change-submit]").count() == 1
 
     # The disable shows in the proposed change's workspace too.
-    page.goto(
-        f"{served.base}/ui/changes/{proposed}", wait_until="networkidle"
-    )
+    page.goto(f"{served.base}/ui/changes/{proposed}", wait_until="networkidle")
     assert page.locator("[data-bw-change-inhibited]").count() == 1, (
         "the proposed change's workspace renders no inhibited apply control"
     )
 
     # The alert persists across reloads (server-side session state).
     _open(page, served, record, f"/ui/benches/{BENCH_ID}")
-    assert page.locator(
-        '[data-bw-admin] aside.bw-alert-bubble[data-severity="critical"]'
-    ).count() == 1, "the alert did not persist across a reload"
+    assert (
+        page.locator('[data-bw-admin] aside.bw-alert-bubble[data-severity="critical"]').count() == 1
+    ), "the alert did not persist across a reload"
 
     # Acknowledge through the region's REAL button: the alert clears and
     # the disable lifts.
@@ -799,18 +734,22 @@ def test_gw72_failed_apply_renders_the_persistent_alert_until_acknowledged(
         '[data-bw-admin] aside.bw-alert-bubble[data-severity="critical"]',
         state="detached",
     )
-    assert page.locator(
-        f'[data-bw-change-row][data-bw-change-id="{proposed}"]'
-        " [data-bw-change-inhibited]"
-    ).count() == 0, "the acknowledge did not lift the disable"
+    assert (
+        page.locator(
+            f'[data-bw-change-row][data-bw-change-id="{proposed}"] [data-bw-change-inhibited]'
+        ).count()
+        == 0
+    ), "the acknowledge did not lift the disable"
     _open(page, served, record, f"/ui/benches/{BENCH_ID}")
-    assert page.locator(
-        '[data-bw-admin] aside.bw-alert-bubble[data-severity="critical"]'
-    ).count() == 0, "the acknowledged alert came back on a fresh render"
-    assert page.locator(
-        f'[data-bw-change-row][data-bw-change-id="{proposed}"]'
-        " [data-bw-change-inhibited]"
-    ).count() == 0, "the disable came back on a fresh render"
+    assert (
+        page.locator('[data-bw-admin] aside.bw-alert-bubble[data-severity="critical"]').count() == 0
+    ), "the acknowledged alert came back on a fresh render"
+    assert (
+        page.locator(
+            f'[data-bw-change-row][data-bw-change-id="{proposed}"] [data-bw-change-inhibited]'
+        ).count()
+        == 0
+    ), "the disable came back on a fresh render"
     # The gateway record never changed (the acknowledgement is per-session).
     states = dict(_store_rows(served))
     assert states[failed] == "failed" and states[proposed] == "proposed"
@@ -819,9 +758,7 @@ def test_gw72_failed_apply_renders_the_persistent_alert_until_acknowledged(
 # --- arm 5: axe on the shapes the census cannot render -----------------
 
 
-def test_planted_violation_must_red_in_this_context(
-    served: SimpleNamespace, page: Page
-) -> None:
+def test_planted_violation_must_red_in_this_context(served: SimpleNamespace, page: Page) -> None:
     """The G2 census's control, re-proven in THIS served context: a
     button stripped of its accessible name MUST produce an axe
     violation — a clean run against the planted page means the
@@ -848,7 +785,8 @@ def test_planted_violation_must_red_in_this_context(
     [
         "admin-bench",
         "observe-bench",
-        "change-independent",        "change-failed",
+        "change-independent",
+        "change-failed",
     ],
 )
 def test_axe_zero_violations_on_the_admin_shapes(
@@ -872,14 +810,10 @@ def test_axe_zero_violations_on_the_admin_shapes(
             record,
             reason=f"browser lane: axe {shape}",
         )
-        page.goto(
-            f"{served.base}/ui/changes/{change_id}", wait_until="networkidle"
-        )
+        page.goto(f"{served.base}/ui/changes/{change_id}", wait_until="networkidle")
         if shape == "change-independent":
             gen = int(
-                served.operations.change_get(_identity(record), change_id)[
-                    "expected_generation"
-                ]
+                served.operations.change_get(_identity(record), change_id)["expected_generation"]
             )
             ref, _token = put_approval(
                 served.content,
@@ -890,9 +824,7 @@ def test_axe_zero_violations_on_the_admin_shapes(
             _load_approval_via_form(page, served, change_id, ref)
         else:
             gen = int(
-                served.operations.change_get(_identity(record), change_id)[
-                    "expected_generation"
-                ]
+                served.operations.change_get(_identity(record), change_id)["expected_generation"]
             )
             ref, _token = put_approval(
                 served.content,
@@ -907,18 +839,14 @@ def test_axe_zero_violations_on_the_admin_shapes(
             page.wait_for_selector("[data-bw-approval-facts]", state="attached")
             page.fill("#bw-approver-token", "not-a-token")
             page.click('[data-bw-apply-control] button[type="submit"]')
-            page.wait_for_selector(
-                '[data-bw-refusal-code="unauthenticated"]', state="attached"
-            )
+            page.wait_for_selector('[data-bw-refusal-code="unauthenticated"]', state="attached")
 
     if shape == "admin-bench":
         _open(page, served, record, f"/ui/benches/{BENCH_ID}")
         assert page.locator("form[data-bw-change-submit]").count() == 1
     elif shape == "observe-bench":
         _open(page, served, served.observe, f"/ui/benches/{BENCH_ID}")
-        assert page.locator(
-            '[data-bw-disabled-reason="no-authority"]'
-        ).count() >= 1
+        assert page.locator('[data-bw-disabled-reason="no-authority"]').count() >= 1
     elif shape.startswith("change-"):
         assert page.locator("[data-bw-change-page]").count() == 1
 

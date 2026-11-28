@@ -128,17 +128,11 @@ def test_resolution_is_bench_class_bench_default_global_class_global_default(
 ) -> None:
     policy = _load(tmp_path, _document())
     # bench class wins over everything
-    assert (
-        policy.resolve(bench="bench-ov", data_class="capture:waveform_f64le").duration_s
-        == 120
-    )
+    assert policy.resolve(bench="bench-ov", data_class="capture:waveform_f64le").duration_s == 120
     # bench default wins over the global class
     assert policy.resolve(bench="bench-ov", data_class="evidence:event_log").duration_s == 60
     # global class when the bench has no scope at all
-    assert (
-        policy.resolve(bench="other-bench", data_class="evidence:event_log").duration_s
-        == 604800
-    )
+    assert policy.resolve(bench="other-bench", data_class="evidence:event_log").duration_s == 604800
     # global default when nothing matches
     assert policy.resolve(bench=None, data_class="capture:raw_binary").duration_s == 86400
     assert policy.resolve(bench="bench-ov", data_class="capture:raw_binary").duration_s == 60
@@ -184,9 +178,7 @@ def test_last_access_refuses_in_class_and_bench_rules_too(tmp_path: Path) -> Non
 def test_duplicate_selector_refuses(tmp_path: Path) -> None:
     document = _document()
     document["classes"].append(dict(document["classes"][0]))
-    with pytest.raises(
-        RetentionPolicyRejected, match=r"retention_policy: duplicate selector"
-    ):
+    with pytest.raises(RetentionPolicyRejected, match=r"retention_policy: duplicate selector"):
         _load(tmp_path, document)
 
 
@@ -195,18 +187,14 @@ def test_duplicate_bench_scope_selector_refuses(tmp_path: Path) -> None:
     document["benches"]["bench-ov"]["classes"].append(
         dict(document["benches"]["bench-ov"]["classes"][0])
     )
-    with pytest.raises(
-        RetentionPolicyRejected, match=r"retention_policy: duplicate selector"
-    ):
+    with pytest.raises(RetentionPolicyRejected, match=r"retention_policy: duplicate selector"):
         _load(tmp_path, document)
 
 
 def test_duplicate_bench_keys_refuse_at_decode(tmp_path: Path) -> None:
     """Duplicate bench keys are structurally refused by the exact-byte
     decoder (``duplicate_key``) — the refusal still carries the prefix."""
-    one_scope = json.dumps(
-        {"default": A_RULE, "classes": []}, sort_keys=True
-    )
+    one_scope = json.dumps({"default": A_RULE, "classes": []}, sort_keys=True)
     raw = (
         '{"config_version": "1", "default": ' + json.dumps(A_RULE) + ","
         ' "classes": [], "benches": {"bench-ov": ' + one_scope + ","
@@ -286,9 +274,7 @@ def test_fw3_duration_s_boundary_table(tmp_path: Path) -> None:
     for bad in (MAX_DURATION_S + 1, 10**12, 10**20):
         document = _document()
         document["default"]["duration_s"] = bad
-        with pytest.raises(
-            RetentionPolicyRejected, match=r"retention_policy:.*duration_s"
-        ):
+        with pytest.raises(RetentionPolicyRejected, match=r"retention_policy:.*duration_s"):
             _load(tmp_path, document)
         # the class and bench rule shapes carry the same bound
         document = _document()
@@ -313,9 +299,7 @@ def test_fw12_dotted_and_uppercase_kinds_are_selectable(tmp_path: Path) -> None:
         }
     )
     policy = _load(tmp_path, document)
-    assert (
-        policy.resolve(bench=None, data_class="evidence:Event.Log").duration_s == 60
-    )
+    assert policy.resolve(bench=None, data_class="evidence:Event.Log").duration_s == 60
     document = _document()
     document["classes"].append(
         {
@@ -326,10 +310,7 @@ def test_fw12_dotted_and_uppercase_kinds_are_selectable(tmp_path: Path) -> None:
         }
     )
     policy = _load(tmp_path, document)
-    assert (
-        policy.resolve(bench=None, data_class="evidence:acme.telemetry").duration_s
-        == 90
-    )
+    assert policy.resolve(bench=None, data_class="evidence:acme.telemetry").duration_s == 90
 
 
 def test_fw14_trailing_newline_selector_refused(tmp_path: Path) -> None:

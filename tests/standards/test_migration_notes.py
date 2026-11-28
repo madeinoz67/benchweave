@@ -33,8 +33,19 @@ def _commit(repo: Path, date: str, *paths_contents: tuple[str, str]) -> None:
         target.write_text(content)
     subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True)
     subprocess.run(
-        ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t",
-         "commit", "-q", "-m", "w"],
+        [
+            "git",
+            "-C",
+            str(repo),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "-m",
+            "w",
+        ],
         check=True,
         capture_output=True,
         env={
@@ -334,11 +345,7 @@ def _skewed_minor_bump(repo: Path, *, note_for_010: str | None = None) -> None:
         ("pyproject.toml", (ROOT / "pyproject.toml").read_text()),
         (".gitmodules", (ROOT / ".gitmodules").read_text()),
     )
-    note_rows = (
-        {"0.1.0": {"migration_note": note_for_010}}
-        if note_for_010 is not None
-        else None
-    )
+    note_rows = {"0.1.0": {"migration_note": note_for_010}} if note_for_010 is not None else None
     _commit(
         repo,
         "2026-09-20T12:30:00+08:00",  # skewed BEFORE the admission

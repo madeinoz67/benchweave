@@ -179,12 +179,8 @@ def test_retained_corpus_refuses_the_same_capture_documents() -> None:
 def test_capture_branch_shapes_are_closed() -> None:
     """Negative shapes refuse against the released schemas (the record's
     A-R1 list, now a property of the active corpus)."""
-    procedure = Draft202012Validator(
-        json.loads((RELEASED / "procedure.schema.json").read_bytes())
-    )
-    policy = Draft202012Validator(
-        json.loads((RELEASED / "safety-policy.schema.json").read_bytes())
-    )
+    procedure = Draft202012Validator(json.loads((RELEASED / "procedure.schema.json").read_bytes()))
+    policy = Draft202012Validator(json.loads((RELEASED / "safety-policy.schema.json").read_bytes()))
 
     valid = _capture_procedure()
     assert procedure.is_valid(valid)
@@ -375,9 +371,9 @@ def test_promoted_diff_is_the_capture_family_plus_the_sweep() -> None:
     # the retained shapes, the remaining diff is the capture family alone.
     for new_doc, old_doc in ((new_procedure, old_procedure), (new_policy, old_policy)):
         cleared = copy.deepcopy(new_doc)
-        cleared["properties"]["contract_version"]["const"] = (
-            old_doc["properties"]["contract_version"]["const"]
-        )
+        cleared["properties"]["contract_version"]["const"] = old_doc["properties"][
+            "contract_version"
+        ]["const"]
         cleared["$id"] = old_doc["$id"]
         cleared["title"] = old_doc["title"]
         assert cleared != old_doc  # the capture branch (procedure) / rule (policy)
@@ -494,9 +490,9 @@ def test_promoted_diff_is_the_capture_family_plus_the_sweep() -> None:
 def _clear_sweep(doc: dict[str, Any], reference: dict[str, Any]) -> None:
     """Rewrite the swept identity fields back to the retained shapes so
     the final equality isolates exactly the capture family."""
-    doc["properties"]["contract_version"]["const"] = (
-        reference["properties"]["contract_version"]["const"]
-    )
+    doc["properties"]["contract_version"]["const"] = reference["properties"]["contract_version"][
+        "const"
+    ]
     doc["$id"] = reference["$id"]
     doc["title"] = reference["title"]
 

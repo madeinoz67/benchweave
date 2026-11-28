@@ -25,16 +25,12 @@ def main() -> int:
         "--check", action="store_true", help="compare the committed file; exit 1 when stale"
     )
     sub.add_parser("versions", help="print main, standard, SDK lock and submodule versions")
-    sub.add_parser(
-        "repin", help="recompute corpus-manifest sha256 rows from the on-disk corpus"
-    )
+    sub.add_parser("repin", help="recompute corpus-manifest sha256 rows from the on-disk corpus")
     sub.add_parser(
         "list",
         help="print per-standard range, retained/carried/served sets, yanks, retirements",
     )
-    pin = sub.add_parser(
-        "pin", help="resolve a package's constraints into its contracts/lock.json"
-    )
+    pin = sub.add_parser("pin", help="resolve a package's constraints into its contracts/lock.json")
     pin.add_argument(
         "--package",
         type=Path,
@@ -47,8 +43,7 @@ def main() -> int:
         action="append",
         default=[],
         metavar="ID=INTERVAL",
-        help="author one constraint interval (caret sugar accepted, expanded on write);"
-        " repeatable",
+        help="author one constraint interval (caret sugar accepted, expanded on write); repeatable",
     )
     pin.add_argument(
         "--opt-in",
@@ -56,8 +51,7 @@ def main() -> int:
         action="append",
         default=[],
         metavar="ID=LABEL@SHA",
-        help="author one content-addressed dev opt-in (<target>-dev@<git-sha>);"
-        " repeatable",
+        help="author one content-addressed dev opt-in (<target>-dev@<git-sha>); repeatable",
     )
     pin.add_argument(
         "--locked",
@@ -203,11 +197,7 @@ def main() -> int:
         from .dependency import default_package, why_lines
 
         try:
-            package = (
-                arguments.package
-                if arguments.package is not None
-                else default_package(root)
-            )
+            package = arguments.package if arguments.package is not None else default_package(root)
             lines = why_lines(root, package)
         except (ValueError, OSError) as exc:
             # The typed-refusal family carries the mechanism's refusals
@@ -228,11 +218,7 @@ def main() -> int:
         )
 
         try:
-            package = (
-                arguments.package
-                if arguments.package is not None
-                else default_package(root)
-            )
+            package = arguments.package if arguments.package is not None else default_package(root)
             if arguments.command == "pin":
                 sets = [parse_set_argument(value) for value in arguments.sets]
                 opt_ins = [parse_set_argument(value) for value in arguments.opt_ins]

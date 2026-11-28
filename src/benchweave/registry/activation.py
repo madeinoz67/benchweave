@@ -15,6 +15,7 @@ from a source tree — when the host activates a configuration. Two surfaces:
   plugin instance, returned UNOPENED: the host calls ``plugin_open`` with
   scoped services (host ABI rule).
 """
+
 from __future__ import annotations
 
 import hashlib

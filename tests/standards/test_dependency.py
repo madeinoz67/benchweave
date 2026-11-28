@@ -77,9 +77,7 @@ def _package(
     (package / "contracts").mkdir(parents=True)
     if constraints is not None:
         (package / "contracts" / "constraints.json").write_bytes(
-            canonical_json(
-                {"constraint_version": 1, "standards": constraints, "opt_in": {}}
-            )
+            canonical_json({"constraint_version": 1, "standards": constraints, "opt_in": {}})
         )
     (package / "contracts" / "lock.json").write_text(
         json.dumps(
@@ -229,9 +227,7 @@ def test_b4_retired_identifier_is_distinct_from_unknown(tmp_path: Path) -> None:
         ("0.1.2", "version_not_served"),
     ],
 )
-def test_b4_refusals_carry_the_five_vr37_fields(
-    tmp_path: Path, version: str, prefix: str
-) -> None:
+def test_b4_refusals_carry_the_five_vr37_fields(tmp_path: Path, version: str, prefix: str) -> None:
     """Standard, pinned version, supported range, move-to, migration-note
     pointer — all five inline on every classification refusal."""
     root = _copy_standards(tmp_path)
@@ -299,9 +295,7 @@ def test_b4_served_pin_classifies_clean(tmp_path: Path) -> None:
 def test_b4_cli_upgrade_retired_refuses_styled(tmp_path: Path) -> None:
     root = _copy_standards(tmp_path)
     _package(root, constraints={"otdp": ">=0.2.0,<0.3.0"})
-    result = _run(
-        root, "upgrade", "otdp", "--precise", "0.3.0", "--package", "plugins/acme/widget"
-    )
+    result = _run(root, "upgrade", "otdp", "--precise", "0.3.0", "--package", "plugins/acme/widget")
     assert result.returncode == 1
     assert "standards upgrade error: retired_identifier" in result.stderr
     assert "next minor is 0.4.0" in result.stderr
@@ -311,9 +305,7 @@ def test_b4_cli_upgrade_retired_refuses_styled(tmp_path: Path) -> None:
 def test_b4_cli_upgrade_unknown_refuses_styled(tmp_path: Path) -> None:
     root = _copy_standards(tmp_path)
     _package(root, constraints={"otdp": ">=0.2.0,<0.3.0"})
-    result = _run(
-        root, "upgrade", "otdp", "--precise", "9.9.9", "--package", "plugins/acme/widget"
-    )
+    result = _run(root, "upgrade", "otdp", "--precise", "9.9.9", "--package", "plugins/acme/widget")
     assert result.returncode == 1
     assert "standards upgrade error: version_unknown" in result.stderr
     assert "Traceback" not in result.stderr
@@ -521,9 +513,7 @@ def test_b2_upgrade_otdp_moves_only_the_otdp_projection(tmp_path: Path) -> None:
         (root / "standards/otdp/0.2.2/transport-providers.md").read_bytes()
     ).hexdigest()
     _lock_path(package).write_text(json.dumps(prior))
-    result = _run(
-        root, "upgrade", "otdp", "--precise", "0.2.2", "--package", "plugins/acme/widget"
-    )
+    result = _run(root, "upgrade", "otdp", "--precise", "0.2.2", "--package", "plugins/acme/widget")
     assert result.returncode == 0, result.stderr
     after = json.loads(_lock_path(package).read_bytes())
     assert after["otdp_version"] == "0.2.2"
@@ -532,9 +522,7 @@ def test_b2_upgrade_otdp_moves_only_the_otdp_projection(tmp_path: Path) -> None:
     # top-level file set (0.2.2 carries the transport-provider pair 0.2.0
     # predates — the map is derived, never carried)
     assert set(after["sha256"]) == {
-        path.name
-        for path in (root / "standards/otdp/0.2.2").iterdir()
-        if path.is_file()
+        path.name for path in (root / "standards/otdp/0.2.2").iterdir() if path.is_file()
     }
     assert after["repository"] == before["repository"]
     assert after["revision"] == before["revision"]
@@ -608,9 +596,7 @@ def test_pin_set_end_to_end_expands_and_relocks(tmp_path: Path) -> None:
     package = _package(root, constraints=_SYNTHETIC_CONSTRAINTS, otdp_version="0.2.0")
     result = _run(root, "pin", "--set", "otdp=^0.2", "--package", "plugins/acme/widget")
     assert result.returncode == 0, result.stderr
-    constraints = json.loads(
-        (package / "contracts" / "constraints.json").read_bytes()
-    )
+    constraints = json.loads((package / "contracts" / "constraints.json").read_bytes())
     assert constraints["standards"]["otdp"] == ">=0.2.0,<0.3.0"
     assert json.loads(_lock_path(package).read_bytes())["lock_version"] == 2
 
@@ -748,9 +734,7 @@ def test_b5_unresolvable_constraint_refuses_with_zero_socket_attempts(
     package = _package(root, constraints={"otdp": ">=0.2.0,<0.2.1"})
     corpus = json.loads((root / "standards" / "corpus-manifest.json").read_bytes())
     corpus["files"] = [
-        row
-        for row in corpus["files"]
-        if not str(row["path"]).startswith("otdp/0.2.0/")
+        row for row in corpus["files"] if not str(row["path"]).startswith("otdp/0.2.0/")
     ]
     (root / "standards" / "corpus-manifest.json").write_bytes(canonical_json(corpus))
     with pytest.raises(StandardsError, match="constraint_unresolvable"):
@@ -824,7 +808,7 @@ def test_f3_a_stray_ds_store_refuses_and_is_never_adopted(tmp_path: Path) -> Non
     package = _package(root, constraints={"otdp": ">=0.2.0,<0.3.0"})
     assert _run(root, "pin", "--package", "plugins/acme/widget").returncode == 0
     (root / "standards/otdp/0.2.2/.DS_Store").write_bytes(b"junk\n")
-    for *args, in (
+    for (*args,) in (
         ("pin", "--locked"),
         ("pin",),
     ):
@@ -879,9 +863,7 @@ def test_f4_the_revision_scissors_chain(tmp_path: Path) -> None:
     assert "revision_scissors" in refused.stderr
     assert "validation-report.md" in refused.stderr
     assert _run(root, "pin", "--package", "plugins/acme/widget").returncode == 1
-    relock = _run(
-        root, "pin", "--revision", "f" * 40, "--package", "plugins/acme/widget"
-    )
+    relock = _run(root, "pin", "--revision", "f" * 40, "--package", "plugins/acme/widget")
     assert relock.returncode == 0, relock.stderr
     document = json.loads(_lock_path(package).read_bytes())
     assert document["revision"] == "f" * 40
@@ -957,7 +939,6 @@ def test_r2_list_refuses_a_manifest_policy_desync_styled(tmp_path: Path) -> None
 
 
 # --- fold wave 2, R3: requires intervals validate at load --------------------------
-
 
 
 def _mutate_cross(root: Path, mutate: Any) -> None:
@@ -1137,8 +1118,7 @@ def test_yanked_pin_above_served_set_warns_of_downgrade(tmp_path: Path) -> None:
     ordered = sorted(served_versions(load_dependency_policy(ROOT), ROOT, "otdp"))
     floor = ordered[0]
     sweep = {
-        version: {"reason": "synthetic sweep", "since": "2026-10-01"}
-        for version in ordered[1:]
+        version: {"reason": "synthetic sweep", "since": "2026-10-01"} for version in ordered[1:]
     }
     _set_policy(root, yanked={**real, **sweep})
     policy = load_dependency_policy(root)
@@ -1150,9 +1130,7 @@ def test_yanked_pin_above_served_set_warns_of_downgrade(tmp_path: Path) -> None:
     note = str(classify_descriptor_pin("0.2.1", corpus=root / "standards").note)
     assert downgrade in note, note
     cell = next(
-        line
-        for line in render_matrix(root).splitlines()
-        if line.startswith("| otdp | 0.2.1 |")
+        line for line in render_matrix(root).splitlines() if line.startswith("| otdp | 0.2.1 |")
     )
     assert downgrade.replace("move-to: ", "move-to ") in cell, cell
 
@@ -1270,9 +1248,7 @@ def test_m4_twin_reconciliation_the_downgrade_label_rides_the_refusal_too(
         classify_pin(policy, root, "otdp", "0.3.0")
     message = str(raised.value)
     _move_to = max(served_versions(load_dependency_policy(ROOT), ROOT, "otdp"))
-    assert f"move-to: {_move_to} (a downgrade — no served version is newer)" in message, (
-        message
-    )
+    assert f"move-to: {_move_to} (a downgrade — no served version is newer)" in message, message
     note = str(classify_descriptor_pin("0.3.0", corpus=root / "standards").note)
     assert f"move-to: {_move_to} (a downgrade — no served version is newer)" in note, note
 
@@ -1283,9 +1259,7 @@ def test_m4_twin_reconciliation_the_downgrade_label_rides_the_refusal_too(
 def test_r8_locked_and_set_refuse_together(tmp_path: Path) -> None:
     root = _copy_standards(tmp_path)
     _package(root, constraints={"otdp": ">=0.2.0,<0.3.0"})
-    result = _run(
-        root, "pin", "--locked", "--set", "otdp=^0.2", "--package", "plugins/acme/widget"
-    )
+    result = _run(root, "pin", "--locked", "--set", "otdp=^0.2", "--package", "plugins/acme/widget")
     assert result.returncode == 1, result.stderr
     assert "standards pin error: constraint_set_invalid" in result.stderr
 

@@ -59,9 +59,7 @@ def test_mirror_sections_lead_with_the_pivot_supersession() -> None:
         assert first_paragraph.startswith("**Superseded"), (
             f"{heading!r}: no supersession note at the top of the section"
         )
-        assert PIVOT_DATE in first_paragraph, (
-            f"{heading!r}: the supersession note is not dated"
-        )
+        assert PIVOT_DATE in first_paragraph, f"{heading!r}: the supersession note is not dated"
         assert PIVOT_RECORD in first_paragraph, (
             f"{heading!r}: the supersession note does not name the pivot record"
         )

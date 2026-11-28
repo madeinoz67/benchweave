@@ -78,21 +78,15 @@ def live(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Any]:
         SSE body forever while the server waits for the infinite
         response to finish). One connection per request closes that
         class entirely."""
-        with httpx.Client(
-            base_url=f"http://127.0.0.1:{port}", timeout=10.0
-        ) as one:
+        with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=10.0) as one:
             return one.request(method, path, **kwargs)
 
-    def stream(
-        session_id: str, *, bench: str = BENCH_ID
-    ) -> tuple[Any, httpx.Client]:
+    def stream(session_id: str, *, bench: str = BENCH_ID) -> tuple[Any, httpx.Client]:
         """An SSE stream's context manager on its own throwaway client —
         the caller runs ``with cm as response:`` and closes the client
         after (both must stay in the caller's scope: the vendored httpx
         closes a stream whose context object is dropped)."""
-        holder = httpx.Client(
-            base_url=f"http://127.0.0.1:{port}", timeout=10.0
-        )
+        holder = httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=10.0)
         context = holder.stream(
             "GET",
             f"/ui/benches/{bench}/events/stream",
@@ -210,9 +204,7 @@ def test_second_stream_for_the_same_pair_renders_conflict(
     sessions = live.app.state.ui_sessions
     record = live_session(live.app, principal="pair-arm")
     sessions.register_bridge(record.session_id, BENCH_ID, cap=4)
-    refused = live.plain(
-        "GET", STREAM_PATH, cookies=_cookie(record.session_id)
-    )
+    refused = live.plain("GET", STREAM_PATH, cookies=_cookie(record.session_id))
     assert refused.status_code == 409
     assert 'data-bw-refusal-code="conflict"' in refused.text
     assert "stream refused: conflict" in refused.text

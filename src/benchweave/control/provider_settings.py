@@ -94,8 +94,7 @@ TRANSPORT_SETTINGS_SCHEMA: dict[str, Any] = {
                     "id": {
                         "type": "string",
                         "pattern": (
-                            "^urn:otdp:transport-provider:"
-                            "[a-z][a-z0-9-]*:[0-9]+\\.[0-9]+\\.[0-9]+$"
+                            "^urn:otdp:transport-provider:[a-z][a-z0-9-]*:[0-9]+\\.[0-9]+\\.[0-9]+$"
                         ),
                     },
                     "version": {
@@ -106,8 +105,7 @@ TRANSPORT_SETTINGS_SCHEMA: dict[str, Any] = {
                     "feature_id": {
                         "type": "string",
                         "pattern": (
-                            "^otdp\\.transport\\.[a-z][a-z0-9-]*/"
-                            "[0-9]+\\.[0-9]+\\.[0-9]+$"
+                            "^otdp\\.transport\\.[a-z][a-z0-9-]*/[0-9]+\\.[0-9]+\\.[0-9]+$"
                         ),
                     },
                     "document": {"type": "string", "minLength": 1},
@@ -128,8 +126,7 @@ TRANSPORT_SETTINGS_SCHEMA: dict[str, Any] = {
                     "provider_id": {
                         "type": "string",
                         "pattern": (
-                            "^urn:otdp:transport-provider:"
-                            "[a-z][a-z0-9-]*:[0-9]+\\.[0-9]+\\.[0-9]+$"
+                            "^urn:otdp:transport-provider:[a-z][a-z0-9-]*:[0-9]+\\.[0-9]+\\.[0-9]+$"
                         ),
                     },
                 },
@@ -308,9 +305,7 @@ class ProviderRegistry:
         )
         if provider_id is None:
             return None
-        return next(
-            (entry for entry in self.admitted if entry.id == provider_id), None
-        )
+        return next((entry for entry in self.admitted if entry.id == provider_id), None)
 
     def bound_keys(self) -> frozenset[str]:
         """The connection keys the settings document binds (the connections
@@ -399,8 +394,7 @@ def load_provider_connections(path: Path, registry: ProviderRegistry) -> Provide
         raw = path.read_bytes()
     except OSError as exc:
         raise SettingsRejected(
-            f"connections_schema: {path.name} could not be read "
-            f"(os error {exc.errno})"
+            f"connections_schema: {path.name} could not be read (os error {exc.errno})"
         ) from exc
     digest = hashlib.sha256(raw).hexdigest()
     try:
@@ -429,8 +423,7 @@ def load_provider_connections(path: Path, registry: ProviderRegistry) -> Provide
         usb = binding["usb"]
         if key in seen_keys:
             raise SettingsRejected(
-                f"connections_schema: {path.name} binds connection key {key!r} "
-                "more than once"
+                f"connections_schema: {path.name} binds connection key {key!r} more than once"
             )
         seen_keys.add(key)
         if key not in bound_keys:
@@ -495,9 +488,7 @@ def load_transport_settings(path: Path) -> ProviderRegistry:
         None,
     )
     if error is not None:
-        raise SettingsRejected(
-            f"settings_schema: {path.name} {error.json_path}: {error.message}"
-        )
+        raise SettingsRejected(f"settings_schema: {path.name} {error.json_path}: {error.message}")
 
     admitted: list[AdmittedProvider] = []
     seen_triples: set[tuple[str, str, str]] = set()
@@ -536,13 +527,10 @@ def load_transport_settings(path: Path) -> ProviderRegistry:
             document_raw = target.read_bytes()
         except OSError as exc:
             raise SettingsRejected(
-                f"settings_schema: {entry['document']!r} could not be read "
-                f"(os error {exc.errno})"
+                f"settings_schema: {entry['document']!r} could not be read (os error {exc.errno})"
             ) from exc
         try:
-            contract = load_document(
-                document_raw, entry["sha256"], max_bytes=_MAX_SETTINGS_BYTES
-            )
+            contract = load_document(document_raw, entry["sha256"], max_bytes=_MAX_SETTINGS_BYTES)
         except DocumentRejected as exc:
             if str(exc) == "digest_mismatch":
                 raise SettingsRejected(
@@ -555,9 +543,7 @@ def load_transport_settings(path: Path) -> ProviderRegistry:
                 f"settings_schema: {path.name} names {entry['document']!r} "
                 f"({exc}); an admitted document must decode exactly"
             ) from exc
-        error = next(
-            iter(provider_contract_validator().iter_errors(contract.content)), None
-        )
+        error = next(iter(provider_contract_validator().iter_errors(contract.content)), None)
         if error is not None:
             raise SettingsRejected(
                 f"settings_schema: {entry['document']!r} fails the vendored "
@@ -581,8 +567,7 @@ def load_transport_settings(path: Path) -> ProviderRegistry:
         provider_id = binding["provider_id"]
         if key in seen_keys:
             raise SettingsRejected(
-                f"settings_schema: {path.name} binds connection key {key!r} "
-                "more than once"
+                f"settings_schema: {path.name} binds connection key {key!r} more than once"
             )
         seen_keys.add(key)
         if provider_id not in known_ids:

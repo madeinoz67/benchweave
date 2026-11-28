@@ -342,12 +342,26 @@ def test_l1_explicit_action_flag_forces_envelope(
     preset["settings_schema"]["sha256"] = digest(schema_path.read_bytes())
     custom = write_document(tmp_path / "custom.json", preset)
     # A: the flag forces the configure envelope onto the custom-schema preset.
-    assert lane1(monkeypatch, custom, settings_schema=schema_path,
-                 action="otdp.oscilloscope.configure/1.0.0") != 0
+    assert (
+        lane1(
+            monkeypatch,
+            custom,
+            settings_schema=schema_path,
+            action="otdp.oscilloscope.configure/1.0.0",
+        )
+        != 0
+    )
     # B: naming an action the descriptor does not declare is refused, never
     # silently skipped.
-    assert lane1(monkeypatch, custom, settings_schema=schema_path,
-                 action="otdp.oscilloscope.absent/9.9.9") != 0
+    assert (
+        lane1(
+            monkeypatch,
+            custom,
+            settings_schema=schema_path,
+            action="otdp.oscilloscope.absent/9.9.9",
+        )
+        != 0
+    )
     presentation = importlib.import_module("benchweave_sdk.presentation")
     report = presentation.validate_preset(
         custom.read_bytes(),
@@ -406,9 +420,7 @@ def test_l2_descriptor_constraints_tighter_than_corpus_still_refuse(
     package = copy_package(tmp_path)
     descriptor_path = package / "descriptor.json"
     descriptor = json.loads(descriptor_path.read_bytes())
-    constraints = descriptor["actions"]["otdp.oscilloscope.configure/1.0.0"][
-        "input_constraints"
-    ]
+    constraints = descriptor["actions"]["otdp.oscilloscope.configure/1.0.0"]["input_constraints"]
     constraints["properties"]["averaging_count"] = {"minimum": 1, "maximum": 8}
     write_document(descriptor_path, descriptor)
     _repin_descriptor_sha256(package)

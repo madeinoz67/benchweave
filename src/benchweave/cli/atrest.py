@@ -146,9 +146,7 @@ def _digest_tree(root: Path) -> dict[str, str]:
 
 def _tree_files(root: Path) -> set[str]:
     """POSIX-relative paths of every file under ``root``."""
-    return {
-        path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()
-    }
+    return {path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()}
 
 
 def _is_live_state(rel: str) -> bool:
@@ -452,9 +450,7 @@ def restore(archive: Path, data_dir: Path) -> None:
         except OSError as error:
             # Disaster-recovery-to-a-rebuilt-path is THE restore use case —
             # a missing parent must refuse truthfully, not traceback.
-            raise AtRestError(
-                f"cannot stage restore beside {data_dir.parent}: {error}"
-            ) from error
+            raise AtRestError(f"cannot stage restore beside {data_dir.parent}: {error}") from error
         try:
             staged = staging / data_dir.name
             staged.mkdir()
@@ -532,8 +528,7 @@ def verify_problems(target: Path) -> list[str]:
     manifest = _load_manifest(target)
     if manifest is None:
         return [
-            f"{MANIFEST_NAME}: not found — verify needs a backup archive"
-            " or a restored data dir"
+            f"{MANIFEST_NAME}: not found — verify needs a backup archive or a restored data dir"
         ]
     problems.extend(_manifest_mismatches(target, manifest))
     db = target / DB_NAME

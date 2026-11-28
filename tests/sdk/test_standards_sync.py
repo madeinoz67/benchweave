@@ -42,7 +42,12 @@ def test_first_sync_writes_lock_and_vendored_tree(tmp_path: Path) -> None:
     sdk = _synced_sdk(tmp_path, bundle)
     lock = json.loads((sdk / "standards-lock.json").read_bytes())
     assert {s["id"] for s in lock["standards"]} == {
-        "otdp", "registry", "execution", "interface", "plugin-ui", "plugin-ui-preview",
+        "otdp",
+        "registry",
+        "execution",
+        "interface",
+        "plugin-ui",
+        "plugin-ui-preview",
         "plugin-ui-class-reference",
     }
     stamp = sdk / "src/benchweave_sdk/standards/otdp/_GENERATED.txt"
@@ -171,9 +176,7 @@ def _corpus_first_window(bundle: Path) -> tuple[dict[str, Any], str, str]:
     ]
     for file in prior["files"]:
         source = bundle / "files" / file["path"]
-        target = bundle / "files" / file["path"].replace(
-            f"otdp/{old}/", f"otdp/{successor}/", 1
-        )
+        target = bundle / "files" / file["path"].replace(f"otdp/{old}/", f"otdp/{successor}/", 1)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
     prior["active"] = False
@@ -222,9 +225,9 @@ def test_versioned_change_reports_changed_under_a_corpus_first_window(
     target["version"] = "0.3.1"
     _rewrite_manifest(bundle, document)
     report = sync(bundle, sdk)
-    assert report == SyncReport(
-        (), ("otdp@0.3.1",), (), (), (f"otdp@{successor}->0.3.1",)
-    ), f"the window must not turn the arm's own plant into an add-plus-remove: {report!r}"
+    assert report == SyncReport((), ("otdp@0.3.1",), (), (), (f"otdp@{successor}->0.3.1",)), (
+        f"the window must not turn the arm's own plant into an add-plus-remove: {report!r}"
+    )
 
 
 def test_a_genuine_sync_defect_in_a_window_still_refuses(tmp_path: Path) -> None:
@@ -235,9 +238,7 @@ def test_a_genuine_sync_defect_in_a_window_still_refuses(tmp_path: Path) -> None
     bundle = _export(tmp_path)
     document, _old, _successor = _corpus_first_window(bundle)
     sdk = _synced_sdk(tmp_path, bundle)
-    target = next(
-        s for s in document["standards"] if s["id"] == "otdp" and s.get("active") is True
-    )
+    target = next(s for s in document["standards"] if s["id"] == "otdp" and s.get("active") is True)
     asset = bundle / "files" / target["files"][0]["path"]
     asset.write_bytes(asset.read_bytes() + b"\n")
     target["files"][0]["sha256"] = hashlib.sha256(asset.read_bytes()).hexdigest()
@@ -287,9 +288,7 @@ def test_check_command_exits_zero_on_clean_report(
     import benchweave_sdk.standards_sync as standards_sync
     from benchweave_sdk import cli as sdk_cli
 
-    monkeypatch.setattr(
-        standards_sync, "sync", lambda *args, **kwargs: SyncReport((), (), (), ())
-    )
+    monkeypatch.setattr(standards_sync, "sync", lambda *args, **kwargs: SyncReport((), (), (), ()))
     assert sdk_cli.main(["sync-standards", str(tmp_path), "--check"]) == 0
 
 
@@ -434,9 +433,7 @@ def test_carried_set_change_without_an_sdk_bump_is_refused(tmp_path: Path) -> No
     sync(bundle, sdk)  # anchors compatibility.sdk = 0.3.1 in the prior lock
     document = _manifest(bundle)
     template = next(
-        s
-        for s in document["standards"]
-        if s["id"] == "otdp" and s["version"] == "0.2.2"
+        s for s in document["standards"] if s["id"] == "otdp" and s["version"] == "0.2.2"
     )
     new_row = {**template, "version": "0.2.9", "active": False}
     new_row["files"] = [
@@ -486,11 +483,7 @@ def test_range_narrowing_that_drops_a_carried_version_reports_it_removed(
     document = _manifest(bundle)
     document["dependency_policy"]["standards"]["otdp"]["range"] = ">=0.2.1,<0.3.0"
     rows = [r for r in document["standards"] if r["id"] != "otdp"]
-    active_row = next(
-        r
-        for r in document["standards"]
-        if r["id"] == "otdp" and r.get("active")
-    )
+    active_row = next(r for r in document["standards"] if r["id"] == "otdp" and r.get("active"))
     del active_row["active"]
     # The fake successor is the active row's version with the patch bumped:
     # a literal here collides with the real corpus the day it ships that
@@ -500,25 +493,21 @@ def test_range_narrowing_that_drops_a_carried_version_reports_it_removed(
     new_row = {**active_row, "version": successor, "active": True}
     new_row["files"] = [
         {
-            "path": file["path"].replace(
-                f"otdp/{active_row['version']}/", f"otdp/{successor}/", 1
-            ),
+            "path": file["path"].replace(f"otdp/{active_row['version']}/", f"otdp/{successor}/", 1),
             "sha256": file["sha256"],
         }
         for file in active_row["files"]
     ]
     for file in active_row["files"]:
         source = bundle / "files" / file["path"]
-        target = bundle / "files" / file["path"].replace(
-            f"otdp/{active_row['version']}/", f"otdp/{successor}/", 1
+        target = (
+            bundle
+            / "files"
+            / file["path"].replace(f"otdp/{active_row['version']}/", f"otdp/{successor}/", 1)
         )
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    otdp_rows = [
-        r
-        for r in document["standards"]
-        if r["id"] == "otdp" and r["version"] != "0.2.0"
-    ]
+    otdp_rows = [r for r in document["standards"] if r["id"] == "otdp" and r["version"] != "0.2.0"]
     document["standards"] = rows + otdp_rows + [new_row]
     _rewrite_manifest(bundle, document)
     report = sync(bundle, sdk)
@@ -542,9 +531,7 @@ def test_active_repoint_without_an_sdk_bump_is_refused(tmp_path: Path) -> None:
     sync(bundle, sdk)
     document = _manifest(bundle)
     active = next(
-        row["version"]
-        for row in document["standards"]
-        if row["id"] == "otdp" and row.get("active")
+        row["version"] for row in document["standards"] if row["id"] == "otdp" and row.get("active")
     )
     for row in document["standards"]:
         if row["id"] == "otdp":
@@ -567,9 +554,7 @@ def test_active_repoint_is_named_in_the_report(tmp_path: Path) -> None:
     sync(bundle, sdk)
     document = _manifest(bundle)
     active = next(
-        row["version"]
-        for row in document["standards"]
-        if row["id"] == "otdp" and row.get("active")
+        row["version"] for row in document["standards"] if row["id"] == "otdp" and row.get("active")
     )
     for row in document["standards"]:
         if row["id"] == "otdp":

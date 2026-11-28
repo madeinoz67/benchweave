@@ -107,6 +107,7 @@ async def _main(run_s: float) -> dict[str, object]:
 
         def _frame(ftype: Any, payload: bytes) -> bytes:
             return _codec.encode_frame(_codec.Frame(type=int(ftype), seq=0, payload=payload))
+
         await services.transfer(
             {"kind": "stream_send", "data": _frame(_codec.FrameType.SET_CHANNELS, b"\x01")}, ctx
         )
@@ -130,10 +131,17 @@ async def _main(run_s: float) -> dict[str, object]:
             if elapsed > warm and not tracked:
                 tracemalloc.start()  # the <1 MiB delta is measured post-warm-up
                 tracked = True
-            got = (await services.transfer(
-                {"kind": "stream_receive", "max_bytes": chunk,
-                 "termination": "lf", "exact_bytes": chunk},
-                _Ctx(2.0)))["data"]
+            got = (
+                await services.transfer(
+                    {
+                        "kind": "stream_receive",
+                        "max_bytes": chunk,
+                        "termination": "lf",
+                        "exact_bytes": chunk,
+                    },
+                    _Ctx(2.0),
+                )
+            )["data"]
             if not got:
                 continue
             ring_max = max(ring_max, link.ring_length())
@@ -211,8 +219,10 @@ if __name__ == "__main__":
         parser_state = codec.FrameParser()
         row = asyncio.run(_main(RUN_S))
         rows.append(row)
-        print(f"run {i + 1}: decoded={row['decoded']} fps={row['fps']:.0f} "
-              f"ring_max={row['ring_max']}/{row['ring_bound']} "
-              f"mem_peak={row['mem_peak_mib']:.2f} MiB gaps={row['gaps']}")
-    fps_list = [r['fps'] for r in rows]
+        print(
+            f"run {i + 1}: decoded={row['decoded']} fps={row['fps']:.0f} "
+            f"ring_max={row['ring_max']}/{row['ring_bound']} "
+            f"mem_peak={row['mem_peak_mib']:.2f} MiB gaps={row['gaps']}"
+        )
+    fps_list = [r["fps"] for r in rows]
     print(f"median fps: {statistics.median(fps_list):.0f}")

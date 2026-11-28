@@ -41,9 +41,7 @@ SKILL_ENTRY: dict[str, Any] = {
 def _registry_standard() -> dict[str, Any]:
     # Multi-version serving (#203 slice 1): the lock carries registry 0.1.0
     # beside 0.1.1; the contract under test is the ACTIVE version's.
-    return next(
-        s for s in LOCK["standards"] if s["id"] == "registry" and s.get("active")
-    )
+    return next(s for s in LOCK["standards"] if s["id"] == "registry" and s.get("active"))
 
 
 def _manifest_schema_key() -> str:

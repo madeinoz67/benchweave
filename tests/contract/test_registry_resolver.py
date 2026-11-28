@@ -1,5 +1,6 @@
 # tests/contract/test_registry_resolver.py
 """Resolver: strict origin routing, collision safety, authenticated closure."""
+
 from __future__ import annotations
 
 import hashlib
@@ -217,9 +218,7 @@ def test_cross_origin_fallback_rejected() -> None:
         base=LocalDirectorySource(REG / "origin-main"),
         manifests={("benchweave/sim-psu", "1.0.0"): (mutated, _sign_with_main(mutated))},
         statuses={
-            ("benchweave/sim-psu", "1.0.0"): _restatus(
-                "benchweave/sim-psu", "1.0.0", _sha(mutated)
-            )
+            ("benchweave/sim-psu", "1.0.0"): _restatus("benchweave/sim-psu", "1.0.0", _sha(mutated))
         },
     )
     with pytest.raises(RegistryRejected) as exc:
@@ -231,9 +230,7 @@ def test_cross_origin_fallback_rejected() -> None:
 
 def test_unrouted_namespace() -> None:
     with pytest.raises(RegistryRejected) as exc:
-        Resolver(_origins()).resolve(
-            "elsewhere", "other/thing", "1.0.0", now_ns=NOW, high_water={}
-        )
+        Resolver(_origins()).resolve("elsewhere", "other/thing", "1.0.0", now_ns=NOW, high_water={})
     assert exc.value.reason == "unrouted_namespace"
 
 
@@ -408,9 +405,7 @@ def test_status_manifest_pin_mismatch() -> None:
     # digest (re-signed with main, so authenticity passes): a status is bound
     # to the release bytes it accompanies, not just to the release's name
     # (contract §6/§10).
-    status = json.loads(
-        (REG / "origin-main/benchweave/sim-psu/1.0.0/status.json").read_bytes()
-    )
+    status = json.loads((REG / "origin-main/benchweave/sim-psu/1.0.0/status.json").read_bytes())
     status["release"]["manifest_sha256"] = _sha(b"not the served manifest")
     raw = _canonical(status)
     source = _OverlaySource(
@@ -457,9 +452,7 @@ def test_dependency_digest_disagreement_rejected() -> None:
 
 
 @pytest.mark.parametrize("fetch", ["manifest_signature", "status_signature"])
-def test_unreadable_signature_is_bad_signature(
-    monkeypatch: pytest.MonkeyPatch, fetch: str
-) -> None:
+def test_unreadable_signature_is_bad_signature(monkeypatch: pytest.MonkeyPatch, fetch: str) -> None:
     """Wave-1 item 7: a `.sig` the process cannot READ (PermissionError) is
     bad authenticity at BOTH fetch sites, same as a missing one — never an
     OS error leaking to the caller."""
@@ -496,9 +489,7 @@ def test_pretty_printed_manifest_refused_as_not_canonical() -> None:
         base=LocalDirectorySource(REG / "origin-main"),
         manifests={("benchweave/sim-psu", "1.0.0"): (raw, _sign_with_main(raw))},
         statuses={
-            ("benchweave/sim-psu", "1.0.0"): _restatus(
-                "benchweave/sim-psu", "1.0.0", _sha(raw)
-            )
+            ("benchweave/sim-psu", "1.0.0"): _restatus("benchweave/sim-psu", "1.0.0", _sha(raw))
         },
     )
     with pytest.raises(RegistryRejected) as exc:
@@ -600,8 +591,7 @@ def test_canonical_form_agreement_pin(tmp_path: Path) -> None:
     divergences: dict[str, bytes] = {
         "pretty": json.dumps(probe, indent=2).encode(),
         "literal-non-ascii": (
-            json.dumps(probe, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-            + "\n"
+            json.dumps(probe, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
         ).encode(),
         "missing-trailing-newline": oracle[:-1],
     }

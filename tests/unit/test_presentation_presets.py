@@ -25,9 +25,7 @@ def bundle() -> Bundle:
     for path in (ROOT / "standards/plugin-ui/0.4.0").glob("*.schema.json"):
         schema = json.loads(path.read_bytes())
         documents[schema["$id"]] = schema
-    descriptor = json.loads(
-        (ROOT / "standards/otdp/0.2.0/examples/class-dc_psu.json").read_bytes()
-    )
+    descriptor = json.loads((ROOT / "standards/otdp/0.2.0/examples/class-dc_psu.json").read_bytes())
     schema = {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "urn:test:complete-settings",

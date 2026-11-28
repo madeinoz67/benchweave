@@ -140,9 +140,7 @@ def _coordinated_run(
 
 def _event_for(events: list[dict[str, Any]], step_id: str) -> dict[str, Any]:
     matches = [
-        event
-        for event in events
-        if event["kind"] == "invoke" and event["occurrence"][1] == step_id
+        event for event in events if event["kind"] == "invoke" and event["occurrence"][1] == step_id
     ]
     assert len(matches) == 1, [event["occurrence"] for event in events]
     return matches[0]
@@ -177,8 +175,7 @@ def test_pre_dispatch_input_refusal_is_execution_error(tmp_path: Path) -> None:
     assert record["body_outcome"] == "execution_error", record["reasons"]
     assert record["safe_state"] == "verified", record["reasons"]
     assert any(
-        reason.startswith("step probe-framing: INVALID_ARGUMENT:")
-        for reason in record["reasons"]
+        reason.startswith("step probe-framing: INVALID_ARGUMENT:") for reason in record["reasons"]
     ), record["reasons"]
     # The pre-dispatch reason carries no dispatch phrase: nothing was sent.
     assert not any("dispatch dispatched" in reason for reason in record["reasons"])
@@ -292,9 +289,9 @@ def test_body_deadline_crossed_before_dispatch_ends_timed_out(tmp_path: Path) ->
     assert record["body_outcome"] == "timed_out", record["reasons"]
     assert record["outcome"] == "timed_out"
     assert record["safe_state"] == "verified"
-    assert any(
-        reason.startswith("body_deadline_exceeded:") for reason in record["reasons"]
-    ), record["reasons"]
+    assert any(reason.startswith("body_deadline_exceeded:") for reason in record["reasons"]), (
+        record["reasons"]
+    )
     event = _event_for(events, "configure")
     assert event["error_code"] == "TIMEOUT"
     assert event["dispatch_state"] == "not_dispatched"

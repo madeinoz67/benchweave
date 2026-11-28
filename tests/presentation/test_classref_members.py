@@ -49,9 +49,7 @@ def _member_corpus(tmp_path: Path) -> Path:
 
 
 def _m400() -> dict[str, Any]:
-    document: dict[str, Any] = json.loads(
-        (FIXTURES / "descriptor-m400.json").read_bytes()
-    )
+    document: dict[str, Any] = json.loads((FIXTURES / "descriptor-m400.json").read_bytes())
     return document
 
 
@@ -136,9 +134,7 @@ class TestMemberWalk:
     the over-slot self-reference refusal, and the member conflict family —
     the mirror of the SDK walk at ``bac0ac3``."""
 
-    def test_a_schema_invalid_member_document_refuses_typed(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_schema_invalid_member_document_refuses_typed(self, tmp_path: Path) -> None:
         """A ``members`` pin that fails the served member schema refuses
         ``classref_invalid_member_declaration`` (the
         ``_invalid_composed_class`` posture): pre-B7 the same bytes matched
@@ -156,14 +152,10 @@ class TestMemberWalk:
             ]
         )
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
-        with pytest.raises(
-            ClassRefusal, match="^classref_invalid_member_declaration:"
-        ):
+        with pytest.raises(ClassRefusal, match="^classref_invalid_member_declaration:"):
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
 
-    def test_plot_over_slot_not_the_members_own_slot_refuses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_plot_over_slot_not_the_members_own_slot_refuses(self, tmp_path: Path) -> None:
         """The self-reference rule (the README's named cannot-catch: the
         schema cannot compare two instance values): ``plot.over_slot``
         names the member's own slot or the document contradicts itself —
@@ -187,14 +179,10 @@ class TestMemberWalk:
             ]
         )
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
-        with pytest.raises(
-            ClassRefusal, match="^classref_composed_plot_slot_mismatch:"
-        ):
+        with pytest.raises(ClassRefusal, match="^classref_composed_plot_slot_mismatch:"):
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
 
-    def test_one_slot_two_members_in_one_document_refuses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_one_slot_two_members_in_one_document_refuses(self, tmp_path: Path) -> None:
         """The same-document duplicate names the document once and says
         the pair is internal (the B3 fold's NIT wording)."""
         descriptor = _m400()
@@ -221,9 +209,7 @@ class TestMemberWalk:
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         assert "declared by two members in the same pinned document" in str(exc.value)
 
-    def test_one_slot_two_documents_refuses_naming_both_pins(
-        self, tmp_path: Path
-    ) -> None:
+    def test_one_slot_two_documents_refuses_naming_both_pins(self, tmp_path: Path) -> None:
         descriptor = _m400()
         _declare(
             descriptor,
@@ -257,9 +243,7 @@ class TestMemberWalk:
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         assert "members-a.json and members-b.json" in str(exc.value)
 
-    def test_one_claim_two_members_refuses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_one_claim_two_members_refuses(self, tmp_path: Path) -> None:
         descriptor = _m400()
         _declare(descriptor, "com.meridian.m400.sweep/1.0.0")
         document = _members_document(
@@ -283,9 +267,7 @@ class TestMemberWalk:
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         assert "is claimed by both member" in str(exc.value)
 
-    def test_a_claim_a_composed_class_holds_refuses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_claim_a_composed_class_holds_refuses(self, tmp_path: Path) -> None:
         """One claim, one owner: the class owns the catalogue side, the
         member the placement — a member claiming the class's URN refuses
         under the shared conflict code."""
@@ -303,13 +285,9 @@ class TestMemberWalk:
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
         with pytest.raises(ClassRefusal, match="^classref_composed_slot_conflict:") as exc:
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
-        assert "which composed class otdp.action.meridian_burst/1.0.0 claims" in str(
-            exc.value
-        )
+        assert "which composed class otdp.action.meridian_burst/1.0.0 claims" in str(exc.value)
 
-    def test_a_members_key_set_overlapping_the_catalog_keys_refuses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_members_key_set_overlapping_the_catalog_keys_refuses(self, tmp_path: Path) -> None:
         """The R2 question generalized to three key vocabularies: a pin
         carrying ``members`` AND ``actions`` is ambiguous — one key set is
         not a shape claim — and refuses naming the carried shape groups
@@ -328,16 +306,12 @@ class TestMemberWalk:
         )
         document["actions"] = {}
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
-        with pytest.raises(
-            ClassRefusal, match="^classref_invalid_composed_class:"
-        ) as exc:
+        with pytest.raises(ClassRefusal, match="^classref_invalid_composed_class:") as exc:
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         assert "carries keys of more than one pin shape" in str(exc.value)
         assert "members, actions" in str(exc.value)
 
-    def test_a_members_key_set_overlapping_the_class_keys_refuses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_members_key_set_overlapping_the_class_keys_refuses(self, tmp_path: Path) -> None:
         descriptor = _m400()
         document = _members_document(
             [
@@ -351,15 +325,11 @@ class TestMemberWalk:
         )
         document["urn"] = "otdp.action.meridian_members/1.0.0"
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
-        with pytest.raises(
-            ClassRefusal, match="^classref_invalid_composed_class:"
-        ) as exc:
+        with pytest.raises(ClassRefusal, match="^classref_invalid_composed_class:") as exc:
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         assert "members, composed-class" in str(exc.value)
 
-    def test_two_catalogs_sharing_an_embedded_id_refuse_in_the_walk(
-        self, tmp_path: Path
-    ) -> None:
+    def test_two_catalogs_sharing_an_embedded_id_refuse_in_the_walk(self, tmp_path: Path) -> None:
         """The walk-side half of the shared ``pinned_id_shadow`` guard
         (the B4 fold's F3): the derive and the canonical validation refuse
         the same shape under the same code — two pinned catalogs sharing
@@ -383,9 +353,7 @@ class TestMemberWalk:
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         assert "shadows a served schema $id" in str(exc.value)
 
-    def test_a_tampered_member_pin_refuses_under_the_neutral_wording(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_tampered_member_pin_refuses_under_the_neutral_wording(self, tmp_path: Path) -> None:
         """The B5 fold's NIT: the digest-mismatch detail names the pin
         neutrally — the walk verifies member declarations and vendor
         catalogs through one seam, and a members document is not a vendor
@@ -414,14 +382,13 @@ class TestMemberWalk:
                 "sha256": claimed,
             }
         )
-        with pytest.raises(
-            ClassRefusal, match="^classref_vendor_catalog_digest_mismatch:"
-        ) as exc:
+        with pytest.raises(ClassRefusal, match="^classref_vendor_catalog_digest_mismatch:") as exc:
             # The admission store serves the tampered BYTES under the
             # claimed digest — the lookup succeeds and the digest gate
             # fires (the tampering arm, not the unreadable one).
             _derive_document(
-                descriptor, _vendor_catalogs() | {claimed: raw},
+                descriptor,
+                _vendor_catalogs() | {claimed: raw},
                 corpus,
             )
         assert "pinned document members.json digest mismatch" in str(exc.value)
@@ -444,10 +411,7 @@ class TestMemberWalk:
         corpus = tmp_path / "standards"
         shutil.copytree(corpus_root(), corpus)
         version = active_version_from_corpus(corpus, "plugin-ui-class-reference")
-        relpath = (
-            "plugin-ui-class-reference"
-            f"/{version}/composed-member-declaration.schema.json"
-        )
+        relpath = f"plugin-ui-class-reference/{version}/composed-member-declaration.schema.json"
         schema_path = corpus / relpath
         if schema_path.is_file():
             raw = schema_path.read_bytes()
@@ -455,12 +419,8 @@ class TestMemberWalk:
             manifest_path = corpus / "corpus-manifest.json"
             manifest = json.loads(manifest_path.read_bytes())
             digest = _hashlib.sha256(raw).hexdigest()
-            manifest["files"] = [
-                row for row in manifest["files"] if row.get("sha256") != digest
-            ]
-            manifest_path.write_bytes(
-                (json.dumps(manifest, indent=2) + "\n").encode()
-            )
+            manifest["files"] = [row for row in manifest["files"] if row.get("sha256") != digest]
+            manifest_path.write_bytes((json.dumps(manifest, indent=2) + "\n").encode())
         descriptor = _m400()
         document = _members_document(
             [
@@ -473,9 +433,7 @@ class TestMemberWalk:
             ]
         )
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
-        with pytest.raises(
-            ClassRefusal, match="^classref_invalid_member_declaration:"
-        ) as exc:
+        with pytest.raises(ClassRefusal, match="^classref_invalid_member_declaration:") as exc:
             _derive_document(descriptor, catalogs, corpus)
         assert "serves no composed-member-declaration schema" in str(exc.value)
 
@@ -493,15 +451,10 @@ def _reference_document(profile: str) -> dict[str, Any]:
     read whichever is served)."""
     from benchweave.standards.manifest import active_version_from_corpus
 
-    version = active_version_from_corpus(
-        corpus_root(), "plugin-ui-class-reference"
-    )
+    version = active_version_from_corpus(corpus_root(), "plugin-ui-class-reference")
     document: dict[str, Any] = json.loads(
         (
-            corpus_root()
-            / "plugin-ui-class-reference"
-            / version
-            / f"class-{profile}.json"
+            corpus_root() / "plugin-ui-class-reference" / version / f"class-{profile}.json"
         ).read_bytes()
     )
     return document
@@ -516,23 +469,17 @@ def _smu_reference() -> dict[str, Any]:
 
 
 def _f1() -> dict[str, Any]:
-    document: dict[str, Any] = json.loads(
-        (FIXTURES / "descriptor-f1.json").read_bytes()
-    )
+    document: dict[str, Any] = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
     return document
 
 
 def _f2() -> dict[str, Any]:
-    document: dict[str, Any] = json.loads(
-        (FIXTURES / "descriptor-f2.json").read_bytes()
-    )
+    document: dict[str, Any] = json.loads((FIXTURES / "descriptor-f2.json").read_bytes())
     return document
 
 
 def _f6_smu() -> dict[str, Any]:
-    document: dict[str, Any] = json.loads(
-        (FIXTURES / "descriptor-f6-smu.json").read_bytes()
-    )
+    document: dict[str, Any] = json.loads((FIXTURES / "descriptor-f6-smu.json").read_bytes())
     return document
 
 
@@ -599,9 +546,7 @@ class TestMemberInjection:
                     _declare(base, claim)
         catalogs = _vendor_catalogs()
         if catalog_rows:
-            catalogs |= _pin(
-                base, _vendor_catalog_document(catalog_rows), name="vendor-extra.json"
-            )
+            catalogs |= _pin(base, _vendor_catalog_document(catalog_rows), name="vendor-extra.json")
         catalogs |= _pin(base, document)
         return base, catalogs
 
@@ -635,19 +580,13 @@ class TestMemberInjection:
         )
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
         derived = _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
-        capture_target = next(
-            row
-            for row in derived.catalogue["targets"]
-            if row["id"] == "capture"
-        )
+        capture_target = next(row for row in derived.catalogue["targets"] if row["id"] == "capture")
         variable_ids = [row["id"] for row in capture_target["variables"]]
         assert "trig1-trigger" in variable_ids, variable_ids
         assert derived.manifest["bindings"][-1]["id"] != "trigger-lanes" or True
         # The member slot itself has no target (channels slots mint no
         # binding); its lanes joined the capture page's dataset shape.
-        assert not any(
-            row["id"] == "trigger-lanes" for row in derived.manifest["bindings"]
-        )
+        assert not any(row["id"] == "trigger-lanes" for row in derived.manifest["bindings"])
 
     def test_a_procedure_member_composes_its_target_with_the_vendor_row(
         self, tmp_path: Path
@@ -672,21 +611,13 @@ class TestMemberInjection:
             },
         )
         derived = _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
-        target = next(
-            row
-            for row in derived.catalogue["targets"]
-            if row["id"] == "sweep"
-        )
+        target = next(row for row in derived.catalogue["targets"] if row["id"] == "sweep")
         assert target["kind"] == "procedure"
         assert target["action_id"] == "com.meridian.m400.sweep/1.0.0"
         assert target["profile_ids"] == ["com.meridian.m400/1.0.0"]
-        assert any(
-            row["id"] == "sweep" for row in derived.manifest["bindings"]
-        )
+        assert any(row["id"] == "sweep" for row in derived.manifest["bindings"])
 
-    def test_a_configuration_member_composes_the_settings_idiom(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_configuration_member_composes_the_settings_idiom(self, tmp_path: Path) -> None:
         """V6 layer 2 (B4 motion 3): the configuration arm derives the
         settings schema asset per surface (one asset per slot, keyed by
         the slot), the target naming the vendor row, and the binding."""
@@ -710,9 +641,7 @@ class TestMemberInjection:
         derived = _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         assert "settings/vendor-configure.schema.json" in derived.resources
         target = next(
-            row
-            for row in derived.catalogue["targets"]
-            if row["id"] == "vendor-configure"
+            row for row in derived.catalogue["targets"] if row["id"] == "vendor-configure"
         )
         assert target["kind"] == "configuration"
         assert target["profile_ids"] == ["com.meridian.m400/1.0.0"]
@@ -737,26 +666,18 @@ class TestMemberInjection:
                 }
             ],
             catalog_rows={
-                "com.meridian.m400.wave/1.0.0": _vendor_row(
-                    "com.meridian.m400.wave/1.0.0"
-                )
+                "com.meridian.m400.wave/1.0.0": _vendor_row("com.meridian.m400.wave/1.0.0")
             },
         )
         derived = _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
-        target = next(
-            row
-            for row in derived.catalogue["targets"]
-            if row["id"] == "vendor-capture"
-        )
+        target = next(row for row in derived.catalogue["targets"] if row["id"] == "vendor-capture")
         assert target["kind"] == "dataset"
         assert target["profile_ids"] == ["com.meridian.m400/1.0.0"]
         variable_ids = [row["id"] for row in target["variables"]]
         assert variable_ids[0] == "t"
         assert "ch1-voltage" in variable_ids
 
-    def test_a_member_plot_joins_a_plotless_page_template(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_member_plot_joins_a_plotless_page_template(self, tmp_path: Path) -> None:
         """V5 layer 2 (B5): a dataset member's ``plot`` choice joins the
         page template when the page hosts no plot of its own and the
         page's kind admits one — the existing emission derives it, and
@@ -773,9 +694,7 @@ class TestMemberInjection:
                 }
             ],
             catalog_rows={
-                "com.meridian.m400.lanes/1.0.0": _vendor_row(
-                    "com.meridian.m400.lanes/1.0.0"
-                )
+                "com.meridian.m400.lanes/1.0.0": _vendor_row("com.meridian.m400.lanes/1.0.0")
             },
         )
         reference = _daq_reference()
@@ -786,28 +705,18 @@ class TestMemberInjection:
             for page in reference["pages"]
         ]
         derived = _derive_refs(descriptor, catalogs, _member_corpus(tmp_path), [reference])
-        capture_page = next(
-            page for page in derived.manifest["pages"] if page["id"] == "capture"
-        )
+        capture_page = next(page for page in derived.manifest["pages"] if page["id"] == "capture")
         plot = capture_page["plots"][0]
         assert plot["kind"] == "digital_lanes"
         assert plot["binding_id"] == "vendor-lanes"
-        target = next(
-            row
-            for row in derived.catalogue["targets"]
-            if row["id"] == "vendor-lanes"
-        )
+        target = next(row for row in derived.catalogue["targets"] if row["id"] == "vendor-lanes")
         # The digital-lanes wire shape: the number axis plus the joined
         # lanes as string lanes (the founding f1 shape).
         assert target["variables"][0]["id"] == "t"
         assert target["variables"][0]["type"] == "number"
-        assert all(
-            row["type"] == "string" for row in target["variables"][1:]
-        )
+        assert all(row["type"] == "string" for row in target["variables"][1:])
 
-    def test_an_applied_action_member_without_a_profile_row_refuses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_an_applied_action_member_without_a_profile_row_refuses(self, tmp_path: Path) -> None:
         """The admission refusal (B4): an APPLIED action-kind member
         composes a target naming the declaration's vendor profile row (the
         seam); a declaration with no row is malformed for the surface it
@@ -823,23 +732,15 @@ class TestMemberInjection:
                 }
             ],
             catalog_rows={
-                "com.meridian.m400.sweep/1.0.0": _vendor_row(
-                    "com.meridian.m400.sweep/1.0.0"
-                )
+                "com.meridian.m400.sweep/1.0.0": _vendor_row("com.meridian.m400.sweep/1.0.0")
             },
             with_profile=False,
         )
-        with pytest.raises(
-            ClassRefusal, match="^classref_invalid_member_declaration:"
-        ) as exc:
+        with pytest.raises(ClassRefusal, match="^classref_invalid_member_declaration:") as exc:
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
-        assert "composes a target naming the declaration's vendor profile row" in str(
-            exc.value
-        )
+        assert "composes a target naming the declaration's vendor profile row" in str(exc.value)
 
-    def test_an_applied_claim_no_catalog_describes_refuses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_an_applied_claim_no_catalog_describes_refuses(self, tmp_path: Path) -> None:
         """The D4 rule's member half (B4): an APPLIED procedure or
         configuration member composes a target whose input_schema_id names
         the catalogue side — a claim no served or pinned catalog describes
@@ -859,9 +760,7 @@ class TestMemberInjection:
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         assert "the composed target needs the catalogue side" in str(exc.value)
 
-    def test_a_dataset_member_is_exempt_from_the_catalogue_side_rule(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_dataset_member_is_exempt_from_the_catalogue_side_rule(self, tmp_path: Path) -> None:
         """B5's split: the dataset target carries measurement_schema_id —
         the descriptor's pinned measurement contract — never
         input_schema_id, so an uncatalogued capture verb composes its
@@ -877,16 +776,10 @@ class TestMemberInjection:
             ],
         )
         derived = _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
-        target = next(
-            row
-            for row in derived.catalogue["targets"]
-            if row["id"] == "vendor-capture"
-        )
+        target = next(row for row in derived.catalogue["targets"] if row["id"] == "vendor-capture")
         assert target["measurement_schema_id"].startswith("urn:otdp:measurement")
 
-    def test_a_member_slot_spelling_an_observation_id_refuses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_member_slot_spelling_an_observation_id_refuses(self, tmp_path: Path) -> None:
         """The B5 fold's F4: a member slot key that spells a derived
         observation binding id makes the member's dataset target and the
         class's observation target share one id — the collision refuses
@@ -903,18 +796,14 @@ class TestMemberInjection:
                 }
             ]
         )
-        document["profiles"][0]["required_actions"] = [
-            "com.meridian.m400.wave/1.0.0"
-        ]
+        document["profiles"][0]["required_actions"] = ["com.meridian.m400.wave/1.0.0"]
         _declare(descriptor, "com.meridian.m400.wave/1.0.0")
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
         with pytest.raises(ClassRefusal, match="^classref_composed_slot_conflict:") as exc:
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         assert "collides with an id the derivation already mints" in str(exc.value)
 
-    def test_a_member_waveform_plot_on_a_readings_page_refuses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_member_waveform_plot_on_a_readings_page_refuses(self, tmp_path: Path) -> None:
         """The B5 fold's F3: readings pages admit observation bindings
         alone, so a dataset-binding plot kind (waveform, digital_lanes)
         on a readings page is a MALFORMED PLACEMENT — the emission would
@@ -936,20 +825,14 @@ class TestMemberInjection:
                 }
             ]
         )
-        document["profiles"][0]["required_actions"] = [
-            "com.meridian.m400.wave/1.0.0"
-        ]
+        document["profiles"][0]["required_actions"] = ["com.meridian.m400.wave/1.0.0"]
         _declare(descriptor, "com.meridian.m400.wave/1.0.0")
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
-        with pytest.raises(
-            ClassRefusal, match="^classref_composed_plot_page_mismatch:"
-        ) as exc:
+        with pytest.raises(ClassRefusal, match="^classref_composed_plot_page_mismatch:") as exc:
             _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         assert "readings page output cannot host" in str(exc.value)
 
-    def test_a_member_time_series_plot_on_a_readings_page_composes(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_member_time_series_plot_on_a_readings_page_composes(self, tmp_path: Path) -> None:
         """The F3 sibling: ``time_series`` — the one kind a readings page
         hosts, binding an observation — composes. Over a PLOT-LESS
         readings page the member's own plot joins the template (V5 layer
@@ -970,9 +853,7 @@ class TestMemberInjection:
                 }
             ]
         )
-        document["profiles"][0]["required_actions"] = [
-            "com.meridian.m400.wave/1.0.0"
-        ]
+        document["profiles"][0]["required_actions"] = ["com.meridian.m400.wave/1.0.0"]
         _declare(descriptor, "com.meridian.m400.wave/1.0.0")
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
         reference = _smu_reference()
@@ -983,9 +864,7 @@ class TestMemberInjection:
             for page in reference["pages"]
         ]
         derived = _derive_refs(descriptor, catalogs, _member_corpus(tmp_path), [reference])
-        output_page = next(
-            page for page in derived.manifest["pages"] if page["id"] == "output"
-        )
+        output_page = next(page for page in derived.manifest["pages"] if page["id"] == "output")
         plot = output_page["plots"][0]
         assert plot["kind"] == "time_series"
         # The one kind a readings page hosts binds an OBSERVATION (the
@@ -993,14 +872,9 @@ class TestMemberInjection:
         # first observation, so the member's own dataset binding rides
         # no plot — the no-plot-carries-its-binding row names this).
         assert plot["binding_id"] == "measure-ch1-voltage"
-        assert any(
-            row["id"] == "vendor-trend"
-            for row in derived.manifest["bindings"]
-        )
+        assert any(row["id"] == "vendor-trend" for row in derived.manifest["bindings"])
 
-    def test_the_lane_join_over_the_ceiling_drops_from_the_plot_alone(
-        self, tmp_path: Path
-    ) -> None:
+    def test_the_lane_join_over_the_ceiling_drops_from_the_plot_alone(self, tmp_path: Path) -> None:
         """The B3 fold's F1 (the capacity boundary's join half): the sum
         of admissible declarations is not an authoring error — the joined
         page over the cap drops the overflow from the PLOT alone (the
@@ -1027,9 +901,7 @@ class TestMemberInjection:
                 }
             ]
         )
-        document["profiles"][0]["required_actions"] = [
-            "com.meridian.m400.sweep/1.0.0"
-        ]
+        document["profiles"][0]["required_actions"] = ["com.meridian.m400.sweep/1.0.0"]
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
         derived = _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         plot = next(
@@ -1039,21 +911,11 @@ class TestMemberInjection:
             if plot["kind"] == "digital_lanes"
         )
         assert len(plot["y"]) == 64
-        capture_target = next(
-            row
-            for row in derived.catalogue["targets"]
-            if row["id"] == "capture"
-        )
-        lane_vars = [
-            row
-            for row in capture_target["variables"]
-            if row["type"] == "string"
-        ]
+        capture_target = next(row for row in derived.catalogue["targets"] if row["id"] == "capture")
+        lane_vars = [row for row in capture_target["variables"] if row["type"] == "string"]
         assert len(lane_vars) == 72
 
-    def test_computed_variables_derive_into_dataset_shapes(
-        self, tmp_path: Path
-    ) -> None:
+    def test_computed_variables_derive_into_dataset_shapes(self, tmp_path: Path) -> None:
         """V2 (B1, mirrored): a computed measurement is an ordinary value
         variable of EVERY dataset target — the shape follows the
         dataset's own wire shape (scalar on time_series, vector on
@@ -1066,11 +928,7 @@ class TestMemberInjection:
             {"id": "ch1-voltage", "quantity": "voltage", "unit": "V", "expression": "x"},
         ]
         derived = _derive_document(descriptor, _vendor_catalogs(), _member_corpus(tmp_path))
-        capture_target = next(
-            row
-            for row in derived.catalogue["targets"]
-            if row["id"] == "capture"
-        )
+        capture_target = next(row for row in derived.catalogue["targets"] if row["id"] == "capture")
         variables = {row["id"]: row for row in capture_target["variables"]}
         assert variables["rms_v"] == {
             "id": "rms_v",
@@ -1083,9 +941,7 @@ class TestMemberInjection:
         # unit is None), never a duplicate computed row carrying "V".
         assert variables["ch1-voltage"]["shape"] == "vector"
         assert variables["ch1-voltage"]["unit"] is None
-        assert len(variables) == len(
-            {row["id"] for row in capture_target["variables"]}
-        )
+        assert len(variables) == len({row["id"] for row in capture_target["variables"]})
 
     def test_an_unclaimed_slug_sharing_a_placed_slot_keys_spelling_keeps_its_own_action(
         self, tmp_path: Path
@@ -1104,18 +960,12 @@ class TestMemberInjection:
             "side_effect": "state_change",
             "cancellable": True,
             "retry": "never",
-            "input_constraints": {
-                "properties": {"margin_ms": {"type": "integer", "minimum": 1}}
-            },
+            "input_constraints": {"properties": {"margin_ms": {"type": "integer", "minimum": 1}}},
         }
         derived = _derive_document(descriptor, _vendor_catalogs(), _member_corpus(tmp_path))
-        block = derived.manifest["extensions"][
-            "plugin-ui-class-reference:layout"
-        ]
+        block = derived.manifest["extensions"]["plugin-ui-class-reference:layout"]
         device_features = next(
-            page
-            for page in block["pages"]
-            if page["page_id"] == "device-features"
+            page for page in block["pages"] if page["page_id"] == "device-features"
         )
         # The vendor action's OWN numeric staging, and nothing else
         # under its binding id: the weld would resolve the slug through
@@ -1125,7 +975,6 @@ class TestMemberInjection:
             node["field"]
             for section in device_features["sections"]
             for node in section["children"]
-            if node.get("kind") == "numeric"
-            and node.get("binding_id") == "configure"
+            if node.get("kind") == "numeric" and node.get("binding_id") == "configure"
         }
         assert vendor_numerics == {"margin_ms"}, vendor_numerics

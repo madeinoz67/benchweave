@@ -84,22 +84,18 @@ def build_router(
         header = request.headers.get("Authorization", "")
         scheme, _, token = header.partition(" ")
         if scheme.lower() != "bearer" or not token:
-            raise OperationFailure(
-                errors.failure("unauthenticated", "bearer token required")
-            )
+            raise OperationFailure(errors.failure("unauthenticated", "bearer token required"))
         try:
             return validate(secret, token, audience=audience, now=epoch())
         except IdentityRejected as rejected:
-            code = (
-                "unauthenticated" if rejected.reason in _AUTH_401_REASONS else "forbidden"
-            )
+            code = "unauthenticated" if rejected.reason in _AUTH_401_REASONS else "forbidden"
             raise OperationFailure(
                 errors.failure(code, f"token rejected: {rejected.reason}")
             ) from None
 
-    def _guard[**P](handler: Callable[P, Awaitable[JSONResponse]]) -> Callable[
-        P, Awaitable[JSONResponse]
-    ]:
+    def _guard[**P](
+        handler: Callable[P, Awaitable[JSONResponse]],
+    ) -> Callable[P, Awaitable[JSONResponse]]:
         """Translate the seam's failures onto the wire; never leak a 500
         stack — an unexpected crash is the contract ``internal_error``."""
 
@@ -152,26 +148,20 @@ def build_router(
                 errors.failure("invalid_request", "body is not valid JSON")
             ) from None
         if not isinstance(parsed, dict):
-            raise OperationFailure(
-                errors.failure("invalid_request", "body must be an object")
-            )
+            raise OperationFailure(errors.failure("invalid_request", "body must be an object"))
         return parsed
 
     def _field(body: dict[str, Any], name: str) -> Any:
         """A required body field is ``invalid_request`` when absent — a
         missing field is a bad request, never a KeyError 500."""
         if name not in body:
-            raise OperationFailure(
-                errors.failure("invalid_request", f"{name} is required")
-            )
+            raise OperationFailure(errors.failure("invalid_request", f"{name} is required"))
         return body[name]
 
     def _int_param(request: Request, name: str) -> int:
         raw = request.query_params.get(name)
         if raw is None or raw == "":
-            raise OperationFailure(
-                errors.failure("invalid_request", f"{name} is required")
-            )
+            raise OperationFailure(errors.failure("invalid_request", f"{name} is required"))
         try:
             return int(raw)
         except ValueError:
@@ -201,9 +191,7 @@ def build_router(
         # Interface 0.1.1 (issue #450 row 3): the seam returns the page
         # object (items/next_cursor/limit); the adapter passes it through.
         return _reply(
-            operations.bench_list(
-                identity, limit=limit, cursor=_nullable_param(request, "cursor")
-            ),
+            operations.bench_list(identity, limit=limit, cursor=_nullable_param(request, "cursor")),
             200,
         )
 
@@ -233,9 +221,7 @@ def build_router(
     @_guard
     async def device_get(bench_id: str, device_id: str, request: Request) -> JSONResponse:
         """One device's projection by bench and device id."""
-        return _reply(
-            operations.device_get(_identity(request), bench_id, device_id), 200
-        )
+        return _reply(operations.device_get(_identity(request), bench_id, device_id), 200)
 
     @router.get("/v1/documents/{sha256}")
     @_guard

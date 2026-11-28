@@ -93,9 +93,7 @@ def an_event_outcome(sequence: int = 0, subscription_id: str = "sub-a") -> PollO
 
 
 def a_refusal(code: ErrorCode = ErrorCode.INVALID_ARGUMENT) -> PollOutcome:
-    return PollOutcome(
-        refusal=OperationError(code, "refused", DispatchState.NOT_DISPATCHED)
-    )
+    return PollOutcome(refusal=OperationError(code, "refused", DispatchState.NOT_DISPATCHED))
 
 
 def test_each_poll_is_bounded_to_one_poll_slice() -> None:
@@ -149,9 +147,7 @@ def test_a_failed_bridge_session_stops_the_engine() -> None:
     harness = Harness()
     harness.script["sub-a"] = [
         PollOutcome(
-            refusal=OperationError(
-                ErrorCode.PROTOCOL_ERROR, "protocol lie", DispatchState.UNKNOWN
-            ),
+            refusal=OperationError(ErrorCode.PROTOCOL_ERROR, "protocol lie", DispatchState.UNKNOWN),
             session_failed=True,
         )
     ]

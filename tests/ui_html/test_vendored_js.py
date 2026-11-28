@@ -62,9 +62,7 @@ def test_the_inventory_is_the_complete_six_asset_census() -> None:
     """The committed inventory names exactly the expected set, every row
     matches the bytes on disk (regenerated, not trusted), and the directory
     holds nothing outside the inventory."""
-    inventory = json.loads(
-        (assets.ASSETS_DIR / assets.INVENTORY_NAME).read_text(encoding="utf-8")
-    )
+    inventory = json.loads((assets.ASSETS_DIR / assets.INVENTORY_NAME).read_text(encoding="utf-8"))
     rows = {row["path"]: row for row in inventory["assets"]}
     assert set(rows) == EXPECTED_ASSET_NAMES
     for name, row in rows.items():
@@ -72,9 +70,7 @@ def test_the_inventory_is_the_complete_six_asset_census() -> None:
         assert row["size"] == len(data), name
         assert row["sha256"] == hashlib.sha256(data).hexdigest(), name
     on_disk = {
-        entry.name
-        for entry in assets.ASSETS_DIR.iterdir()
-        if entry.name != assets.INVENTORY_NAME
+        entry.name for entry in assets.ASSETS_DIR.iterdir() if entry.name != assets.INVENTORY_NAME
     }
     assert on_disk == EXPECTED_ASSET_NAMES
     # The exhaustive verifier agrees with the census (the package-side

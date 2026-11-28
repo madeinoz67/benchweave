@@ -69,9 +69,7 @@ def _measure_channels(
     return [c for c in descriptor["channels"] if str(c["role"]) == where_role]
 
 
-def _structural_counters(
-    reference: dict[str, Any], descriptor: dict[str, Any]
-) -> dict[str, int]:
+def _structural_counters(reference: dict[str, Any], descriptor: dict[str, Any]) -> dict[str, int]:
     """The closed counter set over (reference x fixture): every counter is
     an expression over the fixture's declared channels and their declared
     quantities — never a count imported from the mockup."""
@@ -156,8 +154,7 @@ def test_every_hook_sits_on_its_contract_root_and_container() -> None:
             # the stack at recording time holds ANCESTORS only (the
             # current element is appended after the hook check)
             assert any(
-                container in ancestor_classes
-                for _ancestor_tag, ancestor_classes in ancestors
+                container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
             ), (theme, hook, container)
     # the preset-preview control card: one per theme, tag section, no hook carried
     assert len(parser.control_hooks) == 2, parser.control_hooks
@@ -256,9 +253,7 @@ def test_the_page_sections_mirror_the_reference_layout_block() -> None:
     composition."""
     page = classref.render_dmm_readings_page()
     reference = load_document(REFERENCE)
-    layout = next(
-        lp for lp in reference["layouts"] if lp["page_id"] == "readings"
-    )
+    layout = next(lp for lp in reference["layouts"] if lp["page_id"] == "readings")
     for section in layout["sections"]:
         pattern = re.compile(
             rf'data-bw-section-id="{section["id"]}"[^>]*'

@@ -57,9 +57,7 @@ def _base_descriptor() -> dict[str, Any]:
     manifest = json.loads(
         (ROOT / "standards" / "standards-manifest.json").read_text(encoding="utf-8")
     )
-    version = next(
-        entry["version"] for entry in manifest["standards"] if entry["id"] == "otdp"
-    )
+    version = next(entry["version"] for entry in manifest["standards"] if entry["id"] == "otdp")
     body: dict[str, Any] = json.loads(
         (EXAMPLES / "class-logic_analyser.json").read_text(encoding="utf-8")
     )
@@ -79,9 +77,7 @@ def _base_descriptor() -> dict[str, Any]:
 def _write_package(package: Path, descriptor: dict[str, Any]) -> Path:
     """Write the package: the descriptor plus any declared file at the
     pinned digest; return the descriptor path."""
-    configuration = (
-        descriptor.get("integration", {}).get("adapter", {}).get("configuration")
-    )
+    configuration = descriptor.get("integration", {}).get("adapter", {}).get("configuration")
     if configuration:
         triple = configuration["files"][0]
         relative = triple["path"]
@@ -111,8 +107,7 @@ def _admit_package(tmp_path: Path, descriptor_path: Path) -> dict[str, Any]:
         "commissioning": "commissioning.json",
     }
     graph = {
-        name: json.loads((FIXTURES / filename).read_text())
-        for name, filename in filenames.items()
+        name: json.loads((FIXTURES / filename).read_text()) for name, filename in filenames.items()
     }
     descriptor_paths = {
         "psu": descriptor_path,
@@ -129,9 +124,7 @@ def _admit_package(tmp_path: Path, descriptor_path: Path) -> dict[str, Any]:
         raw = descriptor_paths[str(device["id"])].read_bytes()
         doc = json.loads(raw)
         device["descriptor"]["id"] = doc["id"]
-        device["descriptor"]["version"] = doc.get(
-            "descriptor_version", doc.get("version")
-        )
+        device["descriptor"]["version"] = doc.get("descriptor_version", doc.get("version"))
         device["descriptor"]["sha256"] = hashlib.sha256(raw).hexdigest()
     bench["policy"]["sha256"] = hashlib.sha256(policy_path.read_bytes()).hexdigest()
     bench["package_lock"]["sha256"] = hashlib.sha256(lock_path.read_bytes()).hexdigest()
@@ -236,9 +229,7 @@ def test_escaping_path_refuses(tmp_path: Path) -> None:
     package = tmp_path / "escape"
     package.mkdir()
     descriptor = _base_descriptor()
-    descriptor["integration"]["adapter"]["configuration"]["files"][0]["path"] = (
-        "../escape.bin"
-    )
+    descriptor["integration"]["adapter"]["configuration"]["files"][0]["path"] = "../escape.bin"
     slot = _write_package(package, descriptor)
     message = _admit_refusal(tmp_path, slot)
     assert "adapter_config_invalid:" in message, message
@@ -248,9 +239,7 @@ def test_absolute_path_refuses(tmp_path: Path) -> None:
     package = tmp_path / "absolute"
     package.mkdir()
     descriptor = _base_descriptor()
-    descriptor["integration"]["adapter"]["configuration"]["files"][0]["path"] = (
-        "/etc/image.bin"
-    )
+    descriptor["integration"]["adapter"]["configuration"]["files"][0]["path"] = "/etc/image.bin"
     slot = _write_package(package, descriptor)
     message = _admit_refusal(tmp_path, slot)
     assert "adapter_config_invalid:" in message, message
@@ -260,9 +249,7 @@ def test_colon_path_refuses(tmp_path: Path) -> None:
     package = tmp_path / "colon"
     package.mkdir()
     descriptor = _base_descriptor()
-    descriptor["integration"]["adapter"]["configuration"]["files"][0]["path"] = (
-        "C:device-image.bin"
-    )
+    descriptor["integration"]["adapter"]["configuration"]["files"][0]["path"] = "C:device-image.bin"
     slot = _write_package(package, descriptor)
     message = _admit_refusal(tmp_path, slot)
     assert "adapter_config_invalid:" in message, message
@@ -292,9 +279,7 @@ def test_absent_file_refuses_missing(tmp_path: Path) -> None:
     package = tmp_path / "absent"
     package.mkdir()
     descriptor = _base_descriptor()
-    descriptor["integration"]["adapter"]["configuration"]["files"][0]["path"] = (
-        "not-there.bin"
-    )
+    descriptor["integration"]["adapter"]["configuration"]["files"][0]["path"] = "not-there.bin"
     slot = package / "descriptor.json"
     slot.write_text(json.dumps(descriptor, indent=2) + "\n")
     message = _admit_refusal(tmp_path, slot)

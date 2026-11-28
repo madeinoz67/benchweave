@@ -64,15 +64,15 @@ def worst_case_body_ms(steps: list[dict[str, Any]]) -> int:
         elif kind == "delay":
             total += step["duration_ms"]
         elif kind == "if":
-            total += max(worst_case_body_ms(step["then"]),
-                         worst_case_body_ms(step.get("else", [])))
+            total += max(worst_case_body_ms(step["then"]), worst_case_body_ms(step.get("else", [])))
         elif kind == "repeat":
             total += step["count"] * worst_case_body_ms(step["steps"])
     return total
 
 
-def _walk(steps: list[dict[str, Any]], visible: list[str],
-          block_id: str) -> Iterator[tuple[dict[str, Any], frozenset[str], str]]:
+def _walk(
+    steps: list[dict[str, Any]], visible: list[str], block_id: str
+) -> Iterator[tuple[dict[str, Any], frozenset[str], str]]:
     """Yield each step with the IDs visible to it and its block path.
 
     A step sees the enclosing prefix plus the earlier siblings of its own
@@ -279,9 +279,11 @@ def _check_capture_declared(
         )
     formats = descriptor.get("capture_formats")
     limits = descriptor.get("capture_limits")
-    if not descriptor.get("artifact_writer") or not isinstance(
-        formats, list
-    ) or not isinstance(limits, dict):
+    if (
+        not descriptor.get("artifact_writer")
+        or not isinstance(formats, list)
+        or not isinstance(limits, dict)
+    ):
         raise AdmissionRejected(
             f"capture_undeclared: step {sid!r} at {where} captures on device "
             f"{device_id!r}, which declares no capture surface (artifact_writer "
@@ -388,9 +390,7 @@ def _parse_utc(text: str, label: str) -> datetime:
     try:
         moment = datetime.fromisoformat(text)
     except ValueError as exc:
-        raise AdmissionRejected(
-            f"expired: {label} {text!r} is not an ISO-8601 timestamp"
-        ) from exc
+        raise AdmissionRejected(f"expired: {label} {text!r} is not an ISO-8601 timestamp") from exc
     if moment.tzinfo is None:
         moment = moment.replace(tzinfo=UTC)
     return moment

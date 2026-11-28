@@ -47,9 +47,11 @@ from benchweave.state.store import Store
 BENCH_ID = "sim-bench"
 SOURCES = (
     Path(__file__).resolve().parent.parent.parent
-    / "src" / "benchweave" / "interfaces" / "ui_read.py",
-    Path(__file__).resolve().parent.parent.parent
-    / "src" / "benchweave" / "interfaces" / "ui.py",
+    / "src"
+    / "benchweave"
+    / "interfaces"
+    / "ui_read.py",
+    Path(__file__).resolve().parent.parent.parent / "src" / "benchweave" / "interfaces" / "ui.py",
 )
 
 #: The nine §C.3 codes the read wire cannot produce naturally in this
@@ -74,9 +76,7 @@ INDUCED_CODES = (
 def gateway(tmp_path_factory: pytest.TempPathFactory) -> Any:
     data_dir = tmp_path_factory.mktemp("ui-observe")
     app = build_ui_gateway(data_dir, name="observe")
-    store = Store.open(
-        str(data_dir / "state-observe.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(data_dir / "state-observe.sqlite"), check_same_thread=False)
     content = ContentStore(store)
     session = live_session(app)
     control = app.state.ui_sessions.exchange(
@@ -116,9 +116,7 @@ def gateway(tmp_path_factory: pytest.TempPathFactory) -> Any:
             "version": str(binding["contract_version"]),
             "sha256": hashlib.sha256(raw).hexdigest(),
         }
-        operations.run_start(
-            control_identity, BENCH_ID, str(ref["id"]), ref, 1, None
-        )
+        operations.run_start(control_identity, BENCH_ID, str(ref["id"]), ref, 1, None)
         yield SimpleNamespace(
             app=app,
             client=client,
@@ -174,9 +172,7 @@ def test_observe_session_sees_every_observe_tier_view(gateway: SimpleNamespace) 
     pages = {
         "/ui/": "data-bw-gateway-strip",
         f"/ui/benches/{BENCH_ID}": "data-bw-bench-id",
-        f"/ui/benches/{BENCH_ID}/devices/{gateway.device['device_id']}": (
-            "data-bw-device-page"
-        ),
+        f"/ui/benches/{BENCH_ID}/devices/{gateway.device['device_id']}": ("data-bw-device-page"),
         f"/ui/runs/{run['run_id']}": "data-bw-run-id",
         f"/ui/evidence/{evidence_id}": "data-bw-evidence-id",
     }
@@ -311,9 +307,7 @@ def test_malformed_document_digest_is_invalid_request(gateway: SimpleNamespace) 
     malformed = gateway.client.get("/ui/documents/not-a-digest", cookies=cookie)
     assert malformed.status_code == 400
     assert 'data-bw-refusal-code="invalid_request"' in malformed.text
-    unknown = gateway.client.get(
-        "/ui/documents/" + "0" * 64, cookies=cookie
-    )
+    unknown = gateway.client.get("/ui/documents/" + "0" * 64, cookies=cookie)
     assert unknown.status_code == 404
     assert 'data-bw-refusal-code="not_found"' in unknown.text
 
@@ -344,14 +338,10 @@ def test_expired_session_renders_unauthenticated(
     record = sessions.exchange(code)
     original_now = sessions._now
     with TestClient(app, base_url="http://testserver:8125") as client:
-        fresh = client.get(
-            "/ui/benches/sim-bench", cookies={"bw_session": record.session_id}
-        )
+        fresh = client.get("/ui/benches/sim-bench", cookies={"bw_session": record.session_id})
         assert fresh.status_code == 200
         sessions._now = lambda: NOW_EPOCH + 7200
-        expired = client.get(
-            "/ui/benches/sim-bench", cookies={"bw_session": record.session_id}
-        )
+        expired = client.get("/ui/benches/sim-bench", cookies={"bw_session": record.session_id})
     sessions._now = original_now
     assert expired.status_code == 401
     assert 'data-bw-refusal-code="unauthenticated"' in expired.text

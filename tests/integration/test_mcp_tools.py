@@ -42,9 +42,7 @@ from benchweave.vendoring import active_contract_family
 
 # D1 (issue #450 §3-D1): manifest-active, never a version literal.
 CORPUS = active_contract_family("interface")
-VENDORED = json.loads(
-    (CORPUS / "mcp-tools.json").read_text(encoding="utf-8")
-)
+VENDORED = json.loads((CORPUS / "mcp-tools.json").read_text(encoding="utf-8"))
 VENDORED_TOOLS = {
     t["name"]: t
     for t in (VENDORED["tools"] if isinstance(VENDORED, dict) and "tools" in VENDORED else VENDORED)
@@ -122,9 +120,9 @@ def test_served_tool_set_and_schemas_equal_vendored_corpus(seam_app: FastMCP) ->
         # a top-level ``type``; the vendored outputSchema is a bare oneOf
         # whose branches are all objects, so the pin adds the one required
         # key — semantically a no-op, everything else verbatim.
-        assert tool.output_schema == {
-            **VENDORED_TOOLS[name]["outputSchema"], "type": "object"
-        }, f"{name} output schema drifted from the vendored corpus"
+        assert tool.output_schema == {**VENDORED_TOOLS[name]["outputSchema"], "type": "object"}, (
+            f"{name} output schema drifted from the vendored corpus"
+        )
         annotations = tool.annotations
         assert annotations is not None, f"{name} annotations not pinned"
         assert (
@@ -134,9 +132,7 @@ def test_served_tool_set_and_schemas_equal_vendored_corpus(seam_app: FastMCP) ->
 
 
 def test_tool_names_match_catalog_mcp_fields() -> None:
-    catalog = json.loads(
-        (CORPUS / "operation-catalog.json").read_text(encoding="utf-8")
-    )
+    catalog = json.loads((CORPUS / "operation-catalog.json").read_text(encoding="utf-8"))
     with_mcp = {op["mcp_tool"] for op in catalog["operations"] if op["mcp_tool"]}
     assert with_mcp == set(EXPECTED_17)  # admin ops deliberately absent
 
@@ -177,9 +173,7 @@ def _post(
         "Accept": "application/json, text/event-stream",
     }
     headers.update(extra_headers or {})
-    response = httpx.post(
-        url, content=json.dumps(payload).encode(), headers=headers, timeout=10.0
-    )
+    response = httpx.post(url, content=json.dumps(payload).encode(), headers=headers, timeout=10.0)
     status = response.status_code
     response_headers = {k.lower(): v for k, v in response.headers.items()}
     if status >= 400:
@@ -310,9 +304,7 @@ def test_live_mount_valid_token_calls_gateway_info_and_serves_wire_schemas(
             # vendored corpus minus `$defs` (serve-time dereference
             # middleware); everything else survives byte-exact.
             assert wire_tool["inputSchema"] == {
-                key: value
-                for key, value in vendored_schema.items()
-                if key != "$defs"
+                key: value for key, value in vendored_schema.items() if key != "$defs"
             }, f"{wire_tool['name']} wire schema drifted"
 
 
@@ -532,8 +524,7 @@ def _prep_two_benches_two_devices_two_events(store: Store, content: ContentStore
     }
     for _ in range(2):
         append_bench_event(
-            store, "bench_changed", "sim-bench", None, evidence,
-            keep=None, now_iso=lambda: NOW_ISO
+            store, "bench_changed", "sim-bench", None, evidence, keep=None, now_iso=lambda: NOW_ISO
         )
 
 
@@ -642,9 +633,7 @@ def test_live_run_through_app_reaches_truthful_terminal(tmp_path: Path) -> None:
     build_run spools+admits+executes on its own thread, and run_get polls
     to a terminal state whose outcome comes from the durable record (the
     disclosed worker-death mode would land here as outcome_unknown)."""
-    binding_sha = hashlib.sha256(
-        (FIXTURES / "run-binding.json").read_bytes()
-    ).hexdigest()
+    binding_sha = hashlib.sha256((FIXTURES / "run-binding.json").read_bytes()).hexdigest()
     with _live_app(tmp_path) as url:
         token = _token({"stg:control"})
         session = _session(url, token)

@@ -358,9 +358,7 @@ def _corpus_state_token(corpus: Path) -> tuple[str, str]:
         # The loader's own posture for its own file: the read raises.
         raise FileNotFoundError(path)
 
-    return _digest("standards-manifest.json"), _digest(
-        "corpus-manifest.json", absent_as_empty=True
-    )
+    return _digest("standards-manifest.json"), _digest("corpus-manifest.json", absent_as_empty=True)
 
 
 @lru_cache(maxsize=512)
@@ -386,9 +384,7 @@ def _classify_cached(
         # Fail closed: a tree whose policy block carries no row for this
         # standard has broken governance data — classification is not a
         # guess.
-        raise StandardsError(
-            f"dependency_policy_invalid: no policy row for standard {standard!r}"
-        )
+        raise StandardsError(f"dependency_policy_invalid: no policy row for standard {standard!r}")
     if _DEV_PIN_SHAPE.fullmatch(pin):
         # The dev-pin arm (issue #218, design §3.6): a dev-shaped pin is
         # CLASSIFIED, never schema-dumped — it must name the manifest's one
@@ -531,9 +527,7 @@ def _classify_execution_pin(pin: object, *, corpus: Path | None = None) -> Descr
             ),
         )
     resolved = Path(corpus if corpus is not None else contract_family(_EXECUTION).parent)
-    return _classify_cached(
-        pin, str(resolved), *_corpus_state_token(resolved), _EXECUTION
-    )
+    return _classify_cached(pin, str(resolved), *_corpus_state_token(resolved), _EXECUTION)
 
 
 def _authorise_pin(
@@ -562,9 +556,7 @@ def _authorise_pin(
     # an unclassifiable record never reaches authorisation (review fold
     # R11c — the arm was unreachable and is deleted, not exercised).
     if record.status in ("retired", "unknown"):
-        prefix = (
-            "retired_identifier:" if record.status == "retired" else "version_unknown:"
-        )
+        prefix = "retired_identifier:" if record.status == "retired" else "version_unknown:"
         rest = (record.note or "").partition(":")[2].strip()
         # Single colon: the prefix constant already ends in one (issue #260's
         # rider — the execution lane's single-colon shape; the doubled
@@ -634,9 +626,7 @@ def _otdp_versioned_path(document_name: str, version: str | None) -> Path:
     return _otdp_versioned_schema_path(_otdp_corpus(), version, document_name)
 
 
-def _versioned_schema_path(
-    corpus: Path, standard: str, version: str, document_name: str
-) -> Path:
+def _versioned_schema_path(corpus: Path, standard: str, version: str, document_name: str) -> Path:
     """The corpus-parameterized versioned resolution, one mechanism for both
     families (issue #220 generalized the otdp half): file-exists, corpus
     row, digest — a pin's schema is served from digest-frozen retained
@@ -645,8 +635,7 @@ def _versioned_schema_path(
     path = corpus / relative
     if not path.is_file():
         raise AdmissionRejected(
-            f"version_unknown: {standard} {version} retains no {document_name} "
-            f"under {relative}"
+            f"version_unknown: {standard} {version} retains no {document_name} under {relative}"
         )
     raw = path.read_bytes()
     pinned = _corpus_row_pin(corpus, relative)
@@ -723,16 +712,12 @@ def _decode(
     if schema_filename is not None:
         error = next(
             iter(
-                _validator(schema_filename, contracts, routed_version).iter_errors(
-                    document.content
-                )
+                _validator(schema_filename, contracts, routed_version).iter_errors(document.content)
             ),
             None,
         )
         if error is not None:
-            raise AdmissionRejected(
-                f"schema: {logical} {error.json_path}: {error.message}"
-            )
+            raise AdmissionRejected(f"schema: {logical} {error.json_path}: {error.message}")
     return document.content, digest
 
 
@@ -791,9 +776,7 @@ def _check_semantic_mirrors(logical: str, descriptor: dict[str, Any]) -> None:
         # is the live one on 0.2.0-valid documents — the schema admits only
         # the two-number array form, so the SDK's dict branch cannot fire
         # there (the census pins this gateway as strictly stricter).
-        reversed_bounds = isinstance(bounds, dict) and bounds.get("min", 0) > bounds.get(
-            "max", 0
-        )
+        reversed_bounds = isinstance(bounds, dict) and bounds.get("min", 0) > bounds.get("max", 0)
         if not reversed_bounds and isinstance(bounds, list):
             reversed_bounds = (
                 len(bounds) == 2
@@ -835,9 +818,7 @@ def _check_issued_map(logical: str, descriptor: dict[str, Any]) -> dict[str, Any
             raise AdmissionRejected(
                 f"schema: {logical} issued_map: names undeclared action {action_id!r}"
             )
-        if not isinstance(fields, list) or not all(
-            isinstance(field, str) for field in fields
-        ):
+        if not isinstance(fields, list) or not all(isinstance(field, str) for field in fields):
             raise AdmissionRejected(
                 f"schema: {logical} issued_map: action {action_id!r} requires "
                 "a list of input field names"
@@ -888,9 +869,7 @@ def _corpus_known_otdp_features(version: str | None = None) -> frozenset[str]:
     known = _KNOWN_FEATURES.get(version)
     if known is None:
         schema = json.loads(
-            _otdp_versioned_path(DESCRIPTOR_SCHEMA_NAME, version).read_text(
-                encoding="utf-8"
-            )
+            _otdp_versioned_path(DESCRIPTOR_SCHEMA_NAME, version).read_text(encoding="utf-8")
         )
         lanes: set[str] = set()
 
@@ -907,9 +886,7 @@ def _corpus_known_otdp_features(version: str | None = None) -> frozenset[str]:
 
         sweep(schema)
         catalog = json.loads(
-            _otdp_versioned_path("device-profile-catalog.json", version).read_text(
-                encoding="utf-8"
-            )
+            _otdp_versioned_path("device-profile-catalog.json", version).read_text(encoding="utf-8")
         )
         profiles = {profile["id"] for profile in catalog["profiles"]}
         known = frozenset(lanes | profiles)
@@ -995,16 +972,13 @@ def _check_provider_mirror(
         else:
             detail = "the declared provider pins a different feature_id"
         raise AdmissionRejected(
-            f"schema: {logical} provider_transport_undeclared: {feature!r} "
-            f"is required but {detail}"
+            f"schema: {logical} provider_transport_undeclared: {feature!r} is required but {detail}"
         )
     known = _corpus_known_otdp_features(version)
     if provider_state is not None:
         known = known | provider_state.feature_ids()
     for feature in required:
-        if not feature.startswith("otdp.") or feature.startswith(
-            _PROVIDER_FEATURE_NAMESPACE
-        ):
+        if not feature.startswith("otdp.") or feature.startswith(_PROVIDER_FEATURE_NAMESPACE):
             continue
         if feature not in known:
             raise AdmissionRejected(
@@ -1052,9 +1026,7 @@ def _carries_ref(node: object) -> bool:
     return False
 
 
-def _validate_provider_contract(
-    logical: str, document: dict[str, Any], relative: str
-) -> None:
+def _validate_provider_contract(logical: str, document: dict[str, Any], relative: str) -> None:
     """A provider contract against the vendored schema plus the checks JSON
     Schema cannot express (mirror of the SDK's ``validate_transport_provider``):
     grammar-subschema meta-validation, the inline-only ``$ref`` ban,
@@ -1106,9 +1078,9 @@ def _validate_provider_contract(
     version = document["version"]
     urn_parts = document["id"].split(":")
     urn_name, urn_version = urn_parts[3], urn_parts[4]
-    feature_name, _, feature_version = (
-        document["feature_id"][len(_PROVIDER_FEATURE_NAMESPACE) :].rpartition("/")
-    )
+    feature_name, _, feature_version = document["feature_id"][
+        len(_PROVIDER_FEATURE_NAMESPACE) :
+    ].rpartition("/")
     if urn_version != version:
         raise AdmissionRejected(
             f"schema: {logical} provider_contract_invalid: {relative}: the id "
@@ -1147,9 +1119,7 @@ def _verify_adapter_configuration(
     configuration = adapter.get("configuration") if isinstance(adapter, dict) else None
     if configuration is None:
         return  # no declaration: nothing to verify, nothing granted
-    if not isinstance(configuration, dict) or not isinstance(
-        configuration.get("files"), list
-    ):
+    if not isinstance(configuration, dict) or not isinstance(configuration.get("files"), list):
         raise AdmissionRejected(
             f"schema: {logical} adapter_config_invalid: the adapter "
             "configuration declaration is not an object with a files array"
@@ -1185,9 +1155,7 @@ def _verify_adapter_configuration(
                 f"file id {config_id!r} is not unique (S21)"
             )
         if relative in seen_paths:
-            triple = next(
-                item for item in configuration["files"] if item.get("path") == relative
-            )
+            triple = next(item for item in configuration["files"] if item.get("path") == relative)
             raise AdmissionRejected(
                 f"schema: {logical} adapter_config_invalid: configuration "
                 f"file path {relative!r} is not unique (S21): ids "
@@ -1216,9 +1184,7 @@ def _verify_adapter_configuration(
                         "crosses a symlink; configuration files resolve through "
                         "a strict no-follow posture"
                     )
-            if not target.is_file() or not target.resolve().is_relative_to(
-                package_root.resolve()
-            ):
+            if not target.is_file() or not target.resolve().is_relative_to(package_root.resolve()):
                 raise AdmissionRejected(
                     f"schema: {logical} adapter_config_missing: {relative!r} "
                     "does not name a contained regular file in the descriptor's "
@@ -1250,9 +1216,7 @@ def _verify_adapter_configuration(
             )
 
 
-def _verify_provider_pin(
-    logical: str, descriptor: dict[str, Any], descriptor_path: Path
-) -> None:
+def _verify_provider_pin(logical: str, descriptor: dict[str, Any], descriptor_path: Path) -> None:
     """Resolve and verify the descriptor's pinned provider contract.
 
     Mirror of the SDK's ``verify_provider_pin``, run at descriptor
@@ -1302,9 +1266,7 @@ def _verify_provider_pin(
                     "crosses a symlink; provider pins resolve through a "
                     "strict no-follow posture"
                 )
-        if not target.is_file() or not target.resolve().is_relative_to(
-            package_root.resolve()
-        ):
+        if not target.is_file() or not target.resolve().is_relative_to(package_root.resolve()):
             raise AdmissionRejected(
                 f"schema: {logical} provider_contract_missing: {relative!r} "
                 "does not name a contained regular file in the descriptor's "
@@ -1350,10 +1312,9 @@ def _verify_provider_pin(
             "provider pins decode through the exact-byte decoder (strict UTF-8)"
         ) from exc
     _validate_provider_contract(logical, contract.content, relative)
-    if (
-        contract.content.get("feature_id") != provider.get("feature_id")
-        or contract.content.get("id") != provider.get("id")
-    ):
+    if contract.content.get("feature_id") != provider.get("feature_id") or contract.content.get(
+        "id"
+    ) != provider.get("id"):
         raise AdmissionRejected(
             f"schema: {logical} provider_contract_invalid: the pinned contract "
             f"at {relative!r} does not declare the descriptor's provider "
@@ -1461,9 +1422,7 @@ def _adapter_api_const(version: str) -> str:
 @lru_cache(maxsize=512)
 def _adapter_api_const_cached(corpus_text: str, version: str) -> str:
     schema = json.loads(
-        _otdp_versioned_schema_path(Path(corpus_text), version).read_text(
-            encoding="utf-8"
-        )
+        _otdp_versioned_schema_path(Path(corpus_text), version).read_text(encoding="utf-8")
     )
     try:
         const = schema["$defs"]["adapter"]["properties"]["api_version"]["const"]
@@ -1525,9 +1484,9 @@ def _check_cross_constraints(execution_version: str, pins: dict[str, DescriptorP
                     f"{record.otdp_version!r} — not a three-component "
                     "version; the cross-constraint row cannot judge it"
                 )
-            if otdp_requirement is not None and not parse_interval(
-                otdp_requirement
-            ).contains(record.otdp_version):
+            if otdp_requirement is not None and not parse_interval(otdp_requirement).contains(
+                record.otdp_version
+            ):
                 raise AdmissionRejected(
                     f"cross_constraint_violation: descriptor[{device_id}] pins "
                     f"{_OTDP}@{record.otdp_version} but this bench validates "
@@ -1535,9 +1494,10 @@ def _check_cross_constraints(execution_version: str, pins: dict[str, DescriptorP
                     f"cross-constraint row requires {_OTDP} {otdp_requirement} "
                     f"({row.evidence})"
                 )
-            if adapter_requirement is not None and _adapter_api_const(
-                record.otdp_version
-            ) != adapter_requirement:
+            if (
+                adapter_requirement is not None
+                and _adapter_api_const(record.otdp_version) != adapter_requirement
+            ):
                 raise AdmissionRejected(
                     f"cross_constraint_violation: descriptor[{device_id}] pins "
                     f"{_OTDP}@{record.otdp_version} whose adapter API is "
@@ -1590,18 +1550,19 @@ def _check_run_floor(pins: dict[str, DescriptorPin], contracts: Path) -> None:
                     f"{record.otdp_version!r} — not a three-component "
                     "version; the implemented-dialect floor cannot judge it"
                 )
-            if otdp_requirement is not None and not parse_interval(
-                otdp_requirement
-            ).contains(record.otdp_version):
+            if otdp_requirement is not None and not parse_interval(otdp_requirement).contains(
+                record.otdp_version
+            ):
                 raise AdmissionRejected(
                     f"cross_constraint_violation: descriptor[{device_id}] pins "
                     f"{_OTDP}@{record.otdp_version} but this gateway runs "
                     f"execution@{contracts.name}, whose implemented-dialect "
                     f"row requires {_OTDP} {otdp_requirement} ({row.evidence})"
                 )
-            if adapter_requirement is not None and _adapter_api_const(
-                record.otdp_version
-            ) != adapter_requirement:
+            if (
+                adapter_requirement is not None
+                and _adapter_api_const(record.otdp_version) != adapter_requirement
+            ):
                 raise AdmissionRejected(
                     f"cross_constraint_violation: descriptor[{device_id}] pins "
                     f"{_OTDP}@{record.otdp_version} whose adapter API is "
@@ -1714,9 +1675,7 @@ def _check_unattended_grant(
             "covered"
         )
     try:
-        window_exceeded = (
-            now + timedelta(milliseconds=body_ms + protection_ms) > expires
-        )
+        window_exceeded = now + timedelta(milliseconds=body_ms + protection_ms) > expires
     except (TypeError, OverflowError) as exc:
         # The window leg's own fail-closed clause (NIT-1 fold): execution
         # 0.1.0 caps neither budget field, so a schema-valid budget can
@@ -1757,9 +1716,7 @@ def _provider_grant_facts(
     connection with no commissioned endpoint (the grant construction owns
     that refusal)."""
     transport = descriptor.get("transport")
-    if not isinstance(transport, dict) or not isinstance(
-        transport.get("provider"), dict
-    ):
+    if not isinstance(transport, dict) or not isinstance(transport.get("provider"), dict):
         return None
     provider = transport["provider"]
     provider_id = provider.get("id")
@@ -1772,11 +1729,7 @@ def _provider_grant_facts(
     )
     if entry is None:
         return None
-    identity = (
-        endpoints.resolve(transport.get("connection_key"))
-        if endpoints is not None
-        else None
-    )
+    identity = endpoints.resolve(transport.get("connection_key")) if endpoints is not None else None
     if identity is None:
         return None
     return {
@@ -1836,9 +1789,7 @@ def check_provider_grant_window(
                 "not demonstrably covered"
             )
         try:
-            window_exceeded = (
-                now + timedelta(milliseconds=body_ms + protection_ms) > expires
-            )
+            window_exceeded = now + timedelta(milliseconds=body_ms + protection_ms) > expires
         except (TypeError, OverflowError) as exc:
             raise AdmissionRejected(
                 f"provider_grant_window_exceeded: {label}: now_wall "
@@ -1883,13 +1834,10 @@ def _project_full_form(
     record = classify_descriptor_pin(pin)
     ack: dict[str, Any] | None = None
     classifiable = isinstance(pin, str) and (
-        VERSION_PATTERN.fullmatch(pin) is not None
-        or _DEV_PIN_SHAPE.fullmatch(pin) is not None
+        VERSION_PATTERN.fullmatch(pin) is not None or _DEV_PIN_SHAPE.fullmatch(pin) is not None
     )
     if classifiable:
-        ack = _authorise_pin(
-            logical, record, acknowledged_pin=acknowledged_pin, now_wall=now_wall
-        )
+        ack = _authorise_pin(logical, record, acknowledged_pin=acknowledged_pin, now_wall=now_wall)
     # An unclassifiable pin validates against the ACTIVE schema: the const
     # error is the honest refusal (the ack gate is for classified pins only).
     version = record.otdp_version if classifiable else None
@@ -1957,9 +1905,7 @@ def _project_full_form(
     capture_formats = descriptor.get("capture_formats")
     capture_limits = descriptor.get("capture_limits")
     if isinstance(capture_formats, list) and isinstance(capture_limits, dict):
-        view["capture_formats"] = [
-            fmt for fmt in capture_formats if isinstance(fmt, str)
-        ]
+        view["capture_formats"] = [fmt for fmt in capture_formats if isinstance(fmt, str)]
         view["capture_limits"] = {
             str(key): capture_limits[key]
             for key in ("max_samples", "max_bytes")
@@ -1982,9 +1928,7 @@ def _project_full_form(
             if isinstance(parameter.get("read_policy"), dict)
             and parameter["read_policy"].get("side_effect") == "state_change"
         )
-    configuration = (
-        descriptor.get("integration", {}).get("adapter", {}).get("configuration")
-    )
+    configuration = descriptor.get("integration", {}).get("adapter", {}).get("configuration")
     if isinstance(configuration, dict) and isinstance(configuration.get("files"), list):
         # The adapter-configuration facts (issue #447, the CON-10
         # amendment in the capture-keys style): the
@@ -1996,11 +1940,7 @@ def _project_full_form(
         # runs inside the same device loop the mirror completes before
         # admission returns.
         view["adapter_configuration"] = {
-            "files": [
-                dict(entry)
-                for entry in configuration["files"]
-                if isinstance(entry, dict)
-            ]
+            "files": [dict(entry) for entry in configuration["files"] if isinstance(entry, dict)]
         }
     if derived is not None:
         view["derived_variables"] = derived
@@ -2115,9 +2055,7 @@ def _refuse_execution_pin(record: DescriptorPin, *, noun: str) -> None:
         # the subject's own pin in prose instead of splicing a second bare
         # ``standard`` after the logical name (the routing fold's row 5,
         # generalized over the noun).
-        raise AdmissionRejected(
-            f"{prefix} {noun} contract_version {record.otdp_version}; {rest}"
-        )
+        raise AdmissionRejected(f"{prefix} {noun} contract_version {record.otdp_version}; {rest}")
     raise AdmissionRejected(f"{prefix} {noun} {rest}")
 
 
@@ -2255,8 +2193,8 @@ def admit_documents(
                 provider_connections, provider_state
             )
 
-    execution_version, contracts_dir, routed_version, execution_pin = (
-        _route_execution_contracts(bench_path, contracts)
+    execution_version, contracts_dir, routed_version, execution_pin = _route_execution_contracts(
+        bench_path, contracts
     )
 
     procedure, procedure_digest = _decode(
@@ -2404,9 +2342,7 @@ def admit_documents(
         # (inside the projection above), then the descriptor-relative pin —
         # with the gateway-only admission row last: only the gateway can
         # see commissioned state.
-        _verify_provider_pin(
-            f"descriptor[{device_id}]", descriptor, descriptor_paths[device_id]
-        )
+        _verify_provider_pin(f"descriptor[{device_id}]", descriptor, descriptor_paths[device_id])
         # The adapter-configuration mirror (issue #447): total on a present
         # `configuration`, no-op on absence (the adapter_permissions
         # posture — a malformed shape grants nothing and refuses loudly).
@@ -2414,9 +2350,7 @@ def admit_documents(
         _verify_adapter_configuration(
             f"descriptor[{device_id}]", descriptor, descriptor_paths[device_id]
         )
-        _check_provider_admission(
-            f"descriptor[{device_id}]", descriptor, provider_state, now_wall
-        )
+        _check_provider_admission(f"descriptor[{device_id}]", descriptor, provider_state, now_wall)
         # The provider-grant facts (issue #568, design §2.5): recorded when
         # the declaration resolves a commissioned endpoint — the event lands
         # beside devices_pinned on the run's stream, and the grant
@@ -2503,6 +2437,4 @@ def adapter_permissions(descriptor: dict[str, Any]) -> frozenset[str]:
     permissions = adapter.get("permissions")
     if not isinstance(permissions, list):
         return frozenset()
-    return frozenset(
-        permission for permission in permissions if isinstance(permission, str)
-    )
+    return frozenset(permission for permission in permissions if isinstance(permission, str))

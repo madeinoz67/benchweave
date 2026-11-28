@@ -101,7 +101,7 @@ def _render_classref_logic_analyser(context: PanelContext) -> Markup:
             f'data-surface="raised" style="grid-column: span 12">'
             f"<h4>Lanes</h4>"
             f'<ul class="bw-lane-skeleton" data-bw-lane-skeleton>'
-            f'{"".join(lane_rows)}</ul>'
+            f"{''.join(lane_rows)}</ul>"
             f'<p class="bw-plot-note">no plotted data</p></section>'
         )
     if run_buttons:
@@ -111,12 +111,9 @@ def _render_classref_logic_analyser(context: PanelContext) -> Markup:
             f'data-surface="raised" style="grid-column: span 12">'
             f"<h4>Run</h4>{''.join(run_buttons)}</section>"
         )
-    body = "".join(sections) or (
-        '<p class="bw-panel-note">No bound targets to compose.</p>'
-    )
+    body = "".join(sections) or ('<p class="bw-panel-note">No bound targets to compose.</p>')
     return Markup(  # noqa: S704 - escape()d rows and fixed literals only
-        f'<div class="bw-panel-host" data-bw-panel="{escape(context.panel_id)}">'
-        f"{body}</div>"
+        f'<div class="bw-panel-host" data-bw-panel="{escape(context.panel_id)}">{body}</div>'
     )
 
 
@@ -168,9 +165,7 @@ def panel_markup(
     # SERVED corpus (corpus_root()) — a call that skipped the check would
     # render the composition against reference bytes whose version it
     # never verified (R4's skew, via the None arm).
-    served = served_family_version(
-        corpus_path if corpus_path is not None else corpus_root()
-    )
+    served = served_family_version(corpus_path if corpus_path is not None else corpus_root())
     if served != panel.corpus_pin:
         return Markup(  # noqa: S704 - fixed literals + derived strings
             f'<div class="bw-panel-host" data-bw-panel-version-skew>'

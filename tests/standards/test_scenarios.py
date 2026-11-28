@@ -38,8 +38,13 @@ PIN_KEY = "plugin-ui/0.4.0/ui-manifest.schema.json"
 DOC_README = "standards/plugin-ui/0.4.0/README.md"
 PARITY = "src/benchweave/presentation/contracts.py"
 ALL_IDS = {
-    "otdp", "registry", "execution", "interface",
-    "plugin-ui", "plugin-ui-preview", "plugin-ui-class-reference",
+    "otdp",
+    "registry",
+    "execution",
+    "interface",
+    "plugin-ui",
+    "plugin-ui-preview",
+    "plugin-ui-class-reference",
 }
 
 
@@ -113,9 +118,7 @@ def _bump_version(repo: Path) -> None:
     list re-points at it, and the policy range widens to cover it (the
     active version must sit inside the served set, and the served set is
     bounded by the range)."""
-    document: dict[str, Any] = json.loads(
-        (repo / "standards/standards-manifest.json").read_bytes()
-    )
+    document: dict[str, Any] = json.loads((repo / "standards/standards-manifest.json").read_bytes())
     entry = next(s for s in document["standards"] if s["id"] == STANDARD)
     assert entry["version"] == OLD_VERSION
     entry["version"] = NEW_VERSION
@@ -149,12 +152,8 @@ def _bump_version(repo: Path) -> None:
                 (repo / "standards" / new_row["path"]).read_bytes()
             ).hexdigest()
             corpus["files"].append(new_row)
-    (repo / "standards/corpus-manifest.json").write_text(
-        json.dumps(corpus, indent=2) + "\n"
-    )
-    (repo / "standards/standards-manifest.json").write_text(
-        json.dumps(document, indent=2) + "\n"
-    )
+    (repo / "standards/corpus-manifest.json").write_text(json.dumps(corpus, indent=2) + "\n")
+    (repo / "standards/standards-manifest.json").write_text(json.dumps(document, indent=2) + "\n")
 
 
 def _repin(repo: Path) -> None:

@@ -90,9 +90,7 @@ def _resolve_roles(docs: AdmittedDocuments) -> ResolvedBinding:
         if role in device_by_role:
             raise BindingError(f"duplicate_role: {role!r} is bound more than once")
         if device_id not in bench_devices:
-            raise BindingError(
-                f"unknown_device: {device_id!r} is not a commissioned bench device"
-            )
+            raise BindingError(f"unknown_device: {device_id!r} is not a commissioned bench device")
         device_by_role[role] = device_id
         channels_by_role[role] = {
             str(alias): str(channel) for alias, channel in entry["channels"].items()
@@ -190,9 +188,7 @@ def _resource_index(docs: AdmittedDocuments) -> dict[str, dict[str, Any]]:
     for resource in docs.bench["resources"]:
         resource_id = str(resource["id"])
         if resource_id in by_id:
-            raise BindingError(
-                f"duplicate_resource: {resource_id!r} is declared more than once"
-            )
+            raise BindingError(f"duplicate_resource: {resource_id!r} is declared more than once")
         by_id[resource_id] = resource
     return by_id
 
@@ -225,8 +221,7 @@ def _check_resource_graph(by_id: dict[str, dict[str, Any]]) -> None:
                 continue
             if resource_id in visiting:
                 raise BindingError(
-                    f"resource_cycle: {resource_id!r} participates in a "
-                    "dependency cycle"
+                    f"resource_cycle: {resource_id!r} participates in a dependency cycle"
                 )
             if resource_id in done:
                 continue
@@ -303,8 +298,7 @@ def reserve(
     """
     if bench_id != str(docs.bench["id"]):
         raise BindingError(
-            f"bench_mismatch: lease bench {bench_id!r} is not the bound bench "
-            f"{docs.bench['id']!r}"
+            f"bench_mismatch: lease bench {bench_id!r} is not the bound bench {docs.bench['id']!r}"
         )
     resolved = resolve_binding(docs)
     by_id = _resource_index(docs)
@@ -340,9 +334,7 @@ def release(store: Store, reservation: Reservation, now_wall: str) -> None:
     store is a defect and surfaces unchanged.
     """
     try:
-        store.release_lease(
-            reservation.lease.bench_id, reservation.lease.sequence, now_wall
-        )
+        store.release_lease(reservation.lease.bench_id, reservation.lease.sequence, now_wall)
     except ValueError as error:
         if str(error).startswith("no active lease"):
             return

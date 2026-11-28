@@ -45,9 +45,7 @@ def test_nothing_outside_contract_harness_imports_it() -> None:
 
 
 def test_runtime_dependency_set_is_jinja2_and_markupsafe_only() -> None:
-    pyproject = tomllib.loads(
-        (PACKAGE_SRC.parent / "pyproject.toml").read_text(encoding="utf-8")
-    )
+    pyproject = tomllib.loads((PACKAGE_SRC.parent / "pyproject.toml").read_text(encoding="utf-8"))
     dependencies = set(pyproject["project"]["dependencies"])
     assert dependencies == {"jinja2>=3.1", "markupsafe>=3.0"}
     # pytest must not be a runtime dependency (test-only, the test group).

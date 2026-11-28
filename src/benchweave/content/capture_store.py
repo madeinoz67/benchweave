@@ -75,9 +75,11 @@ _PAYLOAD_ID_PREFIX = "pay:"
 
 
 def _lane(capture_id: str | None) -> str:
-    return "payload" if isinstance(capture_id, str) and capture_id.startswith(
-        _PAYLOAD_ID_PREFIX
-    ) else "capture"
+    return (
+        "payload"
+        if isinstance(capture_id, str) and capture_id.startswith(_PAYLOAD_ID_PREFIX)
+        else "capture"
+    )
 
 
 _STATE_STAGED = "staged"
@@ -163,9 +165,7 @@ class CaptureStagingStore:
         exception.capture_stamp = CaptureStamp(_WRITER_STAMP_TOKEN, capture_id)
         return exception
 
-    def _quota(
-        self, exception: CaptureQuotaExceeded, capture_id: str
-    ) -> CaptureQuotaExceeded:
+    def _quota(self, exception: CaptureQuotaExceeded, capture_id: str) -> CaptureQuotaExceeded:
         exception.capture_stamp = CaptureStamp(_WRITER_STAMP_TOKEN, capture_id)
         return exception
 
@@ -222,15 +222,11 @@ class CaptureStagingStore:
             ).fetchone()
             if existing is not None:
                 raise self._reject(
-                    CaptureFinaliseRejected(
-                        f"capture id already exists: {capture_id!r}"
-                    ),
+                    CaptureFinaliseRejected(f"capture id already exists: {capture_id!r}"),
                     capture_id,
                 )
             used = self._used_bytes_locked(context_key)
-            allowance = min(
-                self._max_capture_bytes, self._max_dataset_bytes - used
-            )
+            allowance = min(self._max_capture_bytes, self._max_dataset_bytes - used)
             if max_bytes > allowance:
                 raise self._quota(
                     CaptureQuotaExceeded(
@@ -318,9 +314,7 @@ class CaptureStagingStore:
             ).fetchone()
             if existing is not None:
                 raise self._reject(
-                    CaptureFinaliseRejected(
-                        f"payload id already exists: {payload_id!r}"
-                    ),
+                    CaptureFinaliseRejected(f"payload id already exists: {payload_id!r}"),
                     payload_id,
                 )
             used = self._used_bytes_locked(context_key)
@@ -386,8 +380,7 @@ class CaptureStagingStore:
     def staged_bytes(self, capture_id: str) -> int:
         """Bytes staged so far for a capture (the append-path truth)."""
         found = self._conn.execute(
-            "SELECT COALESCE(SUM(byte_length), 0) FROM capture_chunks"
-            " WHERE capture_id = ?",
+            "SELECT COALESCE(SUM(byte_length), 0) FROM capture_chunks WHERE capture_id = ?",
             (capture_id,),
         ).fetchone()
         return int(found[0])
@@ -427,9 +420,7 @@ class CaptureStagingStore:
             staged = self._staged_row(capture_id)
             if staged is None:
                 raise self._reject(
-                    CaptureFinaliseRejected(
-                        f"unknown {_lane(capture_id)} id: {capture_id!r}"
-                    ),
+                    CaptureFinaliseRejected(f"unknown {_lane(capture_id)} id: {capture_id!r}"),
                     capture_id,
                 )
             row_context, state, reserved, _fmt, _count = staged
@@ -461,8 +452,7 @@ class CaptureStagingStore:
                     capture_id,
                 )
             seq = self._conn.execute(
-                "SELECT COALESCE(MAX(seq), -1) + 1 FROM capture_chunks"
-                " WHERE capture_id = ?",
+                "SELECT COALESCE(MAX(seq), -1) + 1 FROM capture_chunks WHERE capture_id = ?",
                 (capture_id,),
             ).fetchone()[0]
             self._conn.execute(
@@ -530,9 +520,7 @@ class CaptureStagingStore:
             staged = self._staged_row(capture_id)
             if staged is None:
                 raise self._reject(
-                    CaptureFinaliseRejected(
-                        f"unknown {_lane(capture_id)} id: {capture_id!r}"
-                    ),
+                    CaptureFinaliseRejected(f"unknown {_lane(capture_id)} id: {capture_id!r}"),
                     capture_id,
                 )
             row_context, state, _reserved, fmt, sample_count = staged
@@ -573,8 +561,7 @@ class CaptureStagingStore:
             recompute = hashlib.sha256()
             payload = bytearray()
             for chunk in self._conn.execute(
-                "SELECT data FROM capture_chunks WHERE capture_id = ?"
-                " ORDER BY seq",
+                "SELECT data FROM capture_chunks WHERE capture_id = ? ORDER BY seq",
                 (capture_id,),
             ).fetchall():
                 recompute.update(bytes(chunk[0]))
@@ -618,9 +605,7 @@ class CaptureStagingStore:
                 " artifact_id = ?, updated_at = ? WHERE capture_id = ?",
                 (_STATE_FINALISED, byte_length, artifact_id, now, capture_id),
             )
-            self._conn.execute(
-                "DELETE FROM capture_chunks WHERE capture_id = ?", (capture_id,)
-            )
+            self._conn.execute("DELETE FROM capture_chunks WHERE capture_id = ?", (capture_id,))
             if evidence is not None:
                 self._content.put_evidence(
                     evidence["kind"],
@@ -691,12 +676,8 @@ class CaptureStagingStore:
             if staged is None or staged[1] != _STATE_STAGED:
                 self._conn.execute("ROLLBACK")
                 return False
-            self._conn.execute(
-                "DELETE FROM capture_chunks WHERE capture_id = ?", (capture_id,)
-            )
-            self._conn.execute(
-                "DELETE FROM capture_staging WHERE capture_id = ?", (capture_id,)
-            )
+            self._conn.execute("DELETE FROM capture_chunks WHERE capture_id = ?", (capture_id,))
+            self._conn.execute("DELETE FROM capture_staging WHERE capture_id = ?", (capture_id,))
         except BaseException:
             if self._conn.in_transaction:
                 self._conn.execute("ROLLBACK")
@@ -750,8 +731,7 @@ class CaptureStagingStore:
             ids = [str(row[0]) for row in rows]
             for capture_id in ids:
                 self._conn.execute(
-                    "UPDATE capture_staging SET state = ?, updated_at = ?"
-                    " WHERE capture_id = ?",
+                    "UPDATE capture_staging SET state = ?, updated_at = ? WHERE capture_id = ?",
                     (_STATE_ABORTED, now, capture_id),
                 )
         except BaseException as error:
@@ -786,9 +766,7 @@ class CaptureStagingStore:
                 " (SELECT capture_id FROM capture_staging WHERE state = ?)",
                 (_STATE_ABORTED,),
             )
-            self._conn.execute(
-                "DELETE FROM capture_staging WHERE state = ?", (_STATE_ABORTED,)
-            )
+            self._conn.execute("DELETE FROM capture_staging WHERE state = ?", (_STATE_ABORTED,))
         except BaseException:
             if self._conn.in_transaction:
                 self._conn.execute("ROLLBACK")

@@ -145,9 +145,7 @@ def admit_fixture_lattice(
         commissioning_path=fixtures_dir / "commissioning.json",
         descriptor_paths=descriptor_paths,
         provider_settings=settings_path if settings_path.is_file() else None,
-        provider_connections=(
-            connections_path if connections_path.is_file() else None
-        ),
+        provider_connections=(connections_path if connections_path.is_file() else None),
         operator_acknowledgements=(
             load_operator_acknowledgements(ack_path) if ack_path.is_file() else None
         ),
@@ -274,9 +272,7 @@ def admit_startup_bench(
         raw = descriptor_path.read_bytes()
         descriptor = json.loads(raw)
         stored.append(
-            content_sha(
-                content, raw, descriptor, now, family_schema_id=descriptor_family_id
-            )
+            content_sha(content, raw, descriptor, now, family_schema_id=descriptor_family_id)
         )
         # The descriptor-relative pinned provider contract joins the cache
         # (issue #568): digest-verified against the pin, cached under the
@@ -328,16 +324,12 @@ def admit_startup_bench(
                 family_schema_id=_family_or_legacy(contracts, schema_name),
             )
         )
-    for pattern, schema_name in (
-        ("procedure-*.json", "procedure.schema.json"),
-    ):
+    for pattern, schema_name in (("procedure-*.json", "procedure.schema.json"),):
         family_schema_id = _family_or_legacy(contracts, schema_name)
         for path in sorted(fixtures_dir.glob(pattern)):
             raw = path.read_bytes()
             stored.append(
-                content_sha(
-                    content, raw, json.loads(raw), now, family_schema_id=family_schema_id
-                )
+                content_sha(content, raw, json.loads(raw), now, family_schema_id=family_schema_id)
             )
     return {"bench_id": bench_id, "documents": stored}
 

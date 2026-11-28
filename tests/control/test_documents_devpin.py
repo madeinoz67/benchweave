@@ -117,8 +117,7 @@ def _lattice(tmp_path: Path, *, execution: str = "0.2.0") -> dict[str, Path]:
         "commissioning": "commissioning.json",
     }
     documents = {
-        key: json.loads((FIXTURES / filename).read_text())
-        for key, filename in names.items()
+        key: json.loads((FIXTURES / filename).read_text()) for key, filename in names.items()
     }
     for document in documents.values():
         if isinstance(document, dict) and "contract_version" in document:
@@ -163,9 +162,7 @@ def _lattice(tmp_path: Path, *, execution: str = "0.2.0") -> dict[str, Path]:
     ):
         commissioning[name]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
     for reference in commissioning["procedure_refs"]:
-        reference["sha256"] = hashlib.sha256(
-            procedure_path.read_bytes()
-        ).hexdigest()
+        reference["sha256"] = hashlib.sha256(procedure_path.read_bytes()).hexdigest()
     commissioning_path = tmp_path / "commissioning.json"
     commissioning_path.write_text(json.dumps(commissioning, indent=2))
 
@@ -219,9 +216,7 @@ def _admit(
         device["descriptor"]["sha256"] = hashlib.sha256(raw).hexdigest()
     paths["bench"].write_text(json.dumps(bench, indent=2))
     commissioning = json.loads(paths["commissioning"].read_text())
-    commissioning["bench"]["sha256"] = hashlib.sha256(
-        paths["bench"].read_bytes()
-    ).hexdigest()
+    commissioning["bench"]["sha256"] = hashlib.sha256(paths["bench"].read_bytes()).hexdigest()
     paths["commissioning"].write_text(json.dumps(commissioning, indent=2))
     binding = json.loads(paths["binding"].read_text())
     binding["bench"]["sha256"] = hashlib.sha256(paths["bench"].read_bytes()).hexdigest()
@@ -241,9 +236,7 @@ def _admit(
 
 
 def _psu_document() -> dict[str, Any]:
-    psu: dict[str, Any] = json.loads(
-        (FIXTURES / "descriptor-sim-psu.json").read_text()
-    )
+    psu: dict[str, Any] = json.loads((FIXTURES / "descriptor-sim-psu.json").read_text())
     return psu
 
 
@@ -309,8 +302,8 @@ def test_d1_rc_candidate_pin_shows_the_rc_stage(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """VR-9's three-way distinction on the admission surface: a coordinator
-   declared candidate head classifies ``rc``, not ``dev`` — the same
-    content-addressed pin, a different stage marker."""
+    declared candidate head classifies ``rc``, not ``dev`` — the same
+     content-addressed pin, a different stage marker."""
     corpus = tmp_path / "planted-rc"
     shutil.copytree(CORPUS, corpus)
     _plant_head(corpus, candidate=True)
@@ -365,9 +358,7 @@ def _admit_control(tmp_path: Path, psu: dict[str, Any]) -> Any:
         device["descriptor"]["sha256"] = hashlib.sha256(raw).hexdigest()
     paths["bench"].write_text(json.dumps(bench, indent=2))
     commissioning = json.loads(paths["commissioning"].read_text())
-    commissioning["bench"]["sha256"] = hashlib.sha256(
-        paths["bench"].read_bytes()
-    ).hexdigest()
+    commissioning["bench"]["sha256"] = hashlib.sha256(paths["bench"].read_bytes()).hexdigest()
     paths["commissioning"].write_text(json.dumps(commissioning, indent=2))
     binding = json.loads(paths["binding"].read_text())
     binding["bench"]["sha256"] = hashlib.sha256(paths["bench"].read_bytes()).hexdigest()

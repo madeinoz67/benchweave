@@ -184,17 +184,13 @@ def _measure_concurrent(
         thread.join()
     if errors:
         raise PerformanceError(f"{label}: an observer failed: {errors[0]}") from errors[0]
-    return _summarize(
-        label, samples, observers=observers, active_run=active_run, seed=seed
-    )
+    return _summarize(label, samples, observers=observers, active_run=active_run, seed=seed)
 
 
 # --- the read set ------------------------------------------------------------------------
 
 
-def _thread_clients(
-    base_url: str, token: str, timeout: float
-) -> Callable[[], GatewayClient]:
+def _thread_clients(base_url: str, token: str, timeout: float) -> Callable[[], GatewayClient]:
     """One ``GatewayClient`` per observer thread (created lazily where used)."""
     from benchweave.cli.client import GatewayClient
 
@@ -289,9 +285,7 @@ def measure_reads(
     probe = GatewayClient(base_url, token=token, timeout=timeout)
     resolved_bench = bench_id if bench_id is not None else _discover_bench(probe)
     resolver = _resolve_run_id(LABEL_READS, run_id, run_id_of)
-    operation = _read_operation(
-        _thread_clients(base_url, token, timeout), resolved_bench, resolver
-    )
+    operation = _read_operation(_thread_clients(base_url, token, timeout), resolved_bench, resolver)
     return _measure_concurrent(
         LABEL_READS,
         operation=operation,
@@ -411,9 +405,7 @@ def measure_stress(
     probe = GatewayClient(base_url, token=token, timeout=timeout)
     resolved_bench = bench_id if bench_id is not None else _discover_bench(probe)
     resolver = _resolve_run_id(LABEL_STRESS, run_id, run_id_of)
-    operation = _read_operation(
-        _thread_clients(base_url, token, timeout), resolved_bench, resolver
-    )
+    operation = _read_operation(_thread_clients(base_url, token, timeout), resolved_bench, resolver)
     return _measure_concurrent(
         LABEL_STRESS,
         operation=operation,

@@ -1,5 +1,6 @@
 # tests/contract/test_registry_authenticity.py
 """Authenticity: signature verification, expiry, monotonic sequence."""
+
 from __future__ import annotations
 
 import hashlib

@@ -124,10 +124,7 @@ def test_sdk_payload_matches_the_gateway_zip_recipe(tmp_path: Path) -> None:
     registry_common = _load_registry_common()
     artifacts = _dps150_artifacts(tmp_path)
     with zipfile.ZipFile(io.BytesIO(artifacts.payload_bytes)) as archive:
-        members = [
-            (name, archive.read(name))
-            for name in sorted(archive.namelist())
-        ]
+        members = [(name, archive.read(name)) for name in sorted(archive.namelist())]
     assert registry_common._zip_bytes(members) == artifacts.payload_bytes
 
 
@@ -135,9 +132,7 @@ def test_gateway_loader_accepts_the_sdk_submission(tmp_path: Path) -> None:
     """The gateway's exact-byte loader validates the SDK-built manifest."""
     artifacts = _dps150_artifacts(tmp_path)
     digest = hashlib.sha256(artifacts.manifest_bytes).hexdigest()
-    document = load_manifest_document(
-        artifacts.manifest_bytes, digest, max_bytes=1_000_000
-    )
+    document = load_manifest_document(artifacts.manifest_bytes, digest, max_bytes=1_000_000)
     assert document.content["package_id"] == "madeinoz67/dps150"
     assert document.content["manifest_version"] == "0.1.1"  # submission form
     assert document.content["source"]["revision"] == REVISION
@@ -151,9 +146,8 @@ def test_gateway_and_sdk_digest_derivation_agree(tmp_path: Path) -> None:
         registry_common._sha(artifacts.manifest_bytes)
         == hashlib.sha256(artifacts.manifest_bytes).hexdigest()
     )
-    assert (
-        registry_common._canonical(artifacts.manifest)
-        == canonical_manifest_bytes(artifacts.manifest)
+    assert registry_common._canonical(artifacts.manifest) == canonical_manifest_bytes(
+        artifacts.manifest
     )
 
 

@@ -155,9 +155,7 @@ def test_repin_matches_the_hand_splice(tmp_path: Path) -> None:
     raw = _manifest_bytes(root)
     _flip(root, target)
     new_digest = hashlib.sha256((root / "standards" / target).read_bytes()).hexdigest()
-    old_digest = next(
-        r["sha256"] for r in json.loads(raw)["files"] if r["path"] == target
-    )
+    old_digest = next(r["sha256"] for r in json.loads(raw)["files"] if r["path"] == target)
     assert raw.count(old_digest.encode()) == 1, "control assumes the digest is unique"
     splice = raw.replace(old_digest.encode(), new_digest.encode())
 
@@ -176,9 +174,7 @@ def test_repin_refuses_frozen_row_edit(tmp_path: Path) -> None:
 def test_repin_refuses_unpinned_machine_file(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     raw = _manifest_bytes(root)
-    (root / "standards/otdp/0.1.1/examples/stray-vectors.json").write_text(
-        "{}\n", encoding="utf-8"
-    )
+    (root / "standards/otdp/0.1.1/examples/stray-vectors.json").write_text("{}\n", encoding="utf-8")
     _refused_without_write(root, raw, "corpus_file_unpinned")
 
 
@@ -193,9 +189,7 @@ def test_repin_refuses_duplicate_rows(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     document = json.loads(_manifest_bytes(root))
     document["files"].append(dict(document["files"][0]))
-    (root / CORPUS_MANIFEST).write_text(
-        json.dumps(document, indent=2) + "\n", encoding="utf-8"
-    )
+    (root / CORPUS_MANIFEST).write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
     _refused_without_write(root, _manifest_bytes(root), "duplicate_pin_row")
 
 
@@ -204,9 +198,7 @@ def test_repin_refuses_normative_row_missing(tmp_path: Path) -> None:
     # a corpus row is a manifest-authoring gap, refused before any digest work.
     root = _repo(tmp_path)
     raw = _manifest_bytes(root)
-    (root / "standards/otdp/0.1.1/examples/extra-vectors.json").write_text(
-        "{}\n", encoding="utf-8"
-    )
+    (root / "standards/otdp/0.1.1/examples/extra-vectors.json").write_text("{}\n", encoding="utf-8")
     governance = json.loads((root / "standards/standards-manifest.json").read_bytes())
     entry = next(e for e in governance["standards"] if e["id"] == "otdp")
     entry["normative"].append("standards/otdp/0.1.1/examples/extra-vectors.json")
@@ -254,9 +246,7 @@ def test_tests_never_repin_the_repo_tree() -> None:
     assert not re.search(r"_repin\(\)\(\s*ROOT", source), (
         "repin must be invoked on tmp copies, never the repo ROOT"
     )
-    assert not re.search(r"cwd\s*=\s*ROOT\b", source), (
-        "the CLI smoke's cwd is the command's root"
-    )
+    assert not re.search(r"cwd\s*=\s*ROOT\b", source), "the CLI smoke's cwd is the command's root"
 
 
 def test_drift_without_repin_still_fails_validation(tmp_path: Path) -> None:
@@ -294,9 +284,7 @@ def _non_canonical(name: str, document: Any) -> bytes:
         pytest.param("crlf", marks=pytest.mark.wincore, id="crlf"),
     ],
 )
-def test_repin_refuses_to_write_a_non_canonical_manifest(
-    tmp_path: Path, shape: str
-) -> None:
+def test_repin_refuses_to_write_a_non_canonical_manifest(tmp_path: Path, shape: str) -> None:
     """F2: reads tolerate any parseable form; writes do not. A drifted
     digest in a compact/BOM/CRLF-shaped manifest must refuse rather than
     rewrite the whole file to canonical form — a reflow beyond the digest
@@ -327,9 +315,7 @@ def test_repin_noop_tolerates_a_non_canonical_manifest(tmp_path: Path) -> None:
 # --- adversary follow-up rows (PR #52): F3 staging, F4 symlink, F5 refusals -------
 
 
-def test_staging_name_is_process_unique(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_staging_name_is_process_unique(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """F3: the staging sibling embeds the pid — two concurrent repin
     processes never share a .tmp file (the observed race truncated the
     manifest to transiently-empty bytes). Captured at the os.replace seam,
@@ -521,9 +507,7 @@ def test_repin_refuses_a_lineage_naming_a_dev_path(tmp_path: Path) -> None:
     document = json.loads(raw)
     target = next(r for r in document["files"] if r["path"] == REGENERABLE)
     target["lineage"] = "standards/registry/0.2.0-dev/examples/package-lock.json"
-    (root / CORPUS_MANIFEST).write_text(
-        json.dumps(document, indent=2) + "\n", encoding="utf-8"
-    )
+    (root / CORPUS_MANIFEST).write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
     _refused_without_write(root, _manifest_bytes(root), "pin_row_lineage_invalid")
 
 
@@ -543,7 +527,5 @@ def test_repin_refuses_a_backslash_corpus_row(tmp_path: Path) -> None:
             "sha256": "0" * 64,
         }
     )
-    (root / CORPUS_MANIFEST).write_text(
-        json.dumps(document, indent=2) + "\n", encoding="utf-8"
-    )
+    (root / CORPUS_MANIFEST).write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
     _refused_without_write(root, _manifest_bytes(root), "pin_path_escape")

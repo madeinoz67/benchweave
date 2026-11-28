@@ -144,9 +144,7 @@ def test_session_knob_env_overrides_parse(
 
 
 @pytest.mark.parametrize("raw", ["banana", "0", "-5"])
-def test_a_bad_session_knob_refuses_boot(
-    monkeypatch: pytest.MonkeyPatch, raw: str
-) -> None:
+def test_a_bad_session_knob_refuses_boot(monkeypatch: pytest.MonkeyPatch, raw: str) -> None:
     """Non-integers and sub-1 values both refuse boot — the quota-keys'
     fail-loud rule, applied to the session knobs (a 0 ms TTL is a typo,
     not a configuration)."""
@@ -158,9 +156,7 @@ def test_a_bad_session_knob_refuses_boot(
 
 
 @pytest.mark.parametrize("raw", ["10", "999"])
-def test_a_sub_second_poll_cadence_refuses_boot(
-    monkeypatch: pytest.MonkeyPatch, raw: str
-) -> None:
+def test_a_sub_second_poll_cadence_refuses_boot(monkeypatch: pytest.MonkeyPatch, raw: str) -> None:
     """FOLD-5: the poll cadence joins the seconds-granular floor — a
     sub-second ``BENCHWEAVE_UI_PANEL_POLL_MS`` is a misconfiguration (a
     hammering poll, not a tuning choice), refused like the TTL knobs."""

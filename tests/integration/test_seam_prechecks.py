@@ -73,9 +73,7 @@ def test_run_start_on_busy_bench_conflicts_synchronously(
     variant = _variant_binding(seam_control, "req-prechecks-b")
     _live_run(seam_control, seam_control.binding_ref, str(seam_control.binding_ref["id"]))
     with pytest.raises(errors.OperationFailure) as ei:
-        seam_control.ops.run_start(
-            _control("p1"), BENCH_ID, "req-prechecks-b", variant, 1, None
-        )
+        seam_control.ops.run_start(_control("p1"), BENCH_ID, "req-prechecks-b", variant, 1, None)
     assert ei.value.failure.code == "conflict"
     assert "busy" in ei.value.failure.message
 
@@ -108,9 +106,7 @@ def test_unstored_binding_document_defers_to_async_path(
     worker's poison guard owns that failure asynchronously), so acceptance
     itself must not become a conflict."""
     ghost = dict(seam_control.binding_ref, sha256="f" * 64)
-    result = seam_control.ops.run_start(
-        _control("p1"), BENCH_ID, "req-ghost", ghost, 1, None
-    )
+    result = seam_control.ops.run_start(_control("p1"), BENCH_ID, "req-ghost", ghost, 1, None)
     assert result["state"] in ("accepted", "running")
 
 
@@ -135,9 +131,7 @@ def test_replay_of_same_request_id_beats_busy(seam_control: SeamControl) -> None
 
 def test_clean_bench_still_accepts(seam_control: SeamControl) -> None:
     ref = seam_control.binding_ref
-    result = seam_control.ops.run_start(
-        _control("p1"), BENCH_ID, str(ref["id"]), ref, 1, None
-    )
+    result = seam_control.ops.run_start(_control("p1"), BENCH_ID, str(ref["id"]), ref, 1, None)
     assert result["state"] in ("accepted", "running")
 
 
@@ -148,8 +142,12 @@ def test_run_row_records_gateway_authority_by_default(
     seam_control: SeamControl,
 ) -> None:
     run = seam_control.ops.run_start(
-        _control("p1"), BENCH_ID, str(seam_control.binding_ref["id"]),
-        seam_control.binding_ref, 1, None,
+        _control("p1"),
+        BENCH_ID,
+        str(seam_control.binding_ref["id"]),
+        seam_control.binding_ref,
+        1,
+        None,
     )
     row = seam_control.store.get_run(str(run["run_id"]))
     assert row is not None
@@ -163,12 +161,14 @@ def test_run_row_records_lease_authority_when_lease_id_present(
     caller holds, which the takeover validates and consumes. A bogus id no
     longer records lease authority; it fails closed ``not_found`` (pinned
     in test_takeover.py)."""
-    lease = seam_control.ops.lease_create(
-        _control("p1"), BENCH_ID, "lease-authority-1", 1, 600_000
-    )
+    lease = seam_control.ops.lease_create(_control("p1"), BENCH_ID, "lease-authority-1", 1, 600_000)
     run = seam_control.ops.run_start(
-        _control("p1"), BENCH_ID, str(seam_control.binding_ref["id"]),
-        seam_control.binding_ref, 1, str(lease["lease_id"]),
+        _control("p1"),
+        BENCH_ID,
+        str(seam_control.binding_ref["id"]),
+        seam_control.binding_ref,
+        1,
+        str(lease["lease_id"]),
     )
     row = seam_control.store.get_run(str(run["run_id"]))
     assert row is not None

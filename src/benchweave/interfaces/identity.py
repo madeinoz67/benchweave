@@ -3,7 +3,7 @@
 WP02 risk-gate primitive. This is explicitly a LOCAL TEST ISSUER: tokens carry
 no production identity claim, the secret is caller-supplied, and validation
 performs no I/O and reads no clock (``now`` is injected, keeping issue and
-validate pure and deterministic). Token format: base64url(payload) "." 
+validate pure and deterministic). Token format: base64url(payload) "."
 base64url(hmac_sha256(secret, payload)) where payload is
 "v1|principal|audience|space-sorted-scopes|expires_at-unix".
 """

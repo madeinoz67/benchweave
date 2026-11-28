@@ -168,11 +168,7 @@ def test_the_setpoint_clause_is_not_derived() -> None:
 
 def _f5_binding() -> dict[str, Any]:
     """The committed fixture's own role map, isolated: supply → psu ch1."""
-    return {
-        "bindings": [
-            {"role": "supply", "device_id": "psu", "channels": {"output": "ch1"}}
-        ]
-    }
+    return {"bindings": [{"role": "supply", "device_id": "psu", "channels": {"output": "ch1"}}]}
 
 
 def test_armed_text_names_every_energised_output() -> None:
@@ -290,9 +286,7 @@ class _Clock:
     def iso(self) -> str:
         from datetime import UTC, datetime
 
-        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace(
-            "+00:00", "Z"
-        )
+        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace("+00:00", "Z")
 
     def advance(self, seconds: int) -> None:
         self.epoch += seconds
@@ -373,9 +367,7 @@ def energise_rig(tmp_path: Any) -> Any:
 
 
 def _get(rig: Any, path: str, record: Any) -> Any:
-    return rig.client.get(
-        path, cookies={"bw_session": record.session_id}, follow_redirects=False
-    )
+    return rig.client.get(path, cookies={"bw_session": record.session_id}, follow_redirects=False)
 
 
 def _post(rig: Any, path: str, record: Any, data: dict[str, str]) -> Any:
@@ -405,7 +397,7 @@ def _generation(rig: Any, record: Any) -> int:
     assert response.status_code == 200
     import re
 
-    match = re.search(r'data-bw-bench-generation>(\d+)<', response.text)
+    match = re.search(r"data-bw-bench-generation>(\d+)<", response.text)
     assert match is not None, response.text[:2000]
     return int(match.group(1))
 
@@ -479,9 +471,7 @@ def test_check_records_the_verdict_and_the_start_gates_on_it(energise_rig: Any) 
     assert start_response.status_code == 400, start_response.text[:500]
     assert 'data-bw-failure="invalid_request"' in start_response.text
 
-    check_response = _post(
-        rig, f"/ui/benches/{_BENCH}/run-checks", rig.record, data={}
-    )
+    check_response = _post(rig, f"/ui/benches/{_BENCH}/run-checks", rig.record, data={})
     assert check_response.status_code == 200, check_response.text[:500]
     assert 'data-bw-check-state="valid"' in check_response.text
     # The start control enables only now — the no-check guard no longer
@@ -678,9 +668,7 @@ def test_arm_refuses_a_stored_non_binding_document_honestly(
 # --- GW-56 at arm (the J-family guard fires on the arm step too) -------------------
 
 
-def _take_lease(
-    rig: Any, record: Any, *, duration_ms: int, generation: int | None = None
-) -> Any:
+def _take_lease(rig: Any, record: Any, *, duration_ms: int, generation: int | None = None) -> Any:
     resolved = generation if generation is not None else _generation(rig, record)
     return _post(
         rig,
@@ -1015,7 +1003,7 @@ def test_i_cancel_is_ungated_and_marks_the_run_page(
     )
     page = _get(rig, f"/ui/runs/{rig.run_id}", rig.record)
     assert page.status_code == 200, page.text[:500]
-    assert 'data-bw-cancel-control' in page.text
+    assert "data-bw-cancel-control" in page.text
     assert 'data-bw-disabled-reason="no-authority"' not in page.text
     calls_cancel = _spy(rig, "run_cancel")
     # FOLD-4 (A-F3): the OR-fork let a fast sim's terminal render mask a
@@ -1068,8 +1056,8 @@ def test_i_cancel_is_ungated_and_marks_the_run_page(
         assert time.monotonic() - start < deadline, current
         time.sleep(0.2)
     settled = _get(rig, f"/ui/runs/{rig.run_id}", rig.record)
-    assert 'data-bw-cancel-requested' not in settled.text
-    assert 'data-bw-terminal-note' in settled.text
+    assert "data-bw-cancel-requested" not in settled.text
+    assert "data-bw-terminal-note" in settled.text
 
 
 # --- GW-56 at fire (arm J): the re-judged bound --------------------------------
@@ -1156,7 +1144,7 @@ def test_j_gw56_fire_boundary_equal_is_allowed(energise_rig: Any) -> None:
     assert arm.status_code == 200, arm.text[:500]
     response = _confirm(rig, generation)
     assert response.status_code == 200, response.text[:800]
-    assert 'data-bw-run-started=' in response.text
+    assert "data-bw-run-started=" in response.text
 
 
 # --- GW-53's de-energising class (arm H's second half) --------------------------
@@ -1207,7 +1195,7 @@ def test_the_unchecked_panel_offers_the_preflight_control(energise_rig: Any) -> 
     rig = energise_rig
     _stage(rig, rig.record)
     response = _get(rig, f"/ui/benches/{_BENCH}", rig.record)
-    assert 'data-bw-check-control' in response.text
+    assert "data-bw-check-control" in response.text
     assert 'hx-post="/ui/benches/sim-bench/run-checks"' in response.text
 
 

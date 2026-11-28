@@ -105,9 +105,7 @@ class SimScopePlugin:
     def plugin_close(self) -> None:
         self._services = None
 
-    def _reject(
-        self, request: OperationRequest, code: ErrorCode, message: str
-    ) -> OperationResult:
+    def _reject(self, request: OperationRequest, code: ErrorCode, message: str) -> OperationResult:
         return OperationResult.failure(
             request.operation_id,
             request.verb,
@@ -116,9 +114,7 @@ class SimScopePlugin:
             dispatch_state=DispatchState.NOT_DISPATCHED,
         )
 
-    def _state_reject(
-        self, request: OperationRequest, message: str
-    ) -> OperationResult:
+    def _state_reject(self, request: OperationRequest, message: str) -> OperationResult:
         """Refuse on device state mid-invoke, reporting DISPATCHED.
 
         The invoke has already been dispatched into the handler (the same
@@ -206,9 +202,13 @@ class SimScopePlugin:
             if not _numeric(value) or value not in PROBE_RATIOS:  # type: ignore[operator]
                 return f"{parameter} must be one of {PROBE_RATIOS}"
             return None
-        low, high = (-OFFSET_LIMIT_V, OFFSET_LIMIT_V) if field == "offset_v" else (
-            RANGE_MIN_V,
-            RANGE_MAX_V,
+        low, high = (
+            (-OFFSET_LIMIT_V, OFFSET_LIMIT_V)
+            if field == "offset_v"
+            else (
+                RANGE_MIN_V,
+                RANGE_MAX_V,
+            )
         )
         if not _numeric(value) or not low <= value <= high:  # type: ignore[operator]
             return f"{parameter} out of bounds [{low}, {high}]"
@@ -281,11 +281,7 @@ class SimScopePlugin:
     def _invoke(self, request: OperationRequest) -> OperationResult:
         action_id = request.arguments.get("action_id")
         action_input = request.arguments.get("input")
-        if (
-            not isinstance(action_id, str)
-            or not action_id
-            or not isinstance(action_input, dict)
-        ):
+        if not isinstance(action_id, str) or not action_id or not isinstance(action_input, dict):
             return self._reject(
                 request, ErrorCode.INVALID_ARGUMENT, "invoke requires action_id and input"
             )
@@ -364,8 +360,7 @@ class SimScopePlugin:
                 )
         sample_rate_hz = action_input.get("sample_rate_hz")
         if (
-            not _numeric(sample_rate_hz)
-            or not 0 < sample_rate_hz <= SAMPLE_RATE_MAX_HZ  # type: ignore[operator]
+            not _numeric(sample_rate_hz) or not 0 < sample_rate_hz <= SAMPLE_RATE_MAX_HZ  # type: ignore[operator]
         ):
             return self._reject(
                 request,
@@ -481,9 +476,7 @@ class SimScopePlugin:
             )
         acquisition_id = action_input.get("acquisition_id")
         if not isinstance(acquisition_id, str) or not acquisition_id:
-            return self._reject(
-                request, ErrorCode.INVALID_ARGUMENT, "arm requires acquisition_id"
-            )
+            return self._reject(request, ErrorCode.INVALID_ARGUMENT, "arm requires acquisition_id")
         max_duration_ms = action_input.get("max_duration_ms")
         if (
             not isinstance(max_duration_ms, int)
@@ -689,7 +682,5 @@ class SimScopePlugin:
         )
 
 
-def create_plugin(
-    now_fn: Callable[[], str], monotonic_ns_fn: Callable[[], int]
-) -> SimScopePlugin:
+def create_plugin(now_fn: Callable[[], str], monotonic_ns_fn: Callable[[], int]) -> SimScopePlugin:
     return SimScopePlugin(now_fn=now_fn, monotonic_ns_fn=monotonic_ns_fn)

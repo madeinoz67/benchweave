@@ -133,8 +133,11 @@ SECOND_BINDING_SHA = hashlib.sha256(SECOND_BINDING_BYTES).hexdigest()
 SECOND_REF = {"id": "req-voltage-check-2", "version": "1.0.0", "sha256": SECOND_BINDING_SHA}
 
 TOKEN = issue(
-    SECRET, principal=PRINCIPAL, audience="stg",
-    scopes={"stg:admin"}, expires_at=NOW_EPOCH + 3600,
+    SECRET,
+    principal=PRINCIPAL,
+    audience="stg",
+    scopes={"stg:admin"},
+    expires_at=NOW_EPOCH + 3600,
 )
 
 
@@ -324,9 +327,7 @@ def _outcome_detail(gateway: SimpleNamespace, run_id: str) -> str:
     return format_run_failure(run_id, terminal, events)
 
 
-def _start_run(
-    gateway: SimpleNamespace, request_id: str, binding_ref: dict[str, Any]
-) -> str:
+def _start_run(gateway: SimpleNamespace, request_id: str, binding_ref: dict[str, Any]) -> str:
     resp = gateway.client.post(
         f"/v1/benches/{BENCH}/runs",
         headers=_bearer(),
@@ -438,9 +439,7 @@ def test_worker_survives_poisoned_build_run(
             record_store.close()
         assert row is not None and row["terminal"] is not None, row
         assert row["terminal"]["outcome"] == "outcome_unknown", row["terminal"]
-        assert row["terminal"]["reasons"][0].startswith("run_worker poison:"), (
-            row["terminal"]
-        )
+        assert row["terminal"]["reasons"][0].startswith("run_worker poison:"), row["terminal"]
         assert poisoned in caplog.text and "Error" in caplog.text, (
             "the poison must be visible in the gateway log, keyed by run id"
         )
@@ -452,8 +451,7 @@ def test_worker_survives_poisoned_build_run(
         events = _bench_events(gateway)
         poisoned_events = [e for e in events if e.get("run_id") == poisoned]
         assert any(
-            e["kind"] == "run_changed"
-            and set(e.get("evidence", {})) == {"id", "version", "sha256"}
+            e["kind"] == "run_changed" and set(e.get("evidence", {})) == {"id", "version", "sha256"}
             for e in poisoned_events
         ), "the poisoned run's events pin the closed binding-document ref"
     finally:
@@ -581,9 +579,7 @@ def _spawn_child(
     return proc, stderr_path
 
 
-def _wait_child_ready(
-    base_url: str, stderr_path: Path, timeout: float = 30.0
-) -> httpx.Client:
+def _wait_child_ready(base_url: str, stderr_path: Path, timeout: float = 30.0) -> httpx.Client:
     client = httpx.Client(base_url=base_url, timeout=10.0)
     deadline = time.monotonic() + timeout
     last_error = "child never became ready"
@@ -677,9 +673,9 @@ def test_kill_mid_run_child_process_recovers_interrupted(tmp_path: Path) -> None
         # D4 (interface-errata slice): the recovery reason
         # (RECOVERY_RUN_CHANGED_REASON) rides the gateway log keyed by run
         # id; the wire event pins the closed binding-document ref.
-        assert any(
-            set(e.get("evidence", {})) == {"id", "version", "sha256"} for e in events
-        ), "the recovery must be visible on the bench stream"
+        assert any(set(e.get("evidence", {})) == {"id", "version", "sha256"} for e in events), (
+            "the recovery must be visible on the bench stream"
+        )
         assert "trip" not in kinds and "evidence_gap" not in kinds
     finally:
         if client_two is not None:

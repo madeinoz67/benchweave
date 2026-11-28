@@ -199,11 +199,7 @@ def _capture_services(tmp_path: Path) -> tuple[Store, tuple[Any, Any]]:
     raw = {
         "id": "dev.local.load-path",
         "descriptor_version": "1.0.0",
-        "integration": {
-            "adapter": {
-                "permissions": ["scoped_transport", "artifact_writer"]
-            }
-        },
+        "integration": {"adapter": {"permissions": ["scoped_transport", "artifact_writer"]}},
     }
     blob = json.dumps(raw, sort_keys=True).encode()
     digest = hashlib.sha256(blob).hexdigest()
@@ -215,9 +211,7 @@ def _capture_services(tmp_path: Path) -> tuple[Store, tuple[Any, Any]]:
         writer=writer,
         clock=lambda: 0.0,
         wall=lambda: "2026-09-22T00:00:00Z",
-        quota=QuotaLimits(
-            max_dataset_bytes=64, max_evidence_entries=10, max_event_batch=5
-        ),
+        quota=QuotaLimits(max_dataset_bytes=64, max_evidence_entries=10, max_event_batch=5),
         context_key="load-path-session",
     )
 
@@ -343,9 +337,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 
 
 def _active_otdp_root() -> Path:
-    version = next(
-        entry.version for entry in load_manifest(_ROOT).standards if entry.id == "otdp"
-    )
+    version = next(entry.version for entry in load_manifest(_ROOT).standards if entry.id == "otdp")
     return _ROOT / "standards" / "otdp" / version
 
 
@@ -361,9 +353,7 @@ def _synthetic_catalog() -> dict[str, Any]:
         "catalog_version": json.loads(_corpus_bytes("device-profile-catalog.json"))[
             "catalog_version"
         ],
-        "otdp_version": json.loads(_corpus_bytes("device-profile-catalog.json"))[
-            "otdp_version"
-        ],
+        "otdp_version": json.loads(_corpus_bytes("device-profile-catalog.json"))["otdp_version"],
         "profiles": [
             {
                 "id": "demo.profile/1.0.0",
@@ -404,16 +394,12 @@ def _contracts_descriptor(
     return {
         "id": "dev.local.contracts-fixture",
         "descriptor_version": "1.0.0",
-        "capabilities": capabilities
-        if capabilities is not None
-        else ["identify", "invoke"],
+        "capabilities": capabilities if capabilities is not None else ["identify", "invoke"],
         "contracts": [
             {
                 "id": f"contract-{index}",
                 "path": path,
-                "sha256": digests.get(
-                    path, hashlib.sha256(data).hexdigest()
-                ),
+                "sha256": digests.get(path, hashlib.sha256(data).hexdigest()),
             }
             for index, (path, data) in enumerate(sorted(payload.items()))
         ],
@@ -456,9 +442,7 @@ def test_r9_contract_digest_mismatch_refused_at_load(tmp_path: Path) -> None:
     files = {"contracts/catalog.json": catalog, "contracts/measurement.json": measurement}
     digest_of = {"contracts/catalog.json": hashlib.sha256(measurement).hexdigest()}
     with pytest.raises(ActivationRejected, match="contract_hash_mismatch"):
-        _load_with_contracts(
-            tmp_path, files, _contracts_descriptor(files, digests=digest_of)
-        )
+        _load_with_contracts(tmp_path, files, _contracts_descriptor(files, digests=digest_of))
 
 
 def test_r14_external_ref_catalog_refused_at_load(tmp_path: Path) -> None:
@@ -467,9 +451,7 @@ def test_r14_external_ref_catalog_refused_at_load(tmp_path: Path) -> None:
     catalog would pass load and poison at first dispatch instead."""
     catalog = json.loads(_corpus_bytes("device-profile-catalog.json"))
     first = next(iter(catalog["actions"]))
-    catalog["actions"][first]["output_schema"] = {
-        "$ref": "https://example.invalid/unresolvable"
-    }
+    catalog["actions"][first]["output_schema"] = {"$ref": "https://example.invalid/unresolvable"}
     measurement = _corpus_bytes("otdp-measurement.schema.json")
     files = {
         "contracts/catalog.json": json.dumps(catalog).encode(),
@@ -775,9 +757,7 @@ def test_item8_dangling_constraints_ref_refused_at_load(tmp_path: Path) -> None:
         "src/example/data.txt": b"resource",
     }
     manifest, digest = bundle(tmp_path, payload)
-    with pytest.raises(
-        ActivationRejected, match="descriptor_constraints_ref_unresolvable"
-    ):
+    with pytest.raises(ActivationRejected, match="descriptor_constraints_ref_unresolvable"):
         load_otdp_plugin(
             tmp_path,
             manifest,

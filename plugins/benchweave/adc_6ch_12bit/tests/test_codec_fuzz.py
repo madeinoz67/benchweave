@@ -49,9 +49,7 @@ def test_clean_frames_resume_after_soup() -> None:
 
 
 def test_sync_inside_payload_is_skipped() -> None:
-    frame = codec.encode_frame(
-        codec.Frame(type=0x90, seq=0, payload=b"\xaa\x55\x01\x02")
-    )
+    frame = codec.encode_frame(codec.Frame(type=0x90, seq=0, payload=b"\xaa\x55\x01\x02"))
     parser = codec.FrameParser()
     frames = parser.feed(b"\xde\xad" + frame + b"\xaa\x55\xbe\xef")
     assert len(frames) == 1, "the trailing pseudo-sync must not mint a frame"
@@ -69,9 +67,7 @@ def test_len_corners_and_truncation() -> None:
 
 def test_bitflip_corpus_never_frames_corrupt() -> None:
     rng = random.Random(396)
-    frame = codec.encode_frame(
-        codec.Frame(type=0x90, seq=0, payload=b"\x01\x02\x03\x04\x05\x06")
-    )
+    frame = codec.encode_frame(codec.Frame(type=0x90, seq=0, payload=b"\x01\x02\x03\x04\x05\x06"))
     for _ in range(500):
         raw = bytearray(frame)
         position = rng.randrange(len(raw))
@@ -82,6 +78,5 @@ def test_bitflip_corpus_never_frames_corrupt() -> None:
             # a flip inside the payload bytes CAN still decode validly only
             # if the CRC moved with it; single/double flips here must not.
             assert all(
-                f.payload != b"\x01\x02\x03\x04\x05\x06" or f.type != 0x90
-                for f in frames
+                f.payload != b"\x01\x02\x03\x04\x05\x06" or f.type != 0x90 for f in frames
             ), f"corrupt bytes framed: {bytes(raw).hex()}"

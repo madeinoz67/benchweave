@@ -162,10 +162,7 @@ def check_survival(states: Sequence[LaneState], out: Sequence[LaneColumn]) -> Su
         if _interior_transitions(states, column) == 1 and column.edge is not None:
             for sample in range(column.first, column.last - 1):
                 if states[sample] != states[sample + 1]:
-                    if (
-                        column.edge.from_ != states[sample]
-                        or column.edge.to != states[sample + 1]
-                    ):
+                    if column.edge.from_ != states[sample] or column.edge.to != states[sample + 1]:
                         reversed_edges.append(index)
                     break
     return Survival(
@@ -209,9 +206,7 @@ def missing_transitions(states: Sequence[LaneState], out: Sequence[LaneColumn]) 
             missing.append(t)  # at least one endpoint was dropped entirely
             continue
         owner = next((c for c in out if c.first <= t and t + 1 <= c.last), None)
-        if owner is None or (
-            t + 1 != owner.last and not owner.glitch and owner.edge is None
-        ):
+        if owner is None or (t + 1 != owner.last and not owner.glitch and owner.edge is None):
             missing.append(t)
     return missing
 
@@ -298,9 +293,9 @@ def test_permutation_null() -> None:
         survival = check_survival(permuted, reduce_lane(permuted, 16))
         assert survival.missing == [], f"permutation {run}"
         assert survival.unmarked_multi_edge == [], f"permutation {run}"
-        assert (
-            survival.survived == survival.total
-        ), f"permutation {run}: every transition of this ordering survives"
+        assert survival.survived == survival.total, (
+            f"permutation {run}: every transition of this ordering survives"
+        )
 
 
 def test_lttb_red_control() -> None:

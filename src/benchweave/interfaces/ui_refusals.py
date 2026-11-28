@@ -66,8 +66,7 @@ REFUSAL_ROWS: dict[str, RefusalData] = {
             code="conflict",
             severity="warning",
             what_happened=(
-                "The request was not accepted: the addressed revision or state has "
-                "moved on."
+                "The request was not accepted: the addressed revision or state has moved on."
             ),
             sent_status="NO",
             operator_action="Re-read current state and re-stage the request.",
@@ -163,9 +162,7 @@ REFUSAL_ROWS: dict[str, RefusalData] = {
 }
 
 if len(REFUSAL_ROWS) != 15:  # a construction bug, not a runtime refusal
-    raise RuntimeError(
-        f"§C.3 carries exactly 15 rows; the table has {len(REFUSAL_ROWS)}"
-    )
+    raise RuntimeError(f"§C.3 carries exactly 15 rows; the table has {len(REFUSAL_ROWS)}")
 
 
 def row_for(code: str) -> RefusalData:
@@ -190,8 +187,7 @@ def render_no_response(request_id: str) -> str:
     # reconcile link cannot carry markup whatever the id contains.
     safe_id = str(escape(request_id))
     return (
-        render_refusal(row)
-        + '<p class="bw-refusal__reconcile" data-bw-reconcile-action>'
+        render_refusal(row) + '<p class="bw-refusal__reconcile" data-bw-reconcile-action>'
         f'Reconcile: <a href="/ui/requests/{safe_id}">look up request '
         f"<code>{safe_id}</code></a> before you act again.</p>"
     )
@@ -264,8 +260,7 @@ def render_no_response_change_submit(
         + '<p class="bw-refusal__reconcile" data-bw-reconcile-action>'
         "Reconcile: resubmit the identical form (request id "
         f"<code>{escape(request_id)}</code>) — duplicate suppression returns the "
-        "original change.</p>"
-        + '<form class="bw-control" data-bw-change-resubmit'
+        "original change.</p>" + '<form class="bw-control" data-bw-change-resubmit'
         f' hx-post="/ui/benches/{escape(bench_id)}/changes"'
         ' hx-target="closest aside" hx-swap="outerHTML">'
         + hidden
@@ -285,8 +280,7 @@ def render_no_response_change_apply(change_id: str) -> str:
     row = REFUSAL_ROWS["no-response"]
     safe_id = str(escape(change_id))
     return (
-        render_refusal(row)
-        + '<p class="bw-refusal__reconcile" data-bw-reconcile-action>'
+        render_refusal(row) + '<p class="bw-refusal__reconcile" data-bw-reconcile-action>'
         f'Reconcile: <a href="/ui/changes/{safe_id}">read the change record</a>'
         " before you act again — do not re-apply this change.</p>"
     )

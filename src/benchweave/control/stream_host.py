@@ -197,7 +197,8 @@ class RunStreamHost:
             if not isinstance(poll_ms, int) or poll_ms < 1:
                 _LOG.warning(
                     "stream_signal_skipped: signal=%s run=%s declares no usable poll_ms",
-                    signal_id, self._run_id,
+                    signal_id,
+                    self._run_id,
                 )
                 continue
             subscription_id = mint_subscription_id()
@@ -221,7 +222,10 @@ class RunStreamHost:
                 code = result.error.code.value if result.error is not None else "unknown"
                 _LOG.warning(
                     "stream_subscribe_refused: signal=%s device=%s run=%s code=%s %s",
-                    signal_id, device_id, self._run_id, code,
+                    signal_id,
+                    device_id,
+                    self._run_id,
+                    code,
                     result.error.message if result.error is not None else "",
                 )
                 continue
@@ -237,7 +241,10 @@ class RunStreamHost:
                 )
             _LOG.info(
                 "stream_subscribed: signal=%s device=%s run=%s subscription=%s",
-                signal_id, device_id, self._run_id, subscription_id,
+                signal_id,
+                device_id,
+                self._run_id,
+                subscription_id,
             )
 
     # -- driving (Decision 4: inside the wait-slice rhythm only) -----------------------
@@ -273,7 +280,8 @@ class RunStreamHost:
             self.event_callback_failures += 1
             _LOG.exception(
                 "stream_on_event_contained: subscription=%s run=%s",
-                subscription_id, self._run_id,
+                subscription_id,
+                self._run_id,
             )
 
     # -- teardown (Decision 5, clauses 2–3: exit-path-owned) ----------------------------
@@ -306,13 +314,18 @@ class RunStreamHost:
                     _LOG.warning(
                         "stream_unsubscribe_refused: subscription=%s device=%s run=%s "
                         "code=%s — the controller sweep below is the record",
-                        subscription_id, device_id, self._run_id, code,
+                        subscription_id,
+                        device_id,
+                        self._run_id,
+                        code,
                     )
             torn = entry.controller.sweep(reason="run_body_end")
             for subscription_id in torn:
                 _LOG.info(
                     "stream_swept: subscription=%s device=%s run=%s cause=run_body_end",
-                    subscription_id, device_id, self._run_id,
+                    subscription_id,
+                    device_id,
+                    self._run_id,
                 )
 
     def close(self) -> None:
@@ -330,6 +343,4 @@ class RunStreamHost:
             try:
                 bridge.plugin_close()
             except Exception:
-                _LOG.exception(
-                    "stream_close_failed: device=%s run=%s", device_id, self._run_id
-                )
+                _LOG.exception("stream_close_failed: device=%s run=%s", device_id, self._run_id)

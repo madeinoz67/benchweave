@@ -100,9 +100,7 @@ class TestClock:
         base = datetime.fromisoformat(self.wall_start.replace("Z", "+00:00"))
         if base.tzinfo is None:
             base = base.replace(tzinfo=UTC)
-        stamp = base + timedelta(
-            microseconds=self._elapsed_ns[0] // _NANOSECONDS_PER_MICROSECOND
-        )
+        stamp = base + timedelta(microseconds=self._elapsed_ns[0] // _NANOSECONDS_PER_MICROSECOND)
         return stamp.isoformat().replace("+00:00", "Z")
 
 

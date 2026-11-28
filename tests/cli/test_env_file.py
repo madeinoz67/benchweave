@@ -59,9 +59,7 @@ def clean_benchweave_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     INCLUDING keys serve derives into ``os.environ`` with a bare write (the
     locator's ``BENCHWEAVE_DB`` derivation), which monkeypatch cannot
     track."""
-    original = {
-        key: value for key, value in os.environ.items() if key.startswith("BENCHWEAVE_")
-    }
+    original = {key: value for key, value in os.environ.items() if key.startswith("BENCHWEAVE_")}
     for key in original:
         monkeypatch.delenv(key, raising=False)
     yield
@@ -101,9 +99,7 @@ def _serve_with_build_probe(
     return result, built["value"], snapshot.get("env")
 
 
-def _legacy_data_dir_with_env_file(
-    tmp_path: Path, body: str, name: str = "legacy"
-) -> Path:
+def _legacy_data_dir_with_env_file(tmp_path: Path, body: str, name: str = "legacy") -> Path:
     """A data dir reached through the legacy ``BENCHWEAVE_DB`` locator,
     whose credential file carries ``body`` (0600, as setup leaves it). The
     store file is NOT created: the legacy locator guards nothing by design
@@ -162,9 +158,7 @@ def test_a6_unknown_key_refuses_without_echoing_its_name(
 def test_a7_file_setting_db_refuses_as_derived(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, clean_benchweave_env: None
 ) -> None:
-    data_dir = _legacy_data_dir_with_env_file(
-        tmp_path, "BENCHWEAVE_DB=/elsewhere/state.sqlite\n"
-    )
+    data_dir = _legacy_data_dir_with_env_file(tmp_path, "BENCHWEAVE_DB=/elsewhere/state.sqlite\n")
     monkeypatch.setenv("BENCHWEAVE_DB", str(data_dir / atrest.DB_NAME))
     result, built, _ = _serve_with_build_probe(monkeypatch, ["serve"])
     assert result.exit_code != 0
@@ -343,9 +337,7 @@ def test_loader_skips_blank_and_comment_lines(
     from benchweave.cli.env_file import load_env_file, serve_env_file_keys
 
     path = tmp_path / "only-comments.env"
-    path.write_text(
-        "# a full-line comment\n\n   # indented comment\n\n", encoding="utf-8"
-    )
+    path.write_text("# a full-line comment\n\n   # indented comment\n\n", encoding="utf-8")
     path.chmod(0o600)
     assert load_env_file(path, serve_env_file_keys()) == []
 
@@ -446,10 +438,7 @@ def test_r1_leading_whitespace_after_the_equals_refuses(
         assert result.exit_code != 0, _combined(result)
         combined = _combined(result)
         # The twin literal — identical bytes in the SDK suite's R1 arm:
-        assert (
-            f"env_file: {data_dir / atrest.CREDENTIAL_FILE}: line 1:"
-            f" {twin_detail}" in combined
-        )
+        assert f"env_file: {data_dir / atrest.CREDENTIAL_FILE}: line 1: {twin_detail}" in combined
         assert not built
     # The healthy quoted form still loads (A12 pins the CRLF half).
     data_dir = _legacy_data_dir_with_env_file(
@@ -503,9 +492,7 @@ def test_r4_unicode_line_separators_stay_in_the_value(
     """Fold R4: lines split on \r\n / \r / \n ONLY — U+2028 and NEL are not
     line ends here (str.splitlines() would split on them and truncate the
     value); they are not C0, so they stay in the applied value verbatim."""
-    data_dir = _legacy_data_dir_with_env_file(
-        tmp_path, "BENCHWEAVE_ENV=pro duction\n"
-    )
+    data_dir = _legacy_data_dir_with_env_file(tmp_path, "BENCHWEAVE_ENV=pro duction\n")
     monkeypatch.setenv("BENCHWEAVE_DB", str(data_dir / atrest.DB_NAME))
     result, built, env = _serve_with_build_probe(monkeypatch, ["serve"])
     assert result.exit_code == 0, _combined(result)
@@ -519,9 +506,7 @@ def test_r5_a_refused_file_leaves_the_environment_untouched(
 ) -> None:
     """Fold R5: parse + validate the WHOLE file before applying — a good
     line followed by a bad one refuses with zero os.environ residue."""
-    data_dir = _legacy_data_dir_with_env_file(
-        tmp_path, "BENCHWEAVE_UI=0\nBENCHWEAVE_ENV\n"
-    )
+    data_dir = _legacy_data_dir_with_env_file(tmp_path, "BENCHWEAVE_UI=0\nBENCHWEAVE_ENV\n")
     monkeypatch.setenv("BENCHWEAVE_DB", str(data_dir / atrest.DB_NAME))
     result, built, _ = _serve_with_build_probe(monkeypatch, ["serve"])
     assert result.exit_code != 0
@@ -603,8 +588,7 @@ def test_r9_duplicate_key_refuses_naming_both_lines(
     # The twin literal — identical bytes in the SDK suite's R9 arm:
     assert (
         f"env_file: {data_dir / atrest.CREDENTIAL_FILE}: line 2:"
-        " BENCHWEAVE_ENV appears twice (first at line 1) — one value per key"
-        in combined
+        " BENCHWEAVE_ENV appears twice (first at line 1) — one value per key" in combined
     )
     assert not built
 
@@ -636,13 +620,15 @@ def test_626_a_secret_in_key_position_is_never_echoed(
     None of them may print it.
     """
     shaped = "a1B2c3D4e5F6g7H8_9I0jKlMnOpQrStUvWxYz012345"  # key-shaped, secret-like
-    for index, body in enumerate((
-        f"{shaped}=1\n",                      # not allowlisted
-        f"{shaped}=1\n{shaped}=2\n",          # duplicate
-        f'{shaped}="unclosed\n',               # mismatched quotes
-        f"{shaped}= trailing\n",              # value starts with whitespace
-        f"{shaped}=\n",                       # empty value
-    )):
+    for index, body in enumerate(
+        (
+            f"{shaped}=1\n",  # not allowlisted
+            f"{shaped}=1\n{shaped}=2\n",  # duplicate
+            f'{shaped}="unclosed\n',  # mismatched quotes
+            f"{shaped}= trailing\n",  # value starts with whitespace
+            f"{shaped}=\n",  # empty value
+        )
+    ):
         data_dir = _legacy_data_dir_with_env_file(tmp_path, body, name=f"case{index}")
         monkeypatch.setenv("BENCHWEAVE_DB", str(data_dir / atrest.DB_NAME))
         result, built, _ = _serve_with_build_probe(monkeypatch, ["serve"])

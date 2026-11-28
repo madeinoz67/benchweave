@@ -219,10 +219,7 @@ class SupervisionSurface:
         handler that captures uvicorn's for delegation context."""
         self._loop = asyncio.get_running_loop()
         self._poll_task = asyncio.get_running_loop().create_task(self._poll_loop())
-        if (
-            sys.platform != "win32"
-            and threading.current_thread() is threading.main_thread()
-        ):
+        if sys.platform != "win32" and threading.current_thread() is threading.main_thread():
             captured = signal_module.getsignal(signal_module.SIGTERM)
             self._previous_handler = captured
 
@@ -257,9 +254,7 @@ class SupervisionSurface:
     def _schedule_bare_decision(self) -> None:
         if self._decided:
             return
-        self._decision_task = asyncio.ensure_future(
-            self._run_decision(None, trigger="signal")
-        )
+        self._decision_task = asyncio.ensure_future(self._run_decision(None, trigger="signal"))
 
     async def _poll_loop(self) -> None:
         while True:
@@ -275,9 +270,7 @@ class SupervisionSurface:
                 # failure — a dead poll task is a silently disarmed stop
                 # surface (the Windows ``os.geteuid`` death was the found
                 # instance of the class; the guard covers the class).
-                _LOG.exception(
-                    "supervision doorbell poll failed; polling continues"
-                )
+                _LOG.exception("supervision doorbell poll failed; polling continues")
 
     def poll_once(self) -> asyncio.Task[None] | None:
         """ONE doorbell poll (the poll loop's body; the deterministic
@@ -324,8 +317,7 @@ class SupervisionSurface:
             supervision.STOP_FOREIGN_OWNER,
             path,
             stat.st_uid,
-            "unavailable (no effective uid on this platform)"
-            if own is None else own,
+            "unavailable (no effective uid on this platform)" if own is None else own,
         )
 
     def _note_stale_request(self, record: dict[str, Any]) -> None:
@@ -404,8 +396,7 @@ class SupervisionSurface:
             retry_deadline_s=VERDICT_WRITE_RETRY_S,
         )
 
-    async def _run_decision(self, request: dict[str, Any] | None, *, trigger: str
-                            ) -> None:
+    async def _run_decision(self, request: dict[str, Any] | None, *, trigger: str) -> None:
         if self._decided:
             return
         self._decided = True
@@ -424,14 +415,10 @@ class SupervisionSurface:
             # bare-signal contract — a signal is its own authority; a
             # request file it did not own is not), the foreign file stays
             # in place with the typed note.
-            if not supervision.request_owner_ok(
-                supervision.stop_path(self.db_path)
-            ):
+            if not supervision.request_owner_ok(supervision.stop_path(self.db_path)):
                 self._note_foreign_owner()
                 file_record = None
-            elif not supervision.stop_request_is_bound_to(
-                file_record, os.getpid()
-            ):
+            elif not supervision.stop_request_is_bound_to(file_record, os.getpid()):
                 self._note_stale_request(file_record)
                 file_record = None
         if file_record is not None:
@@ -446,9 +433,7 @@ class SupervisionSurface:
             # refuses every later run_start) and the doorbell stays armed
             # for the next request; the poll loop logs the failure and
             # keeps polling (G3).
-            _LOG.exception(
-                "supervision stop decision failed; serving continues"
-            )
+            _LOG.exception("supervision stop decision failed; serving continues")
             self._decided = False
             self._operations.end_stop()
             raise
@@ -462,7 +447,9 @@ class SupervisionSurface:
     ) -> None:
         _LOG.info(
             "supervision stop decision trigger=%s mode=%s live_runs=%d",
-            trigger, mode, len(window.live_runs),
+            trigger,
+            mode,
+            len(window.live_runs),
         )
         if mode != "protective":
             if window.live_runs:
@@ -484,7 +471,8 @@ class SupervisionSurface:
                     "%s runs %s are live (%s); serving continues — nothing "
                     "was stopped, nothing was recorded",
                     supervision.STOP_REFUSED_RUN_ACTIVE,
-                    sorted(states), states,
+                    sorted(states),
+                    states,
                 )
                 # G1: the refusal is a CONTINUE-SERVING outcome — the
                 # stop flag clears with it (a wedged stop-in-progress would
@@ -538,8 +526,7 @@ class SupervisionSurface:
         # shape named every run_id the window read with cancels issued:
         # [] — a lying row).
         cancelled_ids = {
-            row["run_id"] for row in window.live_runs
-            if row["state"] in ("running", "protecting")
+            row["run_id"] for row in window.live_runs if row["state"] in ("running", "protecting")
         }
         if cancelled_ids:
             verdict["protective_cancel"] = {"run_ids": sorted(cancelled_ids)}
@@ -549,7 +536,9 @@ class SupervisionSurface:
                 self._worker.cancel(row["run_id"], SUPERVISION_PRINCIPAL)
                 _LOG.info(
                     "run_cancel run_id=%s reason=%s principal=%s (protective stop)",
-                    row["run_id"], PROTECTIVE_CANCEL_REASON, SUPERVISION_PRINCIPAL,
+                    row["run_id"],
+                    PROTECTIVE_CANCEL_REASON,
+                    SUPERVISION_PRINCIPAL,
                 )
                 self._emit_run_changed(row["run_id"], row["bench_id"])
         # Wait terminal to the verdict-stated deadline (numeric authority
@@ -561,10 +550,7 @@ class SupervisionSurface:
         # are the sweep's, and the sweep runs after this wait — waiting a
         # ghost here would be a deadlock by construction.
         observed: list[dict[str, Any]] = []
-        pending = [
-            row for row in window.live_runs
-            if row["state"] in ("running", "protecting")
-        ]
+        pending = [row for row in window.live_runs if row["state"] in ("running", "protecting")]
         still, exceeded = await self._wait_rows_terminal(
             pending, deadline_moment, verdict, observed
         )
@@ -589,7 +575,8 @@ class SupervisionSurface:
             exited = self._worker.wait_gated_exit(timeout=GATE_EXIT_FLOOR_S)
             with self._gate:
                 escapers = [
-                    row for row in self._read_live_runs()
+                    row
+                    for row in self._read_live_runs()
                     if row["state"] in ("running", "protecting")
                 ]
             if not escapers:
@@ -617,9 +604,7 @@ class SupervisionSurface:
                 # NEW cancel is issued — the window's authority closed and
                 # rung 3 owns the ending. The discovery is DISCLOSED
                 # (``deadline_discovered``), never laundered as a cancel.
-                verdict["deadline_discovered"] = sorted(
-                    {row["run_id"] for row in escapers}
-                )
+                verdict["deadline_discovered"] = sorted({row["run_id"] for row in escapers})
                 self._deadline_exceeded(escapers, deadline, verdict)
                 return
             # Escaped runs join the verdict's cancel set (the audit row
@@ -630,22 +615,20 @@ class SupervisionSurface:
             for row in escapers:
                 if row["run_id"] not in cancelled_ids:
                     cancelled_ids.add(row["run_id"])
-                    verdict.setdefault("protective_cancel", {})["run_ids"] = (
-                        sorted(cancelled_ids)
-                    )
+                    verdict.setdefault("protective_cancel", {})["run_ids"] = sorted(cancelled_ids)
                     # run_ids stays the WINDOW's set (ghosts included —
                     # rung 3's audit reads the last verdict's ids), the
                     # escape EXTENDS it, never replaces it.
-                    verdict["run_ids"] = sorted(
-                        set(verdict.get("run_ids", [])) | {row["run_id"]}
-                    )
+                    verdict["run_ids"] = sorted(set(verdict.get("run_ids", [])) | {row["run_id"]})
                     self._write_verdict(verdict)
             for row in escapers:
                 self._worker.cancel(row["run_id"], SUPERVISION_PRINCIPAL)
                 _LOG.info(
                     "run_cancel run_id=%s reason=%s principal=%s (protective "
                     "stop, dequeue-to-mark escape)",
-                    row["run_id"], PROTECTIVE_CANCEL_REASON, SUPERVISION_PRINCIPAL,
+                    row["run_id"],
+                    PROTECTIVE_CANCEL_REASON,
+                    SUPERVISION_PRINCIPAL,
                 )
                 self._emit_run_changed(row["run_id"], row["bench_id"])
             escape_end = _parse_wall(self._protective_deadline(escapers))
@@ -677,9 +660,7 @@ class SupervisionSurface:
         deadline already past). Never a flat constant: a commissioned
         body that legitimately needs its window must not have the gate
         budget cut short."""
-        remaining = (
-            deadline_moment - datetime.now().astimezone()
-        ).total_seconds()
+        remaining = (deadline_moment - datetime.now().astimezone()).total_seconds()
         return max(remaining, GATE_EXIT_FLOOR_S)
 
     async def _wait_rows_terminal(
@@ -696,10 +677,7 @@ class SupervisionSurface:
         while pending:
             await asyncio.sleep(TERMINAL_POLL_SECONDS)
             with self._gate:
-                still_pending = [
-                    row for row in pending
-                    if self._run_is_not_terminal(row["run_id"])
-                ]
+                still_pending = [row for row in pending if self._run_is_not_terminal(row["run_id"])]
             for row in [r for r in pending if r not in still_pending]:
                 quoted = self._quote_terminal(row["run_id"])
                 if quoted is not None and quoted not in observed:
@@ -727,8 +705,7 @@ class SupervisionSurface:
         accepted while it is pending), disclosed in the verdict."""
         verdict["deadline_exceeded"] = True
         verdict["stop_flag_held"] = (
-            "held until the external escalation ends this process — no "
-            "new runs are accepted"
+            "held until the external escalation ends this process — no new runs are accepted"
         )
         self._write_verdict(verdict)
         _LOG.error(
@@ -736,7 +713,8 @@ class SupervisionSurface:
             "terminalize by %s; staying up for the external "
             "escalation rung (CLI SIGKILL / TimeoutStopSec); the stop "
             "flag is held — no new runs are accepted",
-            sorted(row["run_id"] for row in pending), deadline,
+            sorted(row["run_id"] for row in pending),
+            deadline,
         )
 
     async def _graceful_exit(self) -> None:
@@ -775,10 +753,7 @@ class SupervisionSurface:
         # acceptance + body + protection (STO-4).
         for bench in self._store.list_benches(limit=1000, offset=0)[0]:
             for lease in self._store.list_leases(str(bench["bench_id"])):
-                if (
-                    lease.state == "active"
-                    and lease.holder == f"run:{run_id}"
-                ):
+                if lease.state == "active" and lease.holder == f"run:{run_id}":
                     moment = _parse_wall(str(lease.expires_at))
                     if moment is not None:
                         return moment
@@ -796,20 +771,19 @@ class SupervisionSurface:
         procedure_pin = document.get("procedure")
         if not isinstance(procedure_pin, dict):
             return None
-        procedure_envelope = self._content.get_document(
-            str(procedure_pin.get("sha256", ""))
-        )
+        procedure_envelope = self._content.get_document(str(procedure_pin.get("sha256", "")))
         procedure = (
-            procedure_envelope.get("content")
-            if isinstance(procedure_envelope, dict) else None
+            procedure_envelope.get("content") if isinstance(procedure_envelope, dict) else None
         )
         if not isinstance(procedure, dict):
             return None
         body = procedure.get("max_body_ms")
         protection = procedure.get("max_protection_ms")
         if (
-            not isinstance(body, int) or isinstance(body, bool)
-            or not isinstance(protection, int) or isinstance(protection, bool)
+            not isinstance(body, int)
+            or isinstance(body, bool)
+            or not isinstance(protection, int)
+            or isinstance(protection, bool)
         ):
             return None
         from datetime import timedelta
@@ -838,8 +812,13 @@ class SupervisionSurface:
     def _emit_run_changed(self, run_id: str, bench_id: str) -> None:
         try:
             append_bench_event(
-                self._store, "run_changed", bench_id, run_id, None,
-                keep=self._emit_keep, now_iso=self._now_iso,
+                self._store,
+                "run_changed",
+                bench_id,
+                run_id,
+                None,
+                keep=self._emit_keep,
+                now_iso=self._now_iso,
             )
         except Exception:
             _LOG.exception("supervision run_changed emit failed run_id=%s", run_id)
@@ -865,7 +844,11 @@ class SupervisionSurface:
             )
             return [], True
         coordinator = RunCoordinator(
-            self._store, {}, SystemClock(), SystemClock(), docs,
+            self._store,
+            {},
+            SystemClock(),
+            SystemClock(),
+            docs,
             contracts=self._contracts,
         )
         bench_id = str(docs.bench["id"])
@@ -875,15 +858,22 @@ class SupervisionSurface:
                 self._store.put_run_state(run_id, bench_id, "terminal", self._now_iso())
                 _LOG.info(
                     "run_changed (stop sweep) run_id=%s reason=%s",
-                    run_id, STOP_ERA_REASON,
+                    run_id,
+                    STOP_ERA_REASON,
                 )
                 append_bench_event(
-                    self._store, "run_changed", bench_id, run_id, None,
-                    keep=self._emit_keep, now_iso=self._now_iso,
+                    self._store,
+                    "run_changed",
+                    bench_id,
+                    run_id,
+                    None,
+                    keep=self._emit_keep,
+                    now_iso=self._now_iso,
                 )
         if interrupted:
             _LOG.info(
                 "supervision stop sweep interrupted %d queued run(s): %s",
-                len(interrupted), interrupted,
+                len(interrupted),
+                interrupted,
             )
         return interrupted, False

@@ -236,9 +236,7 @@ def test_generation_fence_reads_canonical_authority(seam_control: SeamControl) -
     ops, _, _ = seam_control
     seam_control.store.bump_generation(BENCH_ID, NOW)  # authority now 2
     with pytest.raises(errors.OperationFailure) as exc:
-        ops.run_start(
-            _control("p1"), BENCH_ID, "req-g", seam_control.binding_ref, 1, None
-        )
+        ops.run_start(_control("p1"), BENCH_ID, "req-g", seam_control.binding_ref, 1, None)
     assert exc.value.failure.code == "conflict"
     with pytest.raises(errors.OperationFailure) as exc:
         ops.lease_create(_control("p1"), BENCH_ID, "lease-req-g", 1, 1000)
@@ -255,9 +253,7 @@ def test_run_start_reused_request_with_different_body_conflicts(
         ident, BENCH_ID, str(seam_control.binding_ref["id"]), seam_control.binding_ref, 1, None
     )
     with pytest.raises(errors.OperationFailure) as exc:
-        ops.run_start(
-            ident, BENCH_ID, str(seam_control.binding_ref["id"]), other, 1, None
-        )
+        ops.run_start(ident, BENCH_ID, str(seam_control.binding_ref["id"]), other, 1, None)
     assert exc.value.failure.code == "conflict"
 
 
@@ -415,9 +411,7 @@ def test_lease_renew_by_non_holder_forbidden(seam_control: SeamControl) -> None:
     ops, _, _ = seam_control
     lease = ops.lease_create(_control("p1"), BENCH_ID, "lease-req-2", 1, 1000)
     with pytest.raises(errors.OperationFailure) as exc:
-        ops.lease_renew(
-            _control("p2"), lease["lease_id"], "lease-req-2", lease["sequence"], 1000
-        )
+        ops.lease_renew(_control("p2"), lease["lease_id"], "lease-req-2", lease["sequence"], 1000)
     assert exc.value.failure.code == "forbidden"
 
 
@@ -484,13 +478,9 @@ def test_lease_renew_duplicate_returns_same_renewal(seam_control: SeamControl) -
     ops, _, _ = seam_control
     ident = _control("p1")
     lease = ops.lease_create(ident, BENCH_ID, "lease-dup-1", 1, 600_000)
-    first = ops.lease_renew(
-        ident, lease["lease_id"], "lease-dup-r", lease["sequence"], 2000
-    )
+    first = ops.lease_renew(ident, lease["lease_id"], "lease-dup-r", lease["sequence"], 2000)
     assert first["sequence"] == lease["sequence"] + 1
-    replay = ops.lease_renew(
-        ident, lease["lease_id"], "lease-dup-r", lease["sequence"], 2000
-    )
+    replay = ops.lease_renew(ident, lease["lease_id"], "lease-dup-r", lease["sequence"], 2000)
     assert replay == first  # the SAME renewal: no second extension
     rows = seam_control.store.list_leases(BENCH_ID)
     assert [row.sequence for row in rows] == [
@@ -509,9 +499,7 @@ def test_lease_renew_duplicate_with_different_body_conflicts(
     lease = ops.lease_create(ident, BENCH_ID, "lease-dupb-1", 1, 600_000)
     ops.lease_renew(ident, lease["lease_id"], "lease-dupb-r", lease["sequence"], 2000)
     with pytest.raises(errors.OperationFailure) as exc:
-        ops.lease_renew(
-            ident, lease["lease_id"], "lease-dupb-r", lease["sequence"], 9999
-        )
+        ops.lease_renew(ident, lease["lease_id"], "lease-dupb-r", lease["sequence"], 9999)
     assert exc.value.failure.code == "conflict"
 
 
@@ -524,13 +512,9 @@ def test_lease_renew_same_sequence_second_renewal_conflicts(
     ops, _, _ = seam_control
     ident = _control("p1")
     lease = ops.lease_create(ident, BENCH_ID, "lease-stale-1", 1, 600_000)
-    first = ops.lease_renew(
-        ident, lease["lease_id"], "lease-stale-r1", lease["sequence"], 2000
-    )
+    first = ops.lease_renew(ident, lease["lease_id"], "lease-stale-r1", lease["sequence"], 2000)
     with pytest.raises(errors.OperationFailure) as exc:
-        ops.lease_renew(
-            ident, lease["lease_id"], "lease-stale-r2", lease["sequence"], 2000
-        )
+        ops.lease_renew(ident, lease["lease_id"], "lease-stale-r2", lease["sequence"], 2000)
     assert exc.value.failure.code == "conflict"
     assert first["sequence"] == lease["sequence"] + 1
 

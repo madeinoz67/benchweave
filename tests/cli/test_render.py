@@ -114,9 +114,9 @@ def _combined(result: Result) -> str:
 
 def _handled(result: Result) -> None:
     """The failure was handled (exit + message), not a traceback-class exception."""
-    assert result.exception is None or isinstance(
-        result.exception, SystemExit
-    ), f"must be a handled error, not a traceback: {result.exception!r}"
+    assert result.exception is None or isinstance(result.exception, SystemExit), (
+        f"must be a handled error, not a traceback: {result.exception!r}"
+    )
 
 
 # --- shared view fixtures ------------------------------------------------------
@@ -157,9 +157,7 @@ def _report() -> dict[str, object]:
     return {
         "generated_at": "2026-09-14T00:00:00Z",
         "simulation": True,
-        "benches": [
-            {"id": "sim-bench", "busy": False, "generation": 2, "simulation": True}
-        ],
+        "benches": [{"id": "sim-bench", "busy": False, "generation": 2, "simulation": True}],
         "runs": [
             {
                 "id": "run-1",
@@ -595,9 +593,7 @@ class _StalledGateway:
     def bench_get(self, bench_id: str) -> dict[str, object]:
         return {"bench_id": bench_id, "generation": 1}
 
-    def run_check(
-        self, bench_id: str, *, binding_ref: Mapping[str, object]
-    ) -> dict[str, object]:
+    def run_check(self, bench_id: str, *, binding_ref: Mapping[str, object]) -> dict[str, object]:
         return {"valid": True, "generation": 1}
 
     def run_start(
@@ -623,9 +619,7 @@ class _StalledGateway:
             "terminal_record": None,
         }
 
-    def events_get(
-        self, bench_id: str, *, after: str = "", limit: int = 100
-    ) -> dict[str, object]:
+    def events_get(self, bench_id: str, *, after: str = "", limit: int = 100) -> dict[str, object]:
         return {
             "events": [],
             "cursor": after or "cursor-0",
@@ -658,8 +652,7 @@ def test_live_feed_close_ends_the_stalled_feed_within_one_poll_interval() -> Non
     calls_before = stub.run_get_calls
     feed.close()  # the operator closed the live view
     assert ended.wait(timeout=2.0), (
-        "close() must end the stalled feed within ~one poll interval "
-        "(2s), not the 30s timeout"
+        "close() must end the stalled feed within ~one poll interval (2s), not the 30s timeout"
     )
     payload = drive.result()
     assert payload["closed_by_operator"] is True
@@ -683,15 +676,25 @@ def test_drive_with_view_operator_close_is_a_clean_truthful_exit() -> None:
     )
     assert payload["closed_by_operator"] is True
     gateway_text = render_demo(
-        {**payload, "mode": "gateway", "simulation": False, "label": None,
-         "gateway": "http://127.0.0.1:1"}
+        {
+            **payload,
+            "mode": "gateway",
+            "simulation": False,
+            "label": None,
+            "gateway": "http://127.0.0.1:1",
+        }
     )
     assert "closed by operator" in gateway_text
     assert "continues on the gateway" in gateway_text  # gateway-mode truth
     fresh_text = render_demo(
-        {**payload, "mode": "simulation", "simulation": True,
-         "label": SIMULATION_LABEL, "gateway": "http://127.0.0.1:1",
-         "scratch_dir": "/tmp/x"}
+        {
+            **payload,
+            "mode": "simulation",
+            "simulation": True,
+            "label": SIMULATION_LABEL,
+            "gateway": "http://127.0.0.1:1",
+            "scratch_dir": "/tmp/x",
+        }
     )
     assert "closed by operator" in fresh_text
     assert "torn down" in fresh_text  # fresh-mode truth: the ephemeral run ends

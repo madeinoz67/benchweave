@@ -4,6 +4,7 @@
 Structural validity never establishes trust (schema descriptions say so);
 authenticity and lifecycle checks live in authenticity.py / admission.py.
 """
+
 from __future__ import annotations
 
 import json
@@ -81,9 +82,7 @@ def _load_validated(
         # the message carries the first sorted error's JSON path so a schema
         # rejection points at its subject (surface-audit wave 1, item 8).
         first = errors[0]
-        raise RegistryRejected(
-            "schema_invalid", detail=f"first failing path: {first.json_path}"
-        )
+        raise RegistryRejected("schema_invalid", detail=f"first failing path: {first.json_path}")
     return doc
 
 

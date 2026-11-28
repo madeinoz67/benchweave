@@ -335,9 +335,7 @@ def check_claims(root: Path) -> tuple[int, int, list[str]]:
         ) from exc
     entries = manifest.get("standards")
     if not isinstance(entries, list):
-        raise ClaimCheckError(
-            f"docs_claim_check_failed: {MANIFEST_PATH} carries no standards list"
-        )
+        raise ClaimCheckError(f"docs_claim_check_failed: {MANIFEST_PATH} carries no standards list")
     active = {
         str(entry["id"]): str(entry["version"])
         for entry in entries
@@ -378,8 +376,7 @@ def check_claims(root: Path) -> tuple[int, int, list[str]]:
             # two matches is a register/ prose disagreement, refused with
             # every site named so the re-anchor is a reviewable edit.
             sites = ", ".join(
-                str(texts[row.file].count("\n", 0, match.start(1)) + 1)
-                for match in matches
+                str(texts[row.file].count("\n", 0, match.start(1)) + 1) for match in matches
             )
             refusals.append(
                 f"docs_claim_anchor_ambiguous: {row.file} ({row.standard_id} "
@@ -597,9 +594,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 1
         print(
-            json.dumps(
-                {"files": files, "rows": total, "verified": verified, "refusals": refusals}
-            )
+            json.dumps({"files": files, "rows": total, "verified": verified, "refusals": refusals})
         )
         return 0 if verified == total else 1
 

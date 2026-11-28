@@ -44,9 +44,7 @@ SCRIPT = ROOT / "scripts" / "assemble_docs_site.py"
 # The repo's POSIX-only convention (the twin's template): arms that exercise
 # process groups / signals skip on Windows, where CPython silently ignores
 # start_new_session and os.getpgrp does not exist.
-POSIX_ONLY = pytest.mark.skipif(
-    sys.platform == "win32", reason="process-group arm: POSIX only"
-)
+POSIX_ONLY = pytest.mark.skipif(sys.platform == "win32", reason="process-group arm: POSIX only")
 
 # The literal great-docs 0.17.0 banner shape (the twin's local 2m20s run;
 # counts synthetic, marker strings the tool's own fixed text). The FAIL
@@ -456,13 +454,17 @@ def test_bucket_marker_waits_for_the_outer_completion_line(
     )
     assert out == ""
     captured = capsys.readouterr().out
-    for step in ("tail: staging cleanup", "tail: bucket lift", "tail: corpus copy",
-                 "tail: verify_tree"):
+    for step in (
+        "tail: staging cleanup",
+        "tail: bucket lift",
+        "tail: corpus copy",
+        "tail: verify_tree",
+    ):
         assert step in captured, f"a reclaim at the inner banner truncated: {step} missing"
     assert BANNER_OK_HEAD in captured, "the inner banner must still forward live"
-    assert captured.index(BUCKET_DONE_LINE) < captured.index(
-        "reclaimed after"
-    ), "the reclaim must follow the child's completion line, not the inner banner"
+    assert captured.index(BUCKET_DONE_LINE) < captured.index("reclaimed after"), (
+        "the reclaim must follow the child's completion line, not the inner banner"
+    )
     assert "'bucket'" in captured, "the E2 disclosure must name the marker kind"
     assert _group_is_empty(pgid_file)
 
@@ -510,8 +512,7 @@ def test_reclaim_reaps_a_zombie_leader_instead_of_stranding_it(
         [
             sys.executable,
             "-c",
-            "import sys; sys.stdout.reconfigure(encoding='utf-8'); "
-            "sys.stdout.write('exited\\n')",
+            "import sys; sys.stdout.reconfigure(encoding='utf-8'); sys.stdout.write('exited\\n')",
         ],
         stdout=subprocess.DEVNULL,
         start_new_session=True,
@@ -639,9 +640,9 @@ def test_marker_regexes_pin_the_captured_0170_output_and_the_script_line() -> No
     inproc = (ROOT / "tests" / "fixtures" / "great_docs_0.17.0_inproc_banner.txt").read_text(
         encoding="utf-8"
     )
-    isolated = (
-        ROOT / "tests" / "fixtures" / "great_docs_0.17.0_isolated_tail.txt"
-    ).read_text(encoding="utf-8")
+    isolated = (ROOT / "tests" / "fixtures" / "great_docs_0.17.0_isolated_tail.txt").read_text(
+        encoding="utf-8"
+    )
     inproc_lines = inproc.splitlines()
     assert any(mod.OK_BANNER_HEAD_RE.search(line) for line in inproc_lines)
     assert any(mod.SITE_READY_RE.search(line) for line in inproc_lines)
@@ -655,9 +656,9 @@ def test_marker_regexes_pin_the_captured_0170_output_and_the_script_line() -> No
         "the captured great-docs child prints its banner with real work still "
         "ahead of it — the byte-evidence for the bucket kind's ignore rule"
     )
-    assert not any(
-        mod.BUCKET_DONE_RE.search(line) for line in iso_lines
-    ), "tool output must not forge the script-authored bucket marker"
+    assert not any(mod.BUCKET_DONE_RE.search(line) for line in iso_lines), (
+        "tool output must not forge the script-authored bucket marker"
+    )
     # The script's own final line, re-rendered from source.
     source = SCRIPT.read_text(encoding="utf-8")
     m = re.search(r'log\(f"assembled bucket \{args\.bucket\} at \{dest\}"\)', source)

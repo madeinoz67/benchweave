@@ -31,8 +31,19 @@ MOCK_FILES = sorted(MOCKS_DIR.glob("class-*.html"))
 class _Balance(HTMLParser):
     """The tag-balance checker (the standing arm)."""
 
-    VOID = {"meta", "br", "img", "input", "hr", "link", "line", "rect", "path",
-            "pattern", "polyline"}
+    VOID = {
+        "meta",
+        "br",
+        "img",
+        "input",
+        "hr",
+        "link",
+        "line",
+        "rect",
+        "path",
+        "pattern",
+        "polyline",
+    }
 
     def __init__(self) -> None:
         super().__init__()
@@ -144,8 +155,10 @@ def test_analyser_carries_the_spec_composition(analyser_html: str) -> None:
     assert body.count('class="bw-reading"') == 10  # 5 tiles x 2 themes
     assert body.count('aria-label="Logic capture mock"') == 2
     for head in (
-        "Device overview", "Controller lease",
-        "Staged configuration", "Gateway observations",
+        "Device overview",
+        "Controller lease",
+        "Staged configuration",
+        "Gateway observations",
     ):
         assert body.count(head) == 2, head
 
@@ -162,8 +175,8 @@ def test_analyser_lane_labels_chips_and_furniture(analyser_html: str) -> None:
     for chip in chips:
         assert re.fullmatch(r"0x[0-9A-F]{2}( / 0x[0-9A-F]{2})*", chip), chip
     assert analyser_html.count('stroke-dasharray="5 4"') == 4  # 2 cursors x 2 themes
-    assert analyser_html.count("class=\"cu\">A</text>") == 2
-    assert analyser_html.count("class=\"cu\">B</text>") == 2
+    assert analyser_html.count('class="cu">A</text>') == 2
+    assert analyser_html.count('class="cu">B</text>') == 2
     assert analyser_html.count('class="tg" text-anchor="middle">trigger</text>') == 2
     assert len(re.findall(r'<rect[^>]*fill="url\(#hatch-l\)"', analyser_html)) >= 2
     assert len(re.findall(r'<rect[^>]*fill="url\(#hatch-d\)"', analyser_html)) >= 2

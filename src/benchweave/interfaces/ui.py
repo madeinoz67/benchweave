@@ -208,12 +208,11 @@ class TrustedHostGuard(BaseHTTPMiddleware):
         """Does ``header`` name this guard's configured listener?"""
         return _host_is_trusted(header, self._bound_host, self._bound_port)
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         bound = request.scope.get("server")
         bound_host, bound_port = (
-            (str(bound[0]), int(bound[1])) if bound is not None
+            (str(bound[0]), int(bound[1]))
+            if bound is not None
             # The synthetic-transport fallback (real servers always set it).
             else (self._bound_host, self._bound_port)
         )
@@ -237,18 +236,14 @@ class BodyCapGuard(BaseHTTPMiddleware):
         super().__init__(app)  # type: ignore[arg-type]
         self._limit = limit
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         length = request.headers.get("content-length")
         if (
             request.method in _STATE_CHANGING
             and length is not None
             and (not length.isdigit() or int(length) > self._limit)
         ):
-            return Response(
-                f"refused: body exceeds {self._limit} bytes", status_code=413
-            )
+            return Response(f"refused: body exceeds {self._limit} bytes", status_code=413)
         return await call_next(request)
 
 
@@ -273,9 +268,7 @@ class CsrfGuard(BaseHTTPMiddleware):
         super().__init__(app)  # type: ignore[arg-type]
         self._sessions = sessions
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         if request.method not in _STATE_CHANGING:
             return await call_next(request)
         cookie = request.cookies.get(SESSION_COOKIE)
@@ -306,9 +299,7 @@ class SecurityHeadersGuard(BaseHTTPMiddleware):
     ``X-Content-Type-Options: nosniff`` on every UI response (GW-92);
     no CORS header is ever set (there is no arming code to omit)."""
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ) -> Response:
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
@@ -348,9 +339,7 @@ def _inventory_asset_paths() -> dict[str, Path]:
     inventory = json.loads(
         (ui_assets.ASSETS_DIR / ui_assets.INVENTORY_NAME).read_text(encoding="utf-8")
     )
-    return {
-        row["path"]: ui_assets.ASSETS_DIR / row["path"] for row in inventory["assets"]
-    }
+    return {row["path"]: ui_assets.ASSETS_DIR / row["path"] for row in inventory["assets"]}
 
 
 # --- the login-link flow (GW-90–92; the Q1 ruling verbatim) --------------------
@@ -377,10 +366,7 @@ class _LoginCodeRedactionFilter(logging.Filter):
             and isinstance(args[2], str)
             and args[2].startswith("/ui/login")
         ):
-            record.args = (
-                args[:2] + (args[2].split("?", 1)[0] + "?code=[redacted]",)
-                + args[3:]
-            )
+            record.args = args[:2] + (args[2].split("?", 1)[0] + "?code=[redacted]",) + args[3:]
         return True
 
 
@@ -419,8 +405,7 @@ def _redacting_access_formatter(
             ):
                 fields = record.__dict__.copy()
                 fields["args"] = (
-                    args[:2] + (args[2].split("?", 1)[0] + "?code=[redacted]",)
-                    + args[3:]
+                    args[:2] + (args[2].split("?", 1)[0] + "?code=[redacted]",) + args[3:]
                 )
                 return AccessFormatter.formatMessage(self, logging.makeLogRecord(fields))
             return AccessFormatter.formatMessage(self, record)
@@ -497,20 +482,12 @@ def build_ui_router(
         header = request.headers.get("Authorization", "")
         scheme, _, token = header.partition(" ")
         if scheme.lower() != "bearer" or not token:
-            raise OperationFailure(
-                failure("unauthenticated", "bearer token required")
-            )
+            raise OperationFailure(failure("unauthenticated", "bearer token required"))
         try:
             return validate(secret, token, audience=audience, now=epoch())
         except IdentityRejected as rejected:
-            code = (
-                "unauthenticated"
-                if rejected.reason in _AUTH_401_REASONS
-                else "forbidden"
-            )
-            raise OperationFailure(
-                failure(code, f"token rejected: {rejected.reason}")
-            ) from None
+            code = "unauthenticated" if rejected.reason in _AUTH_401_REASONS else "forbidden"
+            raise OperationFailure(failure(code, f"token rejected: {rejected.reason}")) from None
 
     def _envelope(fail: Failure) -> JSONResponse:
         return JSONResponse(fail.body(), status_code=FAILURE_HTTP[fail.code])
@@ -532,13 +509,9 @@ def build_ui_router(
         try:
             parsed = json.loads(raw)
         except ValueError:
-            raise OperationFailure(
-                failure("invalid_request", "body is not valid JSON")
-            ) from None
+            raise OperationFailure(failure("invalid_request", "body is not valid JSON")) from None
         if not isinstance(parsed, dict):
-            raise OperationFailure(
-                failure("invalid_request", "body must be an object")
-            )
+            raise OperationFailure(failure("invalid_request", "body must be an object"))
         return parsed
 
     def _unauthenticated_page(request: Request | None = None) -> HTMLResponse:
@@ -574,9 +547,7 @@ def build_ui_router(
             refusal_html=Markup(render_refusal(UNAUTHENTICATED_REFUSAL)),  # noqa: S704
         )
 
-    def _failure_page(
-        fail: OperationFailure, request: Request | None = None
-    ) -> HTMLResponse:
+    def _failure_page(fail: OperationFailure, request: Request | None = None) -> HTMLResponse:
         """A seam failure renders its own §C.3 row — severity, what
         happened, sent status, operator action — beside the failure's
         message and correlation id (GW-11: the code's own row, never a
@@ -626,9 +597,7 @@ def build_ui_router(
         identity = _session_identity(record)
         try:
             info = operations.gateway_info(identity)
-            items = operations.bench_list(
-                identity, limit=max_page_size, cursor=None
-            )["items"]
+            items = operations.bench_list(identity, limit=max_page_size, cursor=None)["items"]
         except OperationFailure as fail:
             return _failure_page(fail)
         return _page(
@@ -678,12 +647,8 @@ def build_ui_router(
                 scopes = frozenset(scopes_raw)
             ttl_raw = body.get("ttl_seconds")
             if ttl_raw is not None and not isinstance(ttl_raw, int):
-                raise OperationFailure(
-                    failure("invalid_request", "ttl_seconds must be an integer")
-                )
-            code = sessions.mint_login_code(
-                identity, scopes=scopes, ttl_seconds=ttl_raw
-            )
+                raise OperationFailure(failure("invalid_request", "ttl_seconds must be an integer"))
+            code = sessions.mint_login_code(identity, scopes=scopes, ttl_seconds=ttl_raw)
         except OperationFailure as fail:
             return _envelope(fail.failure)
         except MintRejected as refused:
@@ -756,9 +721,7 @@ def build_ui_router(
         session_identity=_session_identity,
         failure_page=_failure_page,
         unauthenticated_page=_unauthenticated_page,
-        render=lambda template, **context: _ENV.get_template(template).render(
-            **context
-        ),
+        render=lambda template, **context: _ENV.get_template(template).render(**context),
         write_gate=write_gate,
     )
 
@@ -785,9 +748,7 @@ def build_ui_router(
             failure_page=_failure_page,
             unauthenticated_page=_unauthenticated_page,
             page=_page,
-            render=lambda template, **context: _ENV.get_template(template).render(
-                **context
-            ),
+            render=lambda template, **context: _ENV.get_template(template).render(**context),
             session_warning=controls.session_warning,
         ),
     )
@@ -805,9 +766,7 @@ def build_ui_router(
         session_identity=_session_identity,
         failure_page=_failure_page,
         unauthenticated_page=_unauthenticated_page,
-        render=lambda template, **context: _ENV.get_template(template).render(
-            **context
-        ),
+        render=lambda template, **context: _ENV.get_template(template).render(**context),
         streams_closing=streams_closing,
     )
 
@@ -917,9 +876,7 @@ def build_ui_app(
     return app
 
 
-def build_session_store(
-    limits: Mapping[str, int], *, now_epoch: Callable[[], int]
-) -> SessionStore:
+def build_session_store(limits: Mapping[str, int], *, now_epoch: Callable[[], int]) -> SessionStore:
     """The store from the limits table, with the documented defaults when
     a caller's table omits the keys (the operational default path is
     ``app_entry._LIMITS``; the knobs are service parameters, not bench

@@ -88,8 +88,7 @@ LIVE_RUN_STATES = frozenset({"accepted", "running", "protecting"})
 # (revocation, expiry, rollback, budgets, authenticity) is a decided
 # ``policy_denied`` (WP08 Task 7 wiring).
 _REGISTRY_NOT_FOUND_REASONS = frozenset(
-    {"unknown_release", "missing_dependency", "unrouted_namespace",
-     "cross_origin_fallback"}
+    {"unknown_release", "missing_dependency", "unrouted_namespace", "cross_origin_fallback"}
 )
 
 
@@ -115,9 +114,7 @@ def is_owner_or_admin(identity: Identity, owner: str) -> bool:
     run_cancel's scoping and the D12 takeover holder check — shared, never
     forked, so the two can never drift apart.
     """
-    return identity.principal == owner or not identity.scopes.isdisjoint(
-        TIER_SATISFIES["admin"]
-    )
+    return identity.principal == owner or not identity.scopes.isdisjoint(TIER_SATISFIES["admin"])
 
 
 def encode_cursor(stream: str, sequence: str, principal: str) -> str:
@@ -160,9 +157,7 @@ def _bench_configuration_ref(row: dict[str, Any]) -> dict[str, str]:
     }
 
 
-def _resolve_event_evidence(
-    store: Store, bench_id: str, run_id: str | None
-) -> dict[str, str]:
+def _resolve_event_evidence(store: Store, bench_id: str, run_id: str | None) -> dict[str, str]:
     """Resolve the closed document ref an event pins when the emitter
     supplies none (D4, interface-errata slice): the run's binding document
     for run-scoped emissions, else the stream's commissioned bench
@@ -182,7 +177,8 @@ def _resolve_event_evidence(
             _LOG.warning(
                 "event evidence fallback: run %s has a non-ref binding row"
                 " (keys %s); pinning the bench configuration",
-                run_id, sorted(ref),
+                run_id,
+                sorted(ref),
             )
     bench = store.get_bench(bench_id)
     if bench is not None:
@@ -262,8 +258,7 @@ def _require_integer_page_limit(operation: str, limit: int) -> None:
         raise errors.OperationFailure(
             errors.failure(
                 "invalid_request",
-                f"{operation}: limit must be an integer, "
-                f"got {type(limit).__name__}",
+                f"{operation}: limit must be an integer, got {type(limit).__name__}",
             )
         ) from None
 
@@ -296,9 +291,7 @@ def _family_schema_ids(standard_id: str, filename: str) -> frozenset[str]:
     return frozenset(ids)
 
 
-def _document_origin(
-    store: Store, doc: dict[str, Any], sha: str
-) -> dict[str, Any]:
+def _document_origin(store: Store, doc: dict[str, Any], sha: str) -> dict[str, Any]:
     """Row 5/D2 (interface 0.1.1): the content-origin twin — a pure
     derivation over the stored row plus the admitted inventory (no store
     migration; issue #450 §3.4's ordered rules, total over the served set).
@@ -430,9 +423,7 @@ def _device_conformance(
     try:
         pin = classify_descriptor_pin(pin_value)
     except StandardsError as exc:
-        _LOG.error(
-            "device_conformance_unavailable: device %s — %s", device_id, exc
-        )
+        _LOG.error("device_conformance_unavailable: device %s — %s", device_id, exc)
         return None
     wire: dict[str, Any] = {
         "otdp_version": pin.otdp_version,
@@ -501,14 +492,18 @@ def append_bench_event(
 
 class Operations:
     EVENT_KINDS = {
-        "run_changed", "lease_changed", "bench_changed", "trip",
-        "authority_changed", "registry_status_changed", "evidence_gap",
+        "run_changed",
+        "lease_changed",
+        "bench_changed",
+        "trip",
+        "authority_changed",
+        "registry_status_changed",
+        "evidence_gap",
     }
 
     # The three admin change kinds (contract §9); submit rejects others.
-    CHANGE_KINDS = frozenset(
-        {"package_admission", "configuration_activation", "trip_reset"}
-    )
+    CHANGE_KINDS = frozenset({"package_admission", "configuration_activation", "trip_reset"})
+
     def __init__(
         self,
         store: Store,
@@ -585,9 +580,7 @@ class Operations:
             "limits": dict(self._limits),
         }
 
-    def bench_list(
-        self, identity: Identity, *, limit: int, cursor: str | None
-    ) -> dict[str, Any]:
+    def bench_list(self, identity: Identity, *, limit: int, cursor: str | None) -> dict[str, Any]:
         """One bench page as the contract ``data`` object (interface 0.1.1
         row 3): the seam emits the effective ``limit`` beside the page —
         one emission site shared by both adapters, which stop constructing
@@ -619,9 +612,14 @@ class Operations:
         """One device page as the contract ``data`` object, with the
         effective-limit echo (interface 0.1.1 row 3; one seam site)."""
         require_permission(identity, "observe")
-        self._validator.validate("device_list", {
-            "bench_id": bench_id, "limit": limit, "cursor": cursor,
-        })
+        self._validator.validate(
+            "device_list",
+            {
+                "bench_id": bench_id,
+                "limit": limit,
+                "cursor": cursor,
+            },
+        )
         _require_integer_page_limit("device_list", limit)
         stream = f"devices:{bench_id}"
         offset = self._cursor_offset(identity.principal, cursor, stream)
@@ -638,9 +636,13 @@ class Operations:
 
     def device_get(self, identity: Identity, bench_id: str, device_id: str) -> dict[str, Any]:
         require_permission(identity, "observe")
-        self._validator.validate("device_get", {
-            "bench_id": bench_id, "device_id": device_id,
-        })
+        self._validator.validate(
+            "device_get",
+            {
+                "bench_id": bench_id,
+                "device_id": device_id,
+            },
+        )
         row = self._store.get_device(device_id)
         if row is None or row["bench_id"] != bench_id:
             raise errors.OperationFailure(
@@ -689,9 +691,14 @@ class Operations:
         # the validator below (invalid_request) instead of raising here.
         if isinstance(offset, int) and not isinstance(offset, bool) and offset < 0:
             offset = 0
-        self._validator.validate("artifact_read", {
-            "artifact_id": artifact_id, "offset": offset, "length": length,
-        })
+        self._validator.validate(
+            "artifact_read",
+            {
+                "artifact_id": artifact_id,
+                "offset": offset,
+                "length": length,
+            },
+        )
         try:
             chunk = self._content.artifact_chunk(artifact_id, offset, length)
         except KeyError:
@@ -702,9 +709,7 @@ class Operations:
             # D11: the §8 letter's "offsets beyond size fail" — a window that
             # cannot exist in this artifact is a bad request, not a missing
             # artifact (the caller already holds its size from any chunk).
-            raise errors.OperationFailure(
-                errors.failure("invalid_request", str(invalid))
-            ) from None
+            raise errors.OperationFailure(errors.failure("invalid_request", str(invalid))) from None
         return {
             "artifact_id": chunk["artifact_id"],
             "offset": chunk["offset"],
@@ -738,9 +743,14 @@ class Operations:
         watermarks the caller needs to rejoin the stream ride the failure)
         — never a silent truncation."""
         require_permission(identity, "observe")
-        self._validator.validate("events_get", {
-            "bench_id": bench_id, "after": after, "limit": limit,
-        })
+        self._validator.validate(
+            "events_get",
+            {
+                "bench_id": bench_id,
+                "after": after,
+                "limit": limit,
+            },
+        )
         _require_integer_page_limit("events_get", limit)
         stream = f"bench.{bench_id}"
         oldest, current = self._store.stream_watermarks(stream)
@@ -765,13 +775,15 @@ class Operations:
                 # preempts the response, so the rejoin point must ride the
                 # failure itself; cursor_expired has no emitting path by
                 # construction.
-                raise errors.OperationFailure(errors.failure(
-                    "event_gap",
-                    f"retention overtook sequence {decoded[1]}",
-                    stream_id=stream,
-                    oldest_sequence=oldest or "0",
-                    current_sequence=current or "0",
-                ))
+                raise errors.OperationFailure(
+                    errors.failure(
+                        "event_gap",
+                        f"retention overtook sequence {decoded[1]}",
+                        stream_id=stream,
+                        oldest_sequence=oldest or "0",
+                        current_sequence=current or "0",
+                    )
+                )
             after_sequence = decoded[1]
         events = self._store.read_events_after(stream, after_sequence, limit)
         cursor = (
@@ -800,9 +812,13 @@ class Operations:
         binding document name this bench, and are its pinned documents
         present? No reservation, no device I/O; never an admission token."""
         require_permission(identity, "control")
-        self._validator.validate("run_check", {
-            "bench_id": bench_id, "binding_ref": binding_ref,
-        })
+        self._validator.validate(
+            "run_check",
+            {
+                "bench_id": bench_id,
+                "binding_ref": binding_ref,
+            },
+        )
         bench = self._store.get_bench(bench_id)
         if bench is None:
             raise errors.OperationFailure(errors.failure("not_found", f"bench {bench_id}"))
@@ -832,9 +848,7 @@ class Operations:
                 # spooling build_run (Task 8) resolves it from disk.
                 pin = binding.get(logical)
                 if not isinstance(pin, dict):
-                    findings.append(
-                        {"field": f"binding.{logical}", "reason": "pin is missing"}
-                    )
+                    findings.append({"field": f"binding.{logical}", "reason": "pin is missing"})
                     continue
                 pin_sha = str(pin.get("sha256", ""))
                 if not self._content.get_document(pin_sha):
@@ -900,13 +914,16 @@ class Operations:
                     " no new runs are accepted until it completes",
                 )
             )
-        self._validator.validate("run_start", {
-            "bench_id": bench_id,
-            "request_id": request_id,
-            "binding_ref": binding_ref,
-            "expected_generation": expected_generation,
-            "lease_id": lease_id,
-        })
+        self._validator.validate(
+            "run_start",
+            {
+                "bench_id": bench_id,
+                "request_id": request_id,
+                "binding_ref": binding_ref,
+                "expected_generation": expected_generation,
+                "lease_id": lease_id,
+            },
+        )
         if self._store.get_bench(bench_id) is None:
             raise errors.OperationFailure(errors.failure("not_found", f"bench {bench_id}"))
         # Decision 4: the generations table is the canonical authority — the
@@ -916,8 +933,7 @@ class Operations:
             raise errors.OperationFailure(
                 errors.failure(
                     "conflict",
-                    f"bench {bench_id} is at generation {generation},"
-                    f" not {expected_generation}",
+                    f"bench {bench_id} is at generation {generation}, not {expected_generation}",
                     current_revision=generation,
                 )
             )
@@ -948,9 +964,7 @@ class Operations:
                     )
                 )
             return self._run_projection(str(filed["run_id"]))  # replay: never enqueue
-        self._assert_bench_acceptable(
-            bench_id, binding_ref, request_id, identity, lease_id
-        )
+        self._assert_bench_acceptable(bench_id, binding_ref, request_id, identity, lease_id)
         try:
             accepted = self._store.accept_request(key, body_sha, run_id, now)
         except Conflict:
@@ -982,9 +996,7 @@ class Operations:
         # through the validated, consumed takeover path inside
         # _assert_bench_acceptable — authority "lease" is evidence a real
         # lease was presented (never an unvalidated string).
-        self._store.set_run_authority(
-            run_id, "lease" if lease_id is not None else "gateway"
-        )
+        self._store.set_run_authority(run_id, "lease" if lease_id is not None else "gateway")
         if lease_id is not None:
             # The commissioned handoff, made durable on the bench stream:
             # manual lease authority passed to the run, pinned to the
@@ -1042,16 +1054,23 @@ class Operations:
         authority over someone else's run — a control-tier principal may
         cancel only runs they own; the admin tier may cancel any run."""
         require_permission(identity, "control")
-        self._validator.validate("run_cancel", {
-            "run_id": run_id, "request_id": request_id, "reason": reason,
-        })
+        self._validator.validate(
+            "run_cancel",
+            {
+                "run_id": run_id,
+                "request_id": request_id,
+                "reason": reason,
+            },
+        )
         run = self._store.get_run(run_id)
         if run is None:
             raise errors.OperationFailure(errors.failure("not_found", f"run {run_id}"))
         if not is_owner_or_admin(identity, str(run["principal_id"])):
-            raise errors.OperationFailure(errors.failure(
-                "forbidden", f"run {run_id} belongs to principal {run['principal_id']!r}"
-            ))
+            raise errors.OperationFailure(
+                errors.failure(
+                    "forbidden", f"run {run_id} belongs to principal {run['principal_id']!r}"
+                )
+            )
         if self._worker is not None:
             self._worker.cancel(run_id, identity.principal)
         state = self._store.get_run_state(run_id)
@@ -1064,7 +1083,9 @@ class Operations:
             # them, the closed event def has no channel.
             _LOG.info(
                 "run_cancel run_id=%s request_id=%s reason=%s",
-                run_id, request_id, reason,
+                run_id,
+                request_id,
+                reason,
             )
             self._emit("run_changed", state["bench_id"], run_id)
         return self._run_projection(run_id)
@@ -1084,12 +1105,15 @@ class Operations:
         scoped key, so one request id names one lease identity; renewal
         re-issues the SAME id at a new sequence."""
         require_permission(identity, "control")
-        self._validator.validate("lease_create", {
-            "bench_id": bench_id,
-            "request_id": request_id,
-            "expected_generation": expected_generation,
-            "duration_ms": duration_ms,
-        })
+        self._validator.validate(
+            "lease_create",
+            {
+                "bench_id": bench_id,
+                "request_id": request_id,
+                "expected_generation": expected_generation,
+                "duration_ms": duration_ms,
+            },
+        )
         bench = self._store.get_bench(bench_id)
         if bench is None:
             raise errors.OperationFailure(errors.failure("not_found", f"bench {bench_id}"))
@@ -1099,8 +1123,7 @@ class Operations:
             raise errors.OperationFailure(
                 errors.failure(
                     "conflict",
-                    f"bench {bench_id} is at generation {generation},"
-                    f" not {expected_generation}",
+                    f"bench {bench_id} is at generation {generation}, not {expected_generation}",
                     current_revision=generation,
                 )
             )
@@ -1118,8 +1141,7 @@ class Operations:
                 raise errors.OperationFailure(
                     errors.failure(
                         "conflict",
-                        f"bench {bench_id} is busy with run {row['run_id']}"
-                        f" (state {row['state']})",
+                        f"bench {bench_id} is busy with run {row['run_id']} (state {row['state']})",
                     )
                 )
         live = self._live_lease(bench_id)
@@ -1142,7 +1164,9 @@ class Operations:
         )
         _LOG.info(
             "lease_created bench=%s lease=%s request_id=%s",
-            bench_id, lease.lease_id, request_id,
+            bench_id,
+            lease.lease_id,
+            request_id,
         )
         self._emit("lease_changed", bench_id, None)
         return self._lease_projection(lease)
@@ -1171,12 +1195,15 @@ class Operations:
         sequence is unchanged); filing after would double-extend on crash,
         the worse failure."""
         require_permission(identity, "control")
-        self._validator.validate("lease_renew", {
-            "lease_id": lease_id,
-            "request_id": request_id,
-            "sequence": sequence,
-            "duration_ms": duration_ms,
-        })
+        self._validator.validate(
+            "lease_renew",
+            {
+                "lease_id": lease_id,
+                "request_id": request_id,
+                "sequence": sequence,
+                "duration_ms": duration_ms,
+            },
+        )
         key = scoped_request_key(identity.principal, "lease_renew", request_id)
         body_sha = hashlib.sha256(
             json.dumps([lease_id, sequence, duration_ms], separators=(",", ":")).encode()
@@ -1195,9 +1222,7 @@ class Operations:
                 )
             replayed = self._find_lease(lease_id)
             if replayed is None:
-                raise errors.OperationFailure(
-                    errors.failure("not_found", f"lease {lease_id}")
-                )
+                raise errors.OperationFailure(errors.failure("not_found", f"lease {lease_id}"))
             return self._lease_projection(replayed)
         lease = self._find_lease(lease_id)
         if lease is None or lease.state != "active":
@@ -1211,8 +1236,7 @@ class Operations:
             raise errors.OperationFailure(
                 errors.failure(
                     "not_found",
-                    f"lease {lease_id} expiry {lease.expires_at!r} is not"
-                    f" a parseable timestamp",
+                    f"lease {lease_id} expiry {lease.expires_at!r} is not a parseable timestamp",
                 )
             )
         if now_moment >= expiry:
@@ -1220,9 +1244,7 @@ class Operations:
             # expired-unreleased row names no live authority — the same
             # not_found family the takeover path uses for expired leases.
             raise errors.OperationFailure(
-                errors.failure(
-                    "not_found", f"lease {lease_id} expired at {lease.expires_at}"
-                )
+                errors.failure("not_found", f"lease {lease_id} expired at {lease.expires_at}")
             )
         if lease.holder != identity.principal:
             raise errors.OperationFailure(
@@ -1253,7 +1275,10 @@ class Operations:
         self._store.release_lease(lease.bench_id, lease.sequence, now)
         _LOG.info(
             "lease_renewed bench=%s lease=%s request_id=%s sequence=%s",
-            lease.bench_id, lease.lease_id, request_id, successor.sequence,
+            lease.bench_id,
+            lease.lease_id,
+            request_id,
+            successor.sequence,
         )
         self._emit("lease_changed", lease.bench_id, None)
         return self._lease_projection(successor)
@@ -1265,9 +1290,14 @@ class Operations:
         code here: the WP05 monitor already ends the body as ``cancelled``
         on lease loss at its next tick."""
         require_permission(identity, "control")
-        self._validator.validate("lease_release", {
-            "lease_id": lease_id, "request_id": request_id, "reason": reason,
-        })
+        self._validator.validate(
+            "lease_release",
+            {
+                "lease_id": lease_id,
+                "request_id": request_id,
+                "reason": reason,
+            },
+        )
         lease = self._find_lease(lease_id)
         if lease is None:
             raise errors.OperationFailure(errors.failure("not_found", f"lease {lease_id}"))
@@ -1283,7 +1313,10 @@ class Operations:
             ) from None
         _LOG.info(
             "lease_released bench=%s lease=%s request_id=%s reason=%s",
-            lease.bench_id, lease.lease_id, request_id, reason,
+            lease.bench_id,
+            lease.lease_id,
+            request_id,
+            reason,
         )
         self._emit("lease_changed", lease.bench_id, None)
         # D12: releasing manual authority is an authority transition too.
@@ -1322,14 +1355,17 @@ class Operations:
         a different candidate is a conflict.
         """
         require_permission(identity, "admin")
-        self._validator.validate("change_submit", {
-            "request_id": request_id,
-            "bench_id": bench_id,
-            "kind": kind,
-            "target_ref": target_ref,
-            "expected_generation": expected_generation,
-            "reason": reason,
-        })
+        self._validator.validate(
+            "change_submit",
+            {
+                "request_id": request_id,
+                "bench_id": bench_id,
+                "kind": kind,
+                "target_ref": target_ref,
+                "expected_generation": expected_generation,
+                "reason": reason,
+            },
+        )
         if kind not in self.CHANGE_KINDS:
             raise errors.OperationFailure(
                 errors.failure("invalid_request", f"unknown change kind {kind!r}")
@@ -1427,8 +1463,7 @@ class Operations:
                 raise errors.OperationFailure(
                     errors.failure(
                         "forbidden",
-                        "approval must be authenticated by a principal"
-                        " other than the applier",
+                        "approval must be authenticated by a principal other than the applier",
                     )
                 )
             if change["state"] != "proposed":
@@ -1453,8 +1488,7 @@ class Operations:
                 raise errors.OperationFailure(
                     errors.failure(
                         "conflict",
-                        f"bench {bench_id} is at generation {current},"
-                        f" not {expected_generation}",
+                        f"bench {bench_id} is at generation {current}, not {expected_generation}",
                     )
                 )
             self._dispatch_change(change, request_id, now, approver.principal)
@@ -1541,9 +1575,7 @@ class Operations:
             # kind (accepted-but-unmarked). The validation and the
             # derivation now agree on all four.
             raise errors.OperationFailure(
-                errors.failure(
-                    "forbidden", "approval does not bind its policy version"
-                )
+                errors.failure("forbidden", "approval does not bind its policy version")
             )
         if approver_token is None:
             raise errors.OperationFailure(
@@ -1649,9 +1681,7 @@ class Operations:
             raise errors.OperationFailure(errors.failure("not_found", f"bench {bench_id}"))
         if self._bench_projection(bench)["tripped"]:
             raise errors.OperationFailure(
-                errors.failure(
-                    "policy_denied", f"bench {bench_id} is tripped; reset is refused"
-                )
+                errors.failure("policy_denied", f"bench {bench_id} is tripped; reset is refused")
             )
         return "bench_changed"
 
@@ -1728,9 +1758,7 @@ class Operations:
             )
         return self._registry_session
 
-    def _admit_registry_target(
-        self, change: dict[str, Any], approver_principal: str
-    ) -> Admitted:
+    def _admit_registry_target(self, change: dict[str, Any], approver_principal: str) -> Admitted:
         """Resolve, digest-check, and admit the change's target closure.
 
         The target ref's ``sha256`` pins the root release's manifest digest:
@@ -1796,16 +1824,13 @@ class Operations:
             AuthenticityRejected,
         ) as rejected:
             code = (
-                "not_found" if rejected.reason in _REGISTRY_NOT_FOUND_REASONS
-                else "policy_denied"
+                "not_found" if rejected.reason in _REGISTRY_NOT_FOUND_REASONS else "policy_denied"
             )
             raise errors.OperationFailure(
                 errors.failure(code, f"registry refused: {rejected.reason}")
             ) from None
 
-    def _record_change_outcome(
-        self, change_id: str, state: str, reason: str, now: str
-    ) -> None:
+    def _record_change_outcome(self, change_id: str, state: str, reason: str, now: str) -> None:
         """Record a failed/unknown outcome — only over a change still
         ``proposed``. Every terminal record is load-bearing evidence and
         is never rewritten: a post-commit crash leaves the applied record
@@ -1820,18 +1845,14 @@ class Operations:
         the skip-the-useless-write fast path (the G4 foldref CAS)."""
         change = self._store.get_change(change_id)
         if change is not None and change["state"] == "proposed":
-            self._store.set_change_state(
-                change_id, state, [reason], now, only_if_state="proposed"
-            )
+            self._store.set_change_state(change_id, state, [reason], now, only_if_state="proposed")
 
     def _change_projection(self, change_id: str) -> dict[str, Any]:
         """Contract change object; ``get_change`` returns the target ref as
         stored JSON text and the reasons as a parsed list (Task 2 pins)."""
         change = self._store.get_change(change_id)
         if change is None:
-            raise errors.OperationFailure(
-                errors.failure("not_found", f"change {change_id}")
-            )
+            raise errors.OperationFailure(errors.failure("not_found", f"change {change_id}"))
         return {
             "change_id": change["change_id"],
             "bench_id": change["bench_id"],
@@ -1929,13 +1950,19 @@ class Operations:
 
     # --- control helpers --------------------------------------------------------
 
-    def _emit(self, kind: str, bench_id: str, run_id: str | None,
-              evidence: dict[str, Any] | None = None) -> None:
+    def _emit(
+        self, kind: str, bench_id: str, run_id: str | None, evidence: dict[str, Any] | None = None
+    ) -> None:
         """Durable bench event stream (Task 6): kind from the seven, append
         to ``bench.{bench_id}``, retention-trimmed after every emit."""
         append_bench_event(
-            self._store, kind, bench_id, run_id, evidence,
-            keep=self._limits["max_page_size"] * 10, now_iso=self._now_iso,
+            self._store,
+            kind,
+            bench_id,
+            run_id,
+            evidence,
+            keep=self._limits["max_page_size"] * 10,
+            now_iso=self._now_iso,
         )
 
     def _emit_evidence_gap(self, bench_id: str, run_id: str, failures: int) -> None:
@@ -1944,9 +1971,7 @@ class Operations:
         D4 (interface-errata slice): the count left the wire for the
         gateway log; the event's presence IS the signal, pinned to the
         run's binding document."""
-        _LOG.warning(
-            "evidence_gap run_id=%s retention_failures=%d", run_id, failures
-        )
+        _LOG.warning("evidence_gap run_id=%s retention_failures=%d", run_id, failures)
         self._emit("evidence_gap", bench_id, run_id)
 
     def _run_projection(self, run_id: str) -> dict[str, Any]:
@@ -2050,9 +2075,7 @@ class Operations:
                 return found
             offset += len(rows)
 
-    def _assert_run_runnable(
-        self, binding_document: Any, *, lease_present: bool = False
-    ) -> None:
+    def _assert_run_runnable(self, binding_document: Any, *, lease_present: bool = False) -> None:
         """The synchronous §5 runnability pre-check (issue #260): a run whose
         device pins sit outside the COMPOSITION's implemented-dialect row is
         refused HERE — at the POST, typed, before the request key is written
@@ -2129,16 +2152,10 @@ class Operations:
                 transport = descriptor.get("transport")
                 provider = transport.get("provider") if isinstance(transport, dict) else None
                 if isinstance(provider, dict) and isinstance(provider.get("id"), str):
-                    contract_document = self._content.get_document(
-                        str(provider.get("sha256", ""))
-                    )
+                    contract_document = self._content.get_document(str(provider.get("sha256", "")))
                     if contract_document is not None:
                         approval = contract_document["content"].get("approval")
-                        expires = (
-                            approval.get("expires_at")
-                            if isinstance(approval, dict)
-                            else None
-                        )
+                        expires = approval.get("expires_at") if isinstance(approval, dict) else None
                         approvals.append(
                             (
                                 f"descriptor[{device.get('id', '')}]",
@@ -2162,9 +2179,7 @@ class Operations:
             # wire-schema bytes move.
             procedure_ref = binding_document["content"].get("procedure")
             procedure_sha = (
-                str(procedure_ref.get("sha256", ""))
-                if isinstance(procedure_ref, dict)
-                else ""
+                str(procedure_ref.get("sha256", "")) if isinstance(procedure_ref, dict) else ""
             )
             commissioning_ref = binding_document["content"].get("commissioning")
             commissioning_sha = (
@@ -2176,14 +2191,9 @@ class Operations:
                 self._content.get_document(procedure_sha) if procedure_sha else None
             )
             commissioning_document = (
-                self._content.get_document(commissioning_sha)
-                if commissioning_sha
-                else None
+                self._content.get_document(commissioning_sha) if commissioning_sha else None
             )
-            if (
-                procedure_document is not None
-                and commissioning_document is not None
-            ):
+            if procedure_document is not None and commissioning_document is not None:
                 _check_unattended_grant(
                     procedure_document["content"],
                     commissioning_document["content"],
@@ -2202,17 +2212,13 @@ class Operations:
                         approvals,
                         now_wall=self._now_iso(),
                         body_ms=procedure_document["content"].get("max_body_ms"),
-                        protection_ms=procedure_document["content"].get(
-                            "max_protection_ms"
-                        ),
+                        protection_ms=procedure_document["content"].get("max_protection_ms"),
                     )
         except DocumentAdmissionRejected as rejected:
             # The typed vocabulary rides inside the existing failure
             # envelope — policy_denied is already in the catalog's map; no
             # wire-schema bytes move.
-            raise errors.OperationFailure(
-                errors.failure("policy_denied", str(rejected))
-            ) from None
+            raise errors.OperationFailure(errors.failure("policy_denied", str(rejected))) from None
 
     def _assert_bench_acceptable(
         self,
@@ -2280,8 +2286,7 @@ class Operations:
                 raise errors.OperationFailure(
                     errors.failure(
                         "conflict",
-                        f"lease {lease_id} is held on bench {lease.bench_id},"
-                        f" not {bench_id}",
+                        f"lease {lease_id} is held on bench {lease.bench_id}, not {bench_id}",
                     )
                 )
             expiry = _parse_utc(lease.expires_at)
@@ -2315,8 +2320,7 @@ class Operations:
                 raise errors.OperationFailure(
                     errors.failure(
                         "conflict",
-                        f"bench {bench_id} is busy with run {row['run_id']}"
-                        f" (state {row['state']})",
+                        f"bench {bench_id} is busy with run {row['run_id']} (state {row['state']})",
                     )
                 )
         document = self._content.get_document(str(binding_ref.get("sha256", "")))
@@ -2330,23 +2334,18 @@ class Operations:
                         f" not {request_id!r}",
                     )
                 )
-            self._assert_run_runnable(
-                document, lease_present=lease_id is not None
-            )
+            self._assert_run_runnable(document, lease_present=lease_id is not None)
         if lease is not None:
             # Consume LAST: every refusal above leaves the holder's lease
             # untouched, and consumption still precedes the request key —
             # nothing persists for a refused run, so no partially-taken-
             # over state can survive a refused start.
             try:
-                self._store.consume_lease(
-                    lease.bench_id, lease.sequence, self._now_iso()
-                )
+                self._store.consume_lease(lease.bench_id, lease.sequence, self._now_iso())
             except LeaseNotActive:
                 raise errors.OperationFailure(
                     errors.failure(
                         "conflict",
-                        f"lease {lease_id} was released while the start was"
-                        f" being decided",
+                        f"lease {lease_id} was released while the start was being decided",
                     )
                 ) from None

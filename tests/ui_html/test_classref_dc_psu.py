@@ -61,9 +61,7 @@ def _source_channels(reference: dict[str, Any], descriptor: dict[str, Any]) -> l
     return [c for c in descriptor["channels"] if str(c["role"]) == where_role]
 
 
-def _structural_counters(
-    reference: dict[str, Any], descriptor: dict[str, Any]
-) -> dict[str, int]:
+def _structural_counters(reference: dict[str, Any], descriptor: dict[str, Any]) -> dict[str, int]:
     """The closed counter set over (reference × fixture): every counter is
     an expression over the fixture's declared channels and their declared
     quantities — never a count imported from the mockup."""
@@ -84,11 +82,7 @@ def _f_psu_2() -> dict[str, Any]:
     shape, derived from the corpus pair in-test (the record's §6 fixed
     fixture set)."""
     document = _load(DESCRIPTOR)
-    source = [
-        c
-        for c in document["channels"]
-        if str(c["role"]) == "source"
-    ]
+    source = [c for c in document["channels"] if str(c["role"]) == "source"]
     assert source, "the OTDP class example declares no source channels"
     document["channels"] = source[:1]
     return document
@@ -161,8 +155,7 @@ def test_every_hook_sits_on_its_contract_root_and_container() -> None:
             # the stack at recording time holds ANCESTORS only (the
             # current element is appended after the hook check)
             assert any(
-                container in ancestor_classes
-                for _ancestor_tag, ancestor_classes in ancestors
+                container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
             ), (theme, hook, container)
     # the staged-output card: one per theme, tag section, no hook carried
     assert len(parser.control_hooks) == 2, parser.control_hooks
@@ -258,9 +251,7 @@ def test_the_page_sections_mirror_the_reference_layout_block() -> None:
     edit to the reference's layout block reddens the composition."""
     page = classref.render_output_page()
     reference = _load(REFERENCE)
-    layout = next(
-        lp for lp in reference["layouts"] if lp["page_id"] == "output"
-    )
+    layout = next(lp for lp in reference["layouts"] if lp["page_id"] == "output")
     for section in layout["sections"]:
         pattern = re.compile(
             rf'data-bw-section-id="{section["id"]}"[^>]*'

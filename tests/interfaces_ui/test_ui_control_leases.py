@@ -76,18 +76,14 @@ class _Clock:
     def iso(self) -> str:
         from datetime import UTC, datetime
 
-        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace(
-            "+00:00", "Z"
-        )
+        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace("+00:00", "Z")
 
     def advance(self, seconds: int) -> None:
         self.epoch += seconds
 
 
 def _compose(data_dir: Any, name: str, clock: _Clock) -> Any:
-    store = Store.open(
-        str(data_dir / f"state-{name}.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(data_dir / f"state-{name}.sqlite"), check_same_thread=False)
     app = create_app(
         store=store,
         content=ContentStore(store),
@@ -166,9 +162,7 @@ def _generation(rig: Any, record: Any) -> int:
     assert response.status_code == 200
     import re
 
-    match = re.search(
-        r'data-bw-bench-generation>(\d+)<', response.text
-    )
+    match = re.search(r"data-bw-bench-generation>(\d+)<", response.text)
     assert match is not None, response.text
     return int(match.group(1))
 
@@ -214,9 +208,7 @@ def _take(rig: Any, record: Any, duration_ms: int = 300_000) -> Any:
         (121_000, 30_000, "critical"),
     ],
 )
-def test_expiry_warning_matrix(
-    duration_ms: int, remaining_ms: int, expected: str | None
-) -> None:
+def test_expiry_warning_matrix(duration_ms: int, remaining_ms: int, expected: str | None) -> None:
     assert expiry_warning(remaining_ms, duration_ms) == expected
 
 
@@ -432,9 +424,7 @@ def test_the_lease_bound_fallback_is_the_published_default(
     10-minute constant. Composed without the key on purpose: the
     fallback is the only mechanism under test here."""
     clock = _Clock()
-    store = Store.open(
-        str(tmp_path / "state-fold9.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(tmp_path / "state-fold9.sqlite"), check_same_thread=False)
     limits = {key: value for key, value in LIMITS.items() if key != "max_lease_ms"}
     app = create_app(
         store=store,
@@ -509,9 +499,7 @@ def test_release_with_a_failed_bench_refetch_renders_the_fragment(
         raise OperationFailure(failure("not_found", "refetch refused"))
 
     monkeypatch.setattr(operations, "bench_get", _failing_get)
-    release = _post(
-        rig, f"/ui/leases/{lease_id}/release", record, data={"bench_id": _BENCH}
-    )
+    release = _post(rig, f"/ui/leases/{lease_id}/release", record, data={"bench_id": _BENCH})
     assert release.status_code == 200, release.text
     assert 'data-bw-lease-state="none"' in release.text
 
@@ -564,7 +552,7 @@ def test_d_take_renders_the_lease_facts_row(rig: Any) -> None:
     assert "data-bw-lease-remaining-ms" in take.text
     # GW-40 on the refreshed bench page: busy is a live-lease fact.
     page = _get(rig, f"/ui/benches/{_BENCH}", record)
-    assert 'data-bw-bench-busy>yes<' in page.text
+    assert "data-bw-bench-busy>yes<" in page.text
 
 
 def test_d_second_take_renders_the_seams_own_conflict_row(rig: Any) -> None:
@@ -738,18 +726,14 @@ def test_d_no_lease_banner_before_and_absent_after_on_bench_and_device(rig: Any)
     devices = rig.app.state.ui_operations.device_list(
         _identity_for(record), _BENCH, limit=10, cursor=None
     )["items"]
-    device_page = _get(
-        rig, f"/ui/benches/{_BENCH}/devices/{devices[0]['device_id']}", record
-    )
+    device_page = _get(rig, f"/ui/benches/{_BENCH}/devices/{devices[0]['device_id']}", record)
     assert device_page.status_code == 200
     assert 'data-bw-mode="no-lease"' in device_page.text
 
     assert _take(rig, record).status_code == 200
     bench_page_after = _get(rig, f"/ui/benches/{_BENCH}", record)
     assert 'data-bw-mode="no-lease"' not in bench_page_after.text
-    device_page_after = _get(
-        rig, f"/ui/benches/{_BENCH}/devices/{devices[0]['device_id']}", record
-    )
+    device_page_after = _get(rig, f"/ui/benches/{_BENCH}/devices/{devices[0]['device_id']}", record)
     assert 'data-bw-mode="no-lease"' not in device_page_after.text
 
 
@@ -783,7 +767,7 @@ def test_d_expired_lease_renders_expired_and_refires_no_lease(rig: Any) -> None:
     assert 'data-bw-lease-state="expired"' in fragment.text
     bench_page = _get(rig, f"/ui/benches/{_BENCH}", record)
     assert 'data-bw-mode="no-lease"' in bench_page.text
-    assert 'data-bw-bench-busy>no<' in bench_page.text
+    assert "data-bw-bench-busy>no<" in bench_page.text
 
 
 def _identity_for(record: Any) -> Identity:
@@ -875,15 +859,9 @@ def test_route_rows_declare_the_g3a_operations() -> None:
     from benchweave.interfaces.ui_routes import UI_ROUTES
 
     by_path = {spec.path: spec for spec in UI_ROUTES}
-    assert by_path["/benches/{bench_id}/leases"].operations == frozenset(
-        {"lease_create"}
-    )
-    assert by_path["/leases/{lease_id}/renewals"].operations == frozenset(
-        {"lease_renew"}
-    )
-    assert by_path["/leases/{lease_id}/release"].operations == frozenset(
-        {"lease_release"}
-    )
+    assert by_path["/benches/{bench_id}/leases"].operations == frozenset({"lease_create"})
+    assert by_path["/leases/{lease_id}/renewals"].operations == frozenset({"lease_renew"})
+    assert by_path["/leases/{lease_id}/release"].operations == frozenset({"lease_release"})
     fragment_row = by_path["/benches/{bench_id}/controls"]
     assert fragment_row.classification == "session"
     assert fragment_row.methods == frozenset({"GET"})

@@ -21,9 +21,9 @@ def test_supported_roles_are_exactly_the_contract_section_e1_set() -> None:
     [
         ("<button>Apply</button>", "button"),
         ('<input type="range" aria-label="Voltage">', "slider"),
-        ("<section aria-label=\"Output set-point\">…</section>", "region"),
+        ('<section aria-label="Output set-point">…</section>', "region"),
         ("<output>Updated</output>", "status"),
-        ("<img alt=\"Trace\">", "img"),
+        ('<img alt="Trace">', "img"),
         ("<table><caption>Readings</caption></table>", "table"),
         ('<div role="status">Saved</div>', "status"),
         ('<span role="img" aria-label="Traces"></span>', "img"),

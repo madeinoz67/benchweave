@@ -91,9 +91,7 @@ def _one_case(tmp_path: Path, outcome: str, node: str = ATREST) -> Path:
         classname += f".{klass}"
     path = tmp_path / "run.xml"
     path.write_text(
-        _junit(
-            [{"classname": classname, "name": name, "file": file, "outcome": outcome}]
-        ),
+        _junit([{"classname": classname, "name": name, "file": file, "outcome": outcome}]),
         encoding="utf-8",
     )
     return path
@@ -121,13 +119,24 @@ class TestCompare:
     def test_matching_run_is_green(self, tmp_path: Path) -> None:
         module = _load()
         cases = [
-            {"classname": "tests.cli.test_atrest", "name": "test_setup_creates_layout",
-             "file": "tests\\cli\\test_atrest.py", "outcome": "fail"},
-            {"classname": "tests.faults.test_state_recovery",
-             "name": "test_kill_after_commit", "file": "tests\\faults\\test_state_recovery.py",
-             "outcome": "fail"},
-            {"classname": "tests.cli.test_commands", "name": "test_status_json",
-             "file": "tests\\cli\\test_commands.py", "outcome": "pass"},
+            {
+                "classname": "tests.cli.test_atrest",
+                "name": "test_setup_creates_layout",
+                "file": "tests\\cli\\test_atrest.py",
+                "outcome": "fail",
+            },
+            {
+                "classname": "tests.faults.test_state_recovery",
+                "name": "test_kill_after_commit",
+                "file": "tests\\faults\\test_state_recovery.py",
+                "outcome": "fail",
+            },
+            {
+                "classname": "tests.cli.test_commands",
+                "name": "test_status_json",
+                "file": "tests\\cli\\test_commands.py",
+                "outcome": "pass",
+            },
         ]
         junit = tmp_path / "run.xml"
         junit.write_text(_junit(cases), encoding="utf-8")
@@ -160,7 +169,8 @@ class TestCompare:
             {
                 ATREST: {"kind": "strict", "reason": "r"},
                 "tests/unit/test_lane_park.py::test_check_active_without_ack": {
-                    "kind": "strict", "reason": "bash lane-park",
+                    "kind": "strict",
+                    "reason": "bash lane-park",
                 },
             },
             tmp_path,
@@ -178,10 +188,18 @@ class TestCompare:
         junit.write_text(
             _junit(
                 [
-                    {"classname": "tests.cli.test_atrest", "name": "test_setup_creates_layout",
-                     "file": "tests\\cli\\test_atrest.py", "outcome": "skip"},
-                    {"classname": "tests.cli.test_commands", "name": "test_status_json",
-                     "file": "tests\\cli\\test_commands.py", "outcome": "pass"},
+                    {
+                        "classname": "tests.cli.test_atrest",
+                        "name": "test_setup_creates_layout",
+                        "file": "tests\\cli\\test_atrest.py",
+                        "outcome": "skip",
+                    },
+                    {
+                        "classname": "tests.cli.test_commands",
+                        "name": "test_status_json",
+                        "file": "tests\\cli\\test_commands.py",
+                        "outcome": "pass",
+                    },
                 ]
             ),
             encoding="utf-8",
@@ -229,12 +247,18 @@ class TestFailClosed:
         junit.write_text(
             _junit(
                 [
-                    {"classname": "tests.cli.test_atrest",
-                     "name": "test_setup_creates_layout",
-                     "file": "tests\\cli\\test_atrest.py", "outcome": "pass"},
-                    {"classname": "tests.cli.test_atrest",
-                     "name": "test_setup_creates_layout",
-                     "file": "tests\\cli\\test_atrest.py", "outcome": "fail"},
+                    {
+                        "classname": "tests.cli.test_atrest",
+                        "name": "test_setup_creates_layout",
+                        "file": "tests\\cli\\test_atrest.py",
+                        "outcome": "pass",
+                    },
+                    {
+                        "classname": "tests.cli.test_atrest",
+                        "name": "test_setup_creates_layout",
+                        "file": "tests\\cli\\test_atrest.py",
+                        "outcome": "fail",
+                    },
                 ]
             ),
             encoding="utf-8",
@@ -266,9 +290,7 @@ class TestFailClosed:
             {"kind": "strict", "reason": ""},
         ],
     )
-    def test_bad_row_shape_fails_closed(
-        self, tmp_path: Path, row: dict[str, str]
-    ) -> None:
+    def test_bad_row_shape_fails_closed(self, tmp_path: Path, row: dict[str, str]) -> None:
         module = _load()
         path = _manifest({ATREST: row}, tmp_path)
         with pytest.raises(module.FailClosed):
@@ -322,9 +344,9 @@ class TestFailClosed:
         module = _load()
         path = tmp_path / "utf16.json"
         path.write_bytes(
-            json.dumps(
-                {"schema": "benchweave.windows-expected-failures/1", "rows": {}}
-            ).encode("utf-16")
+            json.dumps({"schema": "benchweave.windows-expected-failures/1", "rows": {}}).encode(
+                "utf-16"
+            )
         )
         with pytest.raises(module.FailClosed, match="UTF-8"):
             module.load_manifest(path)
@@ -334,9 +356,7 @@ class TestCanonicalId:
     def test_windows_shapes_render_pytest_nodeids(self) -> None:
         module = _load()
         assert (
-            module.canonical_id(
-                "tests\\cli\\test_atrest.py", "tests.cli.test_atrest", "test_setup"
-            )
+            module.canonical_id("tests\\cli\\test_atrest.py", "tests.cli.test_atrest", "test_setup")
             == "tests/cli/test_atrest.py::test_setup"
         )
         assert (
@@ -366,9 +386,7 @@ class TestCanonicalId:
             "measured",
         )
         assert first != second
-        assert first == (
-            "docs/internal/ui-contract.md::row.e-2-6-trace-provenance::measured"
-        )
+        assert first == ("docs/internal/ui-contract.md::row.e-2-6-trace-provenance::measured")
         assert second == (
             "docs/internal/ui-contract.md::"
             "row.e-3-setpoint-presentation-reading-tile-sub-rows::measured"
@@ -383,15 +401,17 @@ class TestBlackBox:
         junit.write_text(
             _junit(
                 [
-                    {"classname": "tests.cli.test_atrest", "name": "test_setup_creates_layout",
-                     "file": "tests\\cli\\test_atrest.py", "outcome": "fail"},
+                    {
+                        "classname": "tests.cli.test_atrest",
+                        "name": "test_setup_creates_layout",
+                        "file": "tests\\cli\\test_atrest.py",
+                        "outcome": "fail",
+                    },
                 ]
             ),
             encoding="utf-8",
         )
-        good = _manifest(
-            {ATREST: {"kind": "strict", "reason": "born ACL entries"}}, tmp_path
-        )
+        good = _manifest({ATREST: {"kind": "strict", "reason": "born ACL entries"}}, tmp_path)
         proc = subprocess.run(
             [sys.executable, str(SCRIPT), "--junit", str(junit), "--manifest", str(good)],
             capture_output=True,
@@ -401,18 +421,28 @@ class TestBlackBox:
         assert proc.returncode == EXIT_MATCH, proc.stdout + proc.stderr
 
         healed = _manifest(
-            {ATREST: {"kind": "strict", "reason": "born ACL entries"},
-             "tests/other.py::test_strict_heal": {"kind": "strict", "reason": "r"}},
+            {
+                ATREST: {"kind": "strict", "reason": "born ACL entries"},
+                "tests/other.py::test_strict_heal": {"kind": "strict", "reason": "r"},
+            },
             tmp_path,
         )
         extra = tmp_path / "extra.xml"
         extra.write_text(
             _junit(
                 [
-                    {"classname": "tests.cli.test_atrest", "name": "test_setup_creates_layout",
-                     "file": "tests\\cli\\test_atrest.py", "outcome": "fail"},
-                    {"classname": "tests.other", "name": "test_strict_heal",
-                     "file": "tests\\other.py", "outcome": "pass"},
+                    {
+                        "classname": "tests.cli.test_atrest",
+                        "name": "test_setup_creates_layout",
+                        "file": "tests\\cli\\test_atrest.py",
+                        "outcome": "fail",
+                    },
+                    {
+                        "classname": "tests.other",
+                        "name": "test_strict_heal",
+                        "file": "tests\\other.py",
+                        "outcome": "pass",
+                    },
                 ]
             ),
             encoding="utf-8",
@@ -427,8 +457,14 @@ class TestBlackBox:
         assert "test_strict_heal" in proc.stdout
 
         proc = subprocess.run(
-            [sys.executable, str(SCRIPT), "--junit", str(tmp_path / "absent.xml"),
-             "--manifest", str(good)],
+            [
+                sys.executable,
+                str(SCRIPT),
+                "--junit",
+                str(tmp_path / "absent.xml"),
+                "--manifest",
+                str(good),
+            ],
             capture_output=True,
             text=True,
             check=False,

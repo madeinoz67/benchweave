@@ -124,9 +124,7 @@ def _seed(tmp_path: Path) -> Path:
             if run != "run-c":
                 # A real terminal record carries ended_at (build_terminal_record);
                 # the retention report anchors run_end on exactly that field.
-                store.finalize_run(
-                    run, {"run_id": run, "outcome": "passed", "ended_at": T2}
-                )
+                store.finalize_run(run, {"run_id": run, "outcome": "passed", "ended_at": T2})
 
         writer = CaptureStagingStore(
             store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
@@ -138,28 +136,43 @@ def _seed(tmp_path: Path) -> Path:
             ("cap-dup-b", "run:run-a", "waveform_f64le", _CAP_DUP, T0),  # byte-identical
         ):
             writer.open_capture(
-                capture_id=cid, context_key=ctx, fmt=fmt,
-                sample_count=None, max_bytes=1_000_000, now=T0)
+                capture_id=cid,
+                context_key=ctx,
+                fmt=fmt,
+                sample_count=None,
+                max_bytes=1_000_000,
+                now=T0,
+            )
             writer.append(cid, payload, ctx)
             writer.finalise(cid, finalise_at, ctx)
         # one never-finalised capture (staged row + chunk) for the sweep disclosure
         writer.open_capture(
-            capture_id="cap-open", context_key="run:run-c", fmt="raw_binary",
-            sample_count=None, max_bytes=512, now=T0)
+            capture_id="cap-open",
+            context_key="run:run-c",
+            fmt="raw_binary",
+            sample_count=None,
+            max_bytes=512,
+            now=T0,
+        )
         writer.append("cap-open", b"\x00" * 16, "run:run-c")
 
-        for i, (kind, ctx, sub) in enumerate((
-            ("event_log", "run:run-a", "sub-alpha"),
-            ("event_log", "run:run-a", "sub-alpha"),
-            ("event_log", "run:run-a", "sub-alpha"),  # three events over T0..T1
-            ("event_log", "run:run-b", "sub-beta"),   # single event → zero-span
-            ("dataset", "manual-labbook", None),
-            ("spectrummap", "manual-labbook", None),   # novel evidence kind
-        )):
+        for i, (kind, ctx, sub) in enumerate(
+            (
+                ("event_log", "run:run-a", "sub-alpha"),
+                ("event_log", "run:run-a", "sub-alpha"),
+                ("event_log", "run:run-a", "sub-alpha"),  # three events over T0..T1
+                ("event_log", "run:run-b", "sub-beta"),  # single event → zero-span
+                ("dataset", "manual-labbook", None),
+                ("spectrummap", "manual-labbook", None),  # novel evidence kind
+            )
+        ):
             payload = json.dumps({"i": i}).encode()
             art = content.put_artifact(payload, T0)
-            ref: dict[str, Any] = {"id": f"ref-{i}", "version": "1",
-                                   "sha256": hashlib.sha256(payload).hexdigest()}
+            ref: dict[str, Any] = {
+                "id": f"ref-{i}",
+                "version": "1",
+                "sha256": hashlib.sha256(payload).hexdigest(),
+            }
             if sub:
                 ref |= {"subscription_id": sub, "host_received_at": T1 if i % 2 else T0}
             content.put_evidence(kind, ref, art, ctx, T0)
@@ -175,10 +188,23 @@ def _model(data_dir: Path, **kw: Any) -> dict[str, Any]:
 
 
 _TABLES = {
-    "schema_migrations", "requests", "runs", "leases", "events", "benches",
-    "devices", "generations", "run_states", "changes", "documents", "artifacts",
-    "evidence", "capture_staging", "capture_chunks",
-    "disposition_invocations", "dispositions",
+    "schema_migrations",
+    "requests",
+    "runs",
+    "leases",
+    "events",
+    "benches",
+    "devices",
+    "generations",
+    "run_states",
+    "changes",
+    "documents",
+    "artifacts",
+    "evidence",
+    "capture_staging",
+    "capture_chunks",
+    "disposition_invocations",
+    "dispositions",
 }
 
 
@@ -188,8 +214,12 @@ def _snapshot(
     uri = f"{db_path(data_dir).resolve().as_uri()}?mode=ro"
     conn = sqlite3.connect(uri, uri=True)
     try:
-        names = {r[0] for r in conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
+        names = {
+            r[0]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
         expected = _TABLES if tables is None else tables
         assert names == expected, f"table set drifted: {sorted(names ^ expected)}"
         snap: dict[str, tuple[int, str]] = {}
@@ -210,7 +240,8 @@ def _full_path(data_dir: Path, now: str = NOW) -> None:
     render_markdown(model)
     render_json(model)
     result = CliRunner().invoke(
-        cli, ["retention", "--data-dir", str(data_dir), "--max-dataset-bytes", "10000"])
+        cli, ["retention", "--data-dir", str(data_dir), "--max-dataset-bytes", "10000"]
+    )
     assert result.exit_code == 0, _combined(result)
 
 
@@ -340,6 +371,7 @@ def test_s3_2_disposal_dates_recompute_per_policy_file(tmp_path: Path) -> None:
     data_dir = _seed(tmp_path)
     short = _write_policy(tmp_path / "short.json", default_s=3600)
     long = _write_policy(tmp_path / "long.json", default_s=86400)
+
     def by_id(m: dict[str, Any]) -> dict[str, dict[str, Any]]:
         return {r["id"]: r for r in m["rows"]}
 
@@ -359,8 +391,7 @@ def test_s3_2_disposal_dates_recompute_per_policy_file(tmp_path: Path) -> None:
         # and bench-scoped rows (whose rules are identical in both files)
         # stay put.
         governs_global_default = (
-            f[rid]["matched_rule"] == "default"
-            and f[rid]["matched_scope"] == "global"
+            f[rid]["matched_rule"] == "default" and f[rid]["matched_scope"] == "global"
         )
         if governs_global_default:
             assert delta == 86400 - 3600  # default-level rows recompute fully
@@ -437,8 +468,13 @@ def test_s3_5_quota_scope_and_arithmetic(tmp_path: Path) -> None:
         # captures, opens T0/T1 and closes T1/T2 -> 200 B over 120 s
         for cid, opened, closed in (("cap-c1", T0, T1), ("cap-c2", T1, T2)):
             writer.open_capture(
-                capture_id=cid, context_key="run:run-c", fmt="raw_binary",
-                sample_count=None, max_bytes=1000, now=opened)
+                capture_id=cid,
+                context_key="run:run-c",
+                fmt="raw_binary",
+                sample_count=None,
+                max_bytes=1000,
+                now=opened,
+            )
             writer.append(cid, b"\x02" * 100, "run:run-c")
             writer.finalise(cid, closed, "run:run-c")
         used_c = writer.used_bytes("run:run-c")
@@ -447,9 +483,7 @@ def test_s3_5_quota_scope_and_arithmetic(tmp_path: Path) -> None:
         c2 = ctx2["run:run-c"]
         assert c2["used_bytes"] == used_c == 712  # 512 reserved + 200 charged
         assert c2["rate_bytes_per_s"] == pytest.approx(200 / 120)
-        assert c2["time_to_exhaustion_s"] == pytest.approx(
-            (10_000 - 712) / (200 / 120)
-        )
+        assert c2["time_to_exhaustion_s"] == pytest.approx((10_000 - 712) / (200 / 120))
     finally:
         store.close()
 
@@ -481,9 +515,11 @@ def test_s3_6_dedup_and_method_label(tmp_path: Path) -> None:
     store = Store.open(db_path(data_dir))
     try:
         dup_rows = store.connection.execute(
-            "SELECT COUNT(*) FROM artifacts WHERE data = ?", (_CAP_DUP,)).fetchone()[0]
+            "SELECT COUNT(*) FROM artifacts WHERE data = ?", (_CAP_DUP,)
+        ).fetchone()[0]
         total = store.connection.execute(
-            "SELECT COALESCE(SUM(LENGTH(data)),0) FROM artifacts").fetchone()[0]
+            "SELECT COALESCE(SUM(LENGTH(data)),0) FROM artifacts"
+        ).fetchone()[0]
     finally:
         store.close()
     # two byte-identical captures through the real writer share one row
@@ -520,9 +556,11 @@ def test_s3_7_report_time_classification(tmp_path: Path) -> None:
     rows = {r["id"]: r for r in model["rows"]}
     assert rows["cap-wave"]["data_class"] == "capture:waveform_f64le"
     assert rows["cap-raw"]["data_class"] == "capture:raw_binary"
+
     # each capture class governed by its own class duration (3600 vs 7200), not the default 86400
     def dt(r: dict[str, Any]) -> datetime:
         return datetime.fromisoformat(r["disposal_date"].replace("Z", "+00:00"))
+
     def anchored(r: dict[str, Any]) -> datetime:
         return datetime.fromisoformat(r["anchor_at"].replace("Z", "+00:00"))
 
@@ -561,10 +599,9 @@ def test_s3_8_scheduled_has_a_date(tmp_path: Path) -> None:
     sched = [r for r in rows.values() if r["status"] == "scheduled"]
     assert sched and all(r["disposal_date"] for r in sched)
     for r in sched:
-        delta = (
-            datetime.fromisoformat(r["disposal_date"].replace("Z", "+00:00"))
-            - datetime.fromisoformat(r["anchor_at"].replace("Z", "+00:00"))
-        )
+        delta = datetime.fromisoformat(
+            r["disposal_date"].replace("Z", "+00:00")
+        ) - datetime.fromisoformat(r["anchor_at"].replace("Z", "+00:00"))
         assert delta.total_seconds() == r["duration_s"]
 
 
@@ -593,9 +630,12 @@ def test_s3_8_anchor_unresolved(tmp_path: Path) -> None:
     try:
         art = content.put_artifact(b'{"live": 1}', T0)
         content.put_evidence(
-            "dataset", {"id": "live", "version": "1",
-                        "sha256": hashlib.sha256(b'{"live": 1}').hexdigest()},
-            art, "run:run-c", T0)
+            "dataset",
+            {"id": "live", "version": "1", "sha256": hashlib.sha256(b'{"live": 1}').hexdigest()},
+            art,
+            "run:run-c",
+            T0,
+        )
     finally:
         store.close()
     model = _model(data_dir, now=NOW)
@@ -726,9 +766,7 @@ def test_fw1_run_end_anchors_on_the_terminal_record_not_the_projection(
     worker's post-finalize terminal put, the recovery stale-projection
     close) moves."""
     data_dir = _seed(tmp_path)
-    pol = _write_policy(
-        data_dir / "retention-policy.json", retain_after_all="run_end"
-    )
+    pol = _write_policy(data_dir / "retention-policy.json", retain_after_all="run_end")
 
     def disposal_of(model: dict[str, Any]) -> str:
         row = next(r for r in model["rows"] if r["id"] == "cap-wave")
@@ -787,8 +825,13 @@ def _fw5_report_bytes(
             store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
         )
         writer.open_capture(
-            capture_id="cap-naive", context_key="run:run-a", fmt="raw_binary",
-            sample_count=None, max_bytes=512, now=T0)
+            capture_id="cap-naive",
+            context_key="run:run-a",
+            fmt="raw_binary",
+            sample_count=None,
+            max_bytes=512,
+            now=T0,
+        )
         writer.append("cap-naive", b"\x03" * 32, "run:run-a")
         writer.finalise("cap-naive", NAIVE, "run:run-a")
     finally:
@@ -917,9 +960,7 @@ def test_fw5_unparseable_and_naive_terminal_records_stay_unresolved(
     unparseable, or naive resolves to ``anchor_unresolved`` — no crash, no
     guess."""
     data_dir = _seed(tmp_path)
-    pol = _write_policy(
-        data_dir / "retention-policy.json", retain_after_all="run_end"
-    )
+    pol = _write_policy(data_dir / "retention-policy.json", retain_after_all="run_end")
 
     def run_a_rows() -> list[dict[str, Any]]:
         # alpha-bench carries no bench scope, so its rows resolve to the
@@ -931,20 +972,20 @@ def test_fw5_unparseable_and_naive_terminal_records_stay_unresolved(
         store = Store.open(db_path(data_dir))
         try:
             store.finalize_run(
-                "run-a", {"run_id": "run-a", "outcome": "passed",
-                          "ended_at": bad_ended_at})
+                "run-a", {"run_id": "run-a", "outcome": "passed", "ended_at": bad_ended_at}
+            )
         finally:
             store.close()
         rows = run_a_rows()
         assert rows, "run-a must own report rows"
         assert all(
-            r["status"] == "anchor_unresolved" and r["disposal_date"] is None
-            for r in rows
+            r["status"] == "anchor_unresolved" and r["disposal_date"] is None for r in rows
         ), (bad_ended_at, rows)
 
 
-def _seed_growth(tmp_path: Path, *, policy: bool = True, horizon: int | None = None
-                 ) -> tuple[Path, dict[str, Any]]:
+def _seed_growth(
+    tmp_path: Path, *, policy: bool = True, horizon: int | None = None
+) -> tuple[Path, dict[str, Any]]:
     """The fork-B repro shape: one bench, run:run-a terminal, and TWO
     captures of 1000 B each (10 s open->finalise windows, 20 s apart —
     2000 B over a 30 s observed span). A later probe adds an OLDER key
@@ -964,40 +1005,58 @@ def _seed_growth(tmp_path: Path, *, policy: bool = True, horizon: int | None = N
         store.put_bench(BENCH, 1, "qualified", "{}", "op", T0)
         store.create_run("run-a", {"procedure_id": "demo"}, "op", T0)
         store.put_run_state("run-a", BENCH, "terminal", T2)
-        store.finalize_run("run-a", {"run_id": "run-a", "outcome": "passed",
-                                     "ended_at": T2})
+        store.finalize_run("run-a", {"run_id": "run-a", "outcome": "passed", "ended_at": T2})
         writer = CaptureStagingStore(
             store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
         )
         writer.open_capture(
-            capture_id="cap-g1", context_key="run:run-a", fmt="waveform_f64le",
-            sample_count=None, max_bytes=1_000_000, now=T0)
+            capture_id="cap-g1",
+            context_key="run:run-a",
+            fmt="waveform_f64le",
+            sample_count=None,
+            max_bytes=1_000_000,
+            now=T0,
+        )
         writer.append("cap-g1", b"\x01" * 1000, "run:run-a")
         writer.finalise("cap-g1", "2026-09-20T00:00:10Z", "run:run-a")
         writer.open_capture(
-            capture_id="cap-g2", context_key="run:run-a", fmt="waveform_f64le",
-            sample_count=None, max_bytes=1_000_000, now="2026-09-20T00:00:20Z")
+            capture_id="cap-g2",
+            context_key="run:run-a",
+            fmt="waveform_f64le",
+            sample_count=None,
+            max_bytes=1_000_000,
+            now="2026-09-20T00:00:20Z",
+        )
         writer.append("cap-g2", b"\x01" * 1000, "run:run-a")
         writer.finalise("cap-g2", "2026-09-20T00:00:30Z", "run:run-a")
     finally:
         store.close()
     if policy:
         _write_policy(data_dir / "retention-policy.json")
-    return data_dir, _model(
-        data_dir, now=NOW, max_dataset_bytes=10_000, horizon_s=horizon
-    )
+    return data_dir, _model(data_dir, now=NOW, max_dataset_bytes=10_000, horizon_s=horizon)
 
 
-def _add_capture(data_dir: Path, cid: str, opened_at: str, closed_at: str,
-                 payload: bytes, fmt: str = "waveform_f64le") -> None:
+def _add_capture(
+    data_dir: Path,
+    cid: str,
+    opened_at: str,
+    closed_at: str,
+    payload: bytes,
+    fmt: str = "waveform_f64le",
+) -> None:
     store = Store.open(db_path(data_dir))
     try:
         writer = CaptureStagingStore(
             store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
         )
         writer.open_capture(
-            capture_id=cid, context_key="run:run-b", fmt=fmt,
-            sample_count=None, max_bytes=1_000_000, now=opened_at)
+            capture_id=cid,
+            context_key="run:run-b",
+            fmt=fmt,
+            sample_count=None,
+            max_bytes=1_000_000,
+            now=opened_at,
+        )
         writer.append(cid, payload, "run:run-b")
         writer.finalise(cid, closed_at, "run:run-b")
     finally:
@@ -1024,35 +1083,30 @@ def test_fw2_growth_wire_fields_are_meaningful(tmp_path: Path) -> None:
     g = model["growth"]
     assert g["horizon_s"] >= 1
     assert set(g) == {
-        "horizon_s", "subscriptions", "captures", "excluded",
-        "dropped_events", "methods",
+        "horizon_s",
+        "subscriptions",
+        "captures",
+        "excluded",
+        "dropped_events",
+        "methods",
     }, sorted(g)
     for lane in ("subscriptions", "captures"):
         for row in g[lane]:
             assert row["n"] >= 2 and row["observed_bytes"] > 0
             assert row["observed_span_s"] > 0
-            assert row["rate_Bps"] == pytest.approx(
-                row["observed_bytes"] / row["observed_span_s"]
-            )
-            assert row["projected_horizon_bytes"] == pytest.approx(
-                row["rate_Bps"] * g["horizon_s"]
-            )
+            assert row["rate_Bps"] == pytest.approx(row["observed_bytes"] / row["observed_span_s"])
+            assert row["projected_horizon_bytes"] == pytest.approx(row["rate_Bps"] * g["horizon_s"])
             assert "duty" not in row and "window_s" not in row
             assert "projected_bytes" not in row
     assert "report_window_s" not in g
     # one horizon for every row: doubling it doubles every projection and
     # changes nothing else
     _, doubled = _seed_growth(tmp_path, horizon=(model["growth"]["horizon_s"] * 2))
-    base = {
-        r["context_key"]: r["projected_horizon_bytes"] for r in g["captures"]
-    }
+    base = {r["context_key"]: r["projected_horizon_bytes"] for r in g["captures"]}
     for row in doubled["growth"]["captures"]:
-        assert row["projected_horizon_bytes"] == pytest.approx(
-            base[row["context_key"]] * 2
-        )
+        assert row["projected_horizon_bytes"] == pytest.approx(base[row["context_key"]] * 2)
         assert row["rate_Bps"] == pytest.approx(
-            next(r["rate_Bps"] for r in g["captures"]
-                 if r["context_key"] == row["context_key"])
+            next(r["rate_Bps"] for r in g["captures"] if r["context_key"] == row["context_key"])
         )
 
 
@@ -1068,14 +1122,20 @@ def test_fw2_adding_a_row_never_shrinks_another_projection(tmp_path: Path) -> No
     # an OLDER key: 2 x 10 B captures finalised 19 days before every run-a
     # stamp (two rows, so the key is estimable in its own right)
     _add_capture(
-        data_dir, "cap-old-a",
-        opened_at="2026-09-01T00:00:00Z", closed_at="2026-09-01T00:00:10Z",
-        payload=b"\x04" * 10, fmt="raw_binary",
+        data_dir,
+        "cap-old-a",
+        opened_at="2026-09-01T00:00:00Z",
+        closed_at="2026-09-01T00:00:10Z",
+        payload=b"\x04" * 10,
+        fmt="raw_binary",
     )
     _add_capture(
-        data_dir, "cap-old-b",
-        opened_at="2026-09-01T00:00:20Z", closed_at="2026-09-01T00:00:30Z",
-        payload=b"\x04" * 10, fmt="raw_binary",
+        data_dir,
+        "cap-old-b",
+        opened_at="2026-09-01T00:00:20Z",
+        closed_at="2026-09-01T00:00:30Z",
+        payload=b"\x04" * 10,
+        fmt="raw_binary",
     )
     after = _model(data_dir, now=NOW, max_dataset_bytes=10_000)
     a_after = _projection(after, "captures", "run:run-a")
@@ -1083,10 +1143,8 @@ def test_fw2_adding_a_row_never_shrinks_another_projection(tmp_path: Path) -> No
     assert a_after == pytest.approx(a_before), (
         f"run:run-a projection moved with another key's row: {a_before} -> {a_after}"
     )
-    row_before = next(r for r in before["growth"]["captures"]
-                      if r["context_key"] == "run:run-a")
-    row_after = next(r for r in after["growth"]["captures"]
-                     if r["context_key"] == "run:run-a")
+    row_before = next(r for r in before["growth"]["captures"] if r["context_key"] == "run:run-a")
+    row_after = next(r for r in after["growth"]["captures"] if r["context_key"] == "run:run-a")
     # within the stream, measurements are monotone under row addition
     assert row_after["observed_bytes"] >= row_before["observed_bytes"]
     assert row_after["n"] >= row_before["n"]
@@ -1105,14 +1163,22 @@ def test_fw2_unestimable_windows_render_absence(tmp_path: Path) -> None:
     _write_policy(data_dir / "retention-policy.json")
     store, content = _open(data_dir)
     try:
+
         def event(sub: str, received: str, payload: bytes) -> None:
             art = content.put_artifact(payload, T0)
             content.put_evidence(
                 "event_log",
-                {"id": f"ref-{sub}-{received}", "version": "1",
-                 "sha256": hashlib.sha256(payload).hexdigest(),
-                 "subscription_id": sub, "host_received_at": received},
-                art, "run:run-a", T0)
+                {
+                    "id": f"ref-{sub}-{received}",
+                    "version": "1",
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                    "subscription_id": sub,
+                    "host_received_at": received,
+                },
+                art,
+                "run:run-a",
+                T0,
+            )
 
         # span > horizon: two events horizon*3 apart
         event("sub-spanny", "2026-09-26T00:00:00Z", b"\x05" * 40)
@@ -1157,15 +1223,23 @@ def test_fw6_spans_compare_chronologically_after_parsing(tmp_path: Path) -> None
     _write_policy(data_dir / "retention-policy.json")
     store, content = _open(data_dir)
     try:
+
         def event(sub: str, received: str) -> None:
             payload = f"{sub}-{received}".encode()
             art = content.put_artifact(payload, T0)
             content.put_evidence(
                 "event_log",
-                {"id": f"ref-{sub}-{len(received)}", "version": "1",
-                 "sha256": hashlib.sha256(payload).hexdigest(),
-                 "subscription_id": sub, "host_received_at": received},
-                art, "run:run-a", T0)
+                {
+                    "id": f"ref-{sub}-{len(received)}",
+                    "version": "1",
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                    "subscription_id": sub,
+                    "host_received_at": received,
+                },
+                art,
+                "run:run-a",
+                T0,
+            )
 
         # offset-mixed pair: 12:00+08:00 == 04:00Z, then 05:00Z -> 3600 s
         event("sub-mixed", "2026-09-20T12:00:00+08:00")
@@ -1177,9 +1251,7 @@ def test_fw6_spans_compare_chronologically_after_parsing(tmp_path: Path) -> None
         store.close()
     model = _model(data_dir, now=NOW, max_dataset_bytes=10_000, horizon_s=3600)
     subs = {s["subscription_id"]: s for s in model["growth"]["subscriptions"]}
-    assert subs["sub-mixed"]["observed_span_s"] == pytest.approx(3600.0), subs.get(
-        "sub-mixed"
-    )
+    assert subs["sub-mixed"]["observed_span_s"] == pytest.approx(3600.0), subs.get("sub-mixed")
     assert subs["sub-mixed"]["n"] == 2
     assert subs["sub-mu"]["observed_span_s"] == pytest.approx(0.5), subs.get("sub-mu")
     # the "single event" sentence may never print for an n >= 2 stream
@@ -1196,16 +1268,15 @@ def test_fw9_held_classes_project_unbounded_growth_and_say_so(tmp_path: Path) ->
     data_dir = _seed(tmp_path)
     _write_policy(
         data_dir / "retention-policy.json",
-        hold_event_log=True, event_log_s=1,
+        hold_event_log=True,
+        event_log_s=1,
     )
     model = _model(data_dir, now=NOW, max_dataset_bytes=10_000, horizon_s=3600)
     subs = {s["subscription_id"]: s for s in model["growth"]["subscriptions"]}
     alpha = subs["sub-alpha"]
     assert alpha["held"] is True
     assert alpha["observed_span_s"] == pytest.approx(100.0)
-    assert alpha["projected_horizon_bytes"] == pytest.approx(
-        alpha["rate_Bps"] * 3600
-    )
+    assert alpha["projected_horizon_bytes"] == pytest.approx(alpha["rate_Bps"] * 3600)
     from benchweave.cli.retention import render_markdown
 
     md = render_markdown(model)
@@ -1213,7 +1284,8 @@ def test_fw9_held_classes_project_unbounded_growth_and_say_so(tmp_path: Path) ->
     # run-a's event_log rows resolve to the held global class (alpha-bench
     # carries no scope): held in the disposal lane too — no aging-out fiction
     rows = [
-        r for r in model["rows"]
+        r
+        for r in model["rows"]
         if r["data_class"] == "evidence:event_log" and r["context_key"] == "run:run-a"
     ]
     assert rows and all(r["status"] == "held" for r in rows)
@@ -1262,10 +1334,17 @@ def test_fw10_shared_artifacts_count_per_row_with_both_labels(tmp_path: Path) ->
         for received in (T0, T1):  # one subscription, two byte-identical events
             content.put_evidence(
                 "event_log",
-                {"id": f"shared-{received}", "version": "1",
-                 "sha256": hashlib.sha256(payload).hexdigest(),
-                 "subscription_id": "sub-shared", "host_received_at": received},
-                art, "run:run-a", T0)
+                {
+                    "id": f"shared-{received}",
+                    "version": "1",
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                    "subscription_id": "sub-shared",
+                    "host_received_at": received,
+                },
+                art,
+                "run:run-a",
+                T0,
+            )
     finally:
         store.close()
 
@@ -1331,11 +1410,17 @@ def test_fw11_terminal_run_wedge_rows_render_closed(tmp_path: Path) -> None:
             store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
         )
         for cid, opened, closed in (
-            ("cap-l1", T0, T1), ("cap-l2", T1, T2),
+            ("cap-l1", T0, T1),
+            ("cap-l2", T1, T2),
         ):
             writer.open_capture(
-                capture_id=cid, context_key="run:run-live", fmt="raw_binary",
-                sample_count=None, max_bytes=1000, now=opened)
+                capture_id=cid,
+                context_key="run:run-live",
+                fmt="raw_binary",
+                sample_count=None,
+                max_bytes=1000,
+                now=opened,
+            )
             writer.append(cid, b"\x09" * 100, "run:run-live")
             writer.finalise(cid, closed, "run:run-live")
     finally:
@@ -1366,27 +1451,50 @@ def test_fw7_matched_rule_names_the_winning_entry_all_four_branches(
     default → global class → global default)."""
     data_dir = _seed(tmp_path)
     pol = tmp_path / "four.json"
-    pol.write_text(json.dumps({
-        "config_version": "1",
-        "default": {"duration_s": 86400, "retain_after": "landing",
-                    "on_disposition": "review"},
-        "classes": [
-            {"selector": "capture:waveform_f64le", "duration_s": 3600,
-             "retain_after": "landing", "on_disposition": "delete"},
-            {"selector": "evidence:event_log", "duration_s": 86400,
-             "retain_after": "landing", "on_disposition": "archive"},
-        ],
-        "benches": {
-            BENCH_TWO: {
-                "default": {"duration_s": 60, "retain_after": "landing",
-                            "on_disposition": "review"},
+    pol.write_text(
+        json.dumps(
+            {
+                "config_version": "1",
+                "default": {
+                    "duration_s": 86400,
+                    "retain_after": "landing",
+                    "on_disposition": "review",
+                },
                 "classes": [
-                    {"selector": "capture:raw_binary", "duration_s": 7200,
-                     "retain_after": "landing", "on_disposition": "review"},
+                    {
+                        "selector": "capture:waveform_f64le",
+                        "duration_s": 3600,
+                        "retain_after": "landing",
+                        "on_disposition": "delete",
+                    },
+                    {
+                        "selector": "evidence:event_log",
+                        "duration_s": 86400,
+                        "retain_after": "landing",
+                        "on_disposition": "archive",
+                    },
                 ],
+                "benches": {
+                    BENCH_TWO: {
+                        "default": {
+                            "duration_s": 60,
+                            "retain_after": "landing",
+                            "on_disposition": "review",
+                        },
+                        "classes": [
+                            {
+                                "selector": "capture:raw_binary",
+                                "duration_s": 7200,
+                                "retain_after": "landing",
+                                "on_disposition": "review",
+                            },
+                        ],
+                    }
+                },
             }
-        },
-    }), encoding="utf-8")
+        ),
+        encoding="utf-8",
+    )
     # one more beta-bench capture whose class has NO bench rule: bench default
     store = Store.open(db_path(data_dir))
     try:
@@ -1394,8 +1502,13 @@ def test_fw7_matched_rule_names_the_winning_entry_all_four_branches(
             store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
         )
         writer.open_capture(
-            capture_id="cap-beta-default", context_key="run:run-b",
-            fmt="waveform_f64le", sample_count=None, max_bytes=512, now=T0)
+            capture_id="cap-beta-default",
+            context_key="run:run-b",
+            fmt="waveform_f64le",
+            sample_count=None,
+            max_bytes=512,
+            now=T0,
+        )
         writer.append("cap-beta-default", b"\x0a" * 32, "run:run-b")
         writer.finalise("cap-beta-default", T1, "run:run-b")
     finally:
@@ -1403,8 +1516,7 @@ def test_fw7_matched_rule_names_the_winning_entry_all_four_branches(
     model = _model(data_dir, policy_path=pol, now=NOW)
     rows = {r["id"]: r for r in model["rows"]}
     # global class wins (alpha-bench has no scope)
-    assert _matched_fields(rows["cap-wave"]) == (
-        "capture:waveform_f64le", "global", "class")
+    assert _matched_fields(rows["cap-wave"]) == ("capture:waveform_f64le", "global", "class")
     # bench class wins (beta-bench scoped raw_binary)
     assert _matched_fields(rows["cap-raw"]) == ("capture:raw_binary", "bench", "class")
     # bench default wins (beta-bench, no class rule for waveform)
@@ -1420,22 +1532,37 @@ def test_fw7_shadowed_class_rule_never_claimed(tmp_path: Path) -> None:
     governed — the row named a rule that did not govern it."""
     data_dir = _seed(tmp_path)
     pol = tmp_path / "shadow.json"
-    pol.write_text(json.dumps({
-        "config_version": "1",
-        "default": {"duration_s": 3600, "retain_after": "landing",
-                    "on_disposition": "review"},
-        "classes": [
-            {"selector": "capture:raw_binary", "duration_s": 7200,
-             "retain_after": "landing", "on_disposition": "delete"},
-        ],
-        "benches": {
-            BENCH_TWO: {
-                "default": {"duration_s": 60, "retain_after": "landing",
-                            "on_disposition": "review"},
-                "classes": [],
+    pol.write_text(
+        json.dumps(
+            {
+                "config_version": "1",
+                "default": {
+                    "duration_s": 3600,
+                    "retain_after": "landing",
+                    "on_disposition": "review",
+                },
+                "classes": [
+                    {
+                        "selector": "capture:raw_binary",
+                        "duration_s": 7200,
+                        "retain_after": "landing",
+                        "on_disposition": "delete",
+                    },
+                ],
+                "benches": {
+                    BENCH_TWO: {
+                        "default": {
+                            "duration_s": 60,
+                            "retain_after": "landing",
+                            "on_disposition": "review",
+                        },
+                        "classes": [],
+                    }
+                },
             }
-        },
-    }), encoding="utf-8")
+        ),
+        encoding="utf-8",
+    )
     model = _model(data_dir, policy_path=pol, now=NOW)
     row = next(r for r in model["rows"] if r["id"] == "cap-raw")
     # the bench default (60 s, review) governs — the shadowed global class
@@ -1444,8 +1571,9 @@ def test_fw7_shadowed_class_rule_never_claimed(tmp_path: Path) -> None:
     assert _matched_fields(row) == (None, "bench", "default")
 
 
-def _add_zero_charged_capture(data_dir: Path, cid: str, opened_at: str,
-                              closed_at: str, ctx: str = "run:run-a") -> None:
+def _add_zero_charged_capture(
+    data_dir: Path, cid: str, opened_at: str, closed_at: str, ctx: str = "run:run-a"
+) -> None:
     """A finalised staging row with charged_bytes = 0 (the writer refuses
     zero-byte finalises; this fixture-level row reaches the wire's honest
     measured-zero-growth branch)."""
@@ -1462,8 +1590,9 @@ def _add_zero_charged_capture(data_dir: Path, cid: str, opened_at: str,
         store.close()
 
 
-def test_fw8_ceiling_knobs_validate_identically(tmp_path: Path,
-                                                monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fw8_ceiling_knobs_validate_identically(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Finding 8 (MED): env BENCHWEAVE_MAX_DATASET_BYTES used to admit
     0 / -5 / abc while the flag refused < 1. Both knobs validate the same
     way now — a typed refusal naming the knob."""
@@ -1487,8 +1616,7 @@ def test_fw8_ceiling_knobs_validate_identically(tmp_path: Path,
     assert "Traceback" not in _combined(result)
 
 
-def test_fw8_wedge_states_boundary_table(tmp_path: Path,
-                                         monkeypatch: pytest.MonkeyPatch) -> None:
+def test_fw8_wedge_states_boundary_table(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Finding 8 (MED): the boundary table — (ceiling-used) in {>, =, < 0}
     x rate in {measured > 0, measured = 0, unestimable} x ceiling in
     {absent} — each cell renders decidable, distinct output. An over-
@@ -1509,8 +1637,13 @@ def test_fw8_wedge_states_boundary_table(tmp_path: Path,
         )
         for cid, opened, closed in (("cap-c1", T0, T1), ("cap-c2", T1, T2)):
             writer.open_capture(
-                capture_id=cid, context_key="run:run-c", fmt="raw_binary",
-                sample_count=None, max_bytes=1000, now=opened)
+                capture_id=cid,
+                context_key="run:run-c",
+                fmt="raw_binary",
+                sample_count=None,
+                max_bytes=1000,
+                now=opened,
+            )
             writer.append(cid, b"\x02" * 100, "run:run-c")
             writer.finalise(cid, closed, "run:run-c")
     finally:
@@ -1551,8 +1684,7 @@ def test_fw8_wedge_states_boundary_table(tmp_path: Path,
     assert over["over_ceiling_bytes"] == 100
     assert over["time_to_exhaustion_s"] is None
     assert over["exhaustion_at"] is None, "no negative forecast, ever"
-    line = next(ln for ln in render_markdown(model).splitlines()
-                if ln.startswith("- run:run-c "))
+    line = next(ln for ln in render_markdown(model).splitlines() if ln.startswith("- run:run-c "))
     assert "over ceiling by 100 bytes" in line and "-9" not in line
 
     # measured rate = 0: run-z's zero-charged pair (n=2, span 120 s)
@@ -1561,8 +1693,9 @@ def test_fw8_wedge_states_boundary_table(tmp_path: Path,
     assert zero["state"] == "zero_growth"
     assert zero["rate_bytes_per_s"] == 0.0
     assert zero["n"] == 2 and zero["observed_span_s"] == pytest.approx(120.0)
-    zero_line = next(ln for ln in render_markdown(model).splitlines()
-                     if ln.startswith("- run:run-z "))
+    zero_line = next(
+        ln for ln in render_markdown(model).splitlines() if ln.startswith("- run:run-z ")
+    )
     assert "measured zero growth" in zero_line
 
     # unestimable rate: run-b (single capture) — never a clean 0 rate
@@ -1570,7 +1703,6 @@ def test_fw8_wedge_states_boundary_table(tmp_path: Path,
     assert unest["state"] == "unestimable_rate"
     assert unest["rate_bytes_per_s"] is None
     assert unest["time_to_exhaustion_s"] is None
-
 
 
 def test_fw3_governed_row_refuses_typed_on_domain_overflow(tmp_path: Path) -> None:
@@ -1583,12 +1715,21 @@ def test_fw3_governed_row_refuses_typed_on_domain_overflow(tmp_path: Path) -> No
 
     data_dir = _seed(tmp_path)
     pol = tmp_path / "forever.json"
-    pol.write_text(json.dumps({
-        "config_version": "1",
-        "default": {"duration_s": 253_402_300_799, "retain_after": "landing",
-                    "on_disposition": "review"},
-        "classes": [], "benches": {},
-    }), encoding="utf-8")
+    pol.write_text(
+        json.dumps(
+            {
+                "config_version": "1",
+                "default": {
+                    "duration_s": 253_402_300_799,
+                    "retain_after": "landing",
+                    "on_disposition": "review",
+                },
+                "classes": [],
+                "benches": {},
+            }
+        ),
+        encoding="utf-8",
+    )
     with pytest.raises(ValueError, match=r"retention_policy:"):
         _model(data_dir, policy_path=pol, now=NOW)
 
@@ -1604,9 +1745,15 @@ def test_fw17_rowless_run_prefixed_keys_survive_bench_filtering(tmp_path: Path) 
         art = content.put_artifact(b'{"orphan": 1}', T0)
         content.put_evidence(
             "dataset",
-            {"id": "orphan", "version": "1",
-             "sha256": hashlib.sha256(b'{"orphan": 1}').hexdigest()},
-            art, "run:run-zz", T0)  # no run_states row for run-zz
+            {
+                "id": "orphan",
+                "version": "1",
+                "sha256": hashlib.sha256(b'{"orphan": 1}').hexdigest(),
+            },
+            art,
+            "run:run-zz",
+            T0,
+        )  # no run_states row for run-zz
     finally:
         store.close()
     unscoped = _model(data_dir, now=NOW)
@@ -1616,9 +1763,9 @@ def test_fw17_rowless_run_prefixed_keys_survive_bench_filtering(tmp_path: Path) 
     assert orphan_unscoped, "rowless key present unscoped"
     assert orphan_scoped, "unattributed keys never silently vanish under --bench"
     assert all(r["bench"] is None for r in orphan_scoped)  # never a fabricated bench
-    assert any(
-        "run-prefixed" in d and "no run" in d for d in scoped["disclosures"]
-    ), scoped["disclosures"]
+    assert any("run-prefixed" in d and "no run" in d for d in scoped["disclosures"]), scoped[
+        "disclosures"
+    ]
     # a run that EXISTS on another bench still filters out (true scope)
     gone = [r for r in scoped["rows"] if r["context_key"] == "run:run-b"]
     assert not gone
@@ -1656,8 +1803,7 @@ def test_fw16_build_retention_report_takes_no_unused_content_store() -> None:
 
     params = inspect.signature(build_retention_report).parameters
     assert "content" not in params, params
-    assert set(params) == {"store", "policy", "bench_id", "now",
-                           "max_dataset_bytes", "horizon_s"}
+    assert set(params) == {"store", "policy", "bench_id", "now", "max_dataset_bytes", "horizon_s"}
 
 
 def test_fw1_anchor_unresolved_rows_are_counted(tmp_path: Path) -> None:
@@ -1669,8 +1815,7 @@ def test_fw1_anchor_unresolved_rows_are_counted(tmp_path: Path) -> None:
     unresolved = [r for r in model["rows"] if r["status"] == "anchor_unresolved"]
     assert unresolved  # run-c (live) + manual-labbook (unattributed) rows
     assert any(
-        str(len(unresolved)) in d and "anchor_unresolved" in d
-        for d in model["disclosures"]
+        str(len(unresolved)) in d and "anchor_unresolved" in d for d in model["disclosures"]
     ), model["disclosures"]
 
 
@@ -1710,16 +1855,19 @@ def test_fold2_wedge_exhaustion_beyond_domain_renders_decidable_output(
         # 10**13 ceiling the exhaustion instant is ~158,000 years out
         store.create_run("run-trickle", {"procedure_id": "demo"}, "op", T0)
         store.put_run_state("run-trickle", BENCH, "running", T1)
-        writer = CaptureStagingStore(
-            store, max_capture_bytes=10_000_000, max_dataset_bytes=10**13
-        )
+        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000, max_dataset_bytes=10**13)
         for cid, opened, closed in (
             ("cap-tr1", T0, "2026-09-20T00:00:01Z"),
             ("cap-tr2", "2026-09-20T00:00:01Z", "2026-09-20T00:00:02Z"),
         ):
             writer.open_capture(
-                capture_id=cid, context_key="run:run-trickle", fmt="raw_binary",
-                sample_count=None, max_bytes=1000, now=opened)
+                capture_id=cid,
+                context_key="run:run-trickle",
+                fmt="raw_binary",
+                sample_count=None,
+                max_bytes=1000,
+                now=opened,
+            )
             writer.append(cid, b"\x0b" * 2, "run:run-trickle")
             writer.finalise(cid, closed, "run:run-trickle")
         # a healthy live key: 200 B over a 2 s span -> rate 100 B/s; the
@@ -1731,8 +1879,13 @@ def test_fold2_wedge_exhaustion_beyond_domain_renders_decidable_output(
             ("cap-fat2", "2026-09-20T00:00:01Z", "2026-09-20T00:00:02Z"),
         ):
             writer.open_capture(
-                capture_id=cid, context_key="run:run-fatpipe", fmt="raw_binary",
-                sample_count=None, max_bytes=1000, now=opened)
+                capture_id=cid,
+                context_key="run:run-fatpipe",
+                fmt="raw_binary",
+                sample_count=None,
+                max_bytes=1000,
+                now=opened,
+            )
             writer.append(cid, b"\x0c" * 100, "run:run-fatpipe")
             writer.finalise(cid, closed, "run:run-fatpipe")
     finally:
@@ -1747,9 +1900,9 @@ def test_fold2_wedge_exhaustion_beyond_domain_renders_decidable_output(
         (10**13 - trickle["used_bytes"]) / 2.0
     ), "the honest number is kept"
     assert trickle["exhaustion_at"] is None, "the instant cannot be rendered"
-    assert any(
-        "beyond the datetime domain" in d for d in model["disclosures"]
-    ), model["disclosures"]
+    assert any("beyond the datetime domain" in d for d in model["disclosures"]), model[
+        "disclosures"
+    ]
     # the healthy key's forecast survives the trickle key's overflow
     fatpipe = wedge["run:run-fatpipe"]
     assert fatpipe["state"] == "forecast"
@@ -1777,9 +1930,7 @@ def test_fold2_wedge_exhaustion_instant_is_conversion_independent(
 
     class _RefusingDatetime(datetime):
         @classmethod
-        def fromtimestamp(
-            cls, ts: float, tz: tzinfo | None = None
-        ) -> _RefusingDatetime:
+        def fromtimestamp(cls, ts: float, tz: tzinfo | None = None) -> _RefusingDatetime:
             raise OSError("simulated conversion-machinery refusal")
 
     monkeypatch.setattr(retention_module, "datetime", _RefusingDatetime)
@@ -1789,16 +1940,19 @@ def test_fold2_wedge_exhaustion_instant_is_conversion_independent(
     try:
         store.create_run("run-trickle", {"procedure_id": "demo"}, "op", T0)
         store.put_run_state("run-trickle", BENCH, "running", T1)
-        writer = CaptureStagingStore(
-            store, max_capture_bytes=10_000_000, max_dataset_bytes=10**13
-        )
+        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000, max_dataset_bytes=10**13)
         for cid, opened, closed in (
             ("cap-tr1", T0, "2026-09-20T00:00:01Z"),
             ("cap-tr2", "2026-09-20T00:00:01Z", "2026-09-20T00:00:02Z"),
         ):
             writer.open_capture(
-                capture_id=cid, context_key="run:run-trickle", fmt="raw_binary",
-                sample_count=None, max_bytes=1000, now=opened)
+                capture_id=cid,
+                context_key="run:run-trickle",
+                fmt="raw_binary",
+                sample_count=None,
+                max_bytes=1000,
+                now=opened,
+            )
             writer.append(cid, b"\x0b" * 2, "run:run-trickle")
             writer.finalise(cid, closed, "run:run-trickle")
         store.create_run("run-fatpipe", {"procedure_id": "demo"}, "op", T0)
@@ -1808,8 +1962,13 @@ def test_fold2_wedge_exhaustion_instant_is_conversion_independent(
             ("cap-fat2", "2026-09-20T00:00:01Z", "2026-09-20T00:00:02Z"),
         ):
             writer.open_capture(
-                capture_id=cid, context_key="run:run-fatpipe", fmt="raw_binary",
-                sample_count=None, max_bytes=1000, now=opened)
+                capture_id=cid,
+                context_key="run:run-fatpipe",
+                fmt="raw_binary",
+                sample_count=None,
+                max_bytes=1000,
+                now=opened,
+            )
             writer.append(cid, b"\x0c" * 100, "run:run-fatpipe")
             writer.finalise(cid, closed, "run:run-fatpipe")
     finally:
@@ -1826,13 +1985,11 @@ def test_fold2_wedge_exhaustion_instant_is_conversion_independent(
     trickle = wedge["run:run-trickle"]
     assert trickle["time_to_exhaustion_s"] is not None, "the honest figure"
     assert trickle["exhaustion_at"] is None, "true domain overflow"
-    assert any(
-        "beyond the datetime domain" in d for d in model["disclosures"]
-    ), model["disclosures"]
+    assert any("beyond the datetime domain" in d for d in model["disclosures"]), model[
+        "disclosures"
+    ]
     md = render_markdown(model)
-    trickle_line = next(
-        ln for ln in md.splitlines() if ln.startswith("- run:run-trickle")
-    )
+    trickle_line = next(ln for ln in md.splitlines() if ln.startswith("- run:run-trickle"))
     assert "beyond the datetime domain" in trickle_line
 
 
@@ -1855,11 +2012,17 @@ def test_fold3_markdown_escapes_store_sourced_identifiers(tmp_path: Path) -> Non
             art = content.put_artifact(payload, T0)
             content.put_evidence(
                 "event_log",
-                {"id": f"ref-inject-{received}", "version": "1",
-                 "sha256": hashlib.sha256(payload).hexdigest(),
-                 "subscription_id": "sub-a\n- FORGED-SUB-LINE",
-                 "host_received_at": received},
-                art, "run:run-a", T0)
+                {
+                    "id": f"ref-inject-{received}",
+                    "version": "1",
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                    "subscription_id": "sub-a\n- FORGED-SUB-LINE",
+                    "host_received_at": received,
+                },
+                art,
+                "run:run-a",
+                T0,
+            )
         # a forged evidence kind (fixture-level row, the fw10 precedent):
         # the kind is an open vocabulary the store does not constrain
         store.connection.execute(
@@ -1874,12 +2037,12 @@ def test_fold3_markdown_escapes_store_sourced_identifiers(tmp_path: Path) -> Non
     model = _model(data_dir, now=NOW, max_dataset_bytes=10_000)
     md = render_markdown(model)
     lines = md.splitlines()
-    assert not any(
-        ln.startswith("- FORGED-ROW") for ln in lines
-    ), "a forged disposal row was injected as its own report line"
-    assert not any(
-        ln.startswith("- FORGED-SUB-LINE") for ln in lines
-    ), "a forged subscription line was injected as its own report line"
+    assert not any(ln.startswith("- FORGED-ROW") for ln in lines), (
+        "a forged disposal row was injected as its own report line"
+    )
+    assert not any(ln.startswith("- FORGED-SUB-LINE") for ln in lines), (
+        "a forged subscription line was injected as its own report line"
+    )
     assert "\\x0a" in md, "the newline renders as its visible escape"
     carrier = next(ln for ln in lines if "FORGED-ROW" in ln)
     assert carrier.startswith("- "), carrier  # stays inside its own row line
@@ -1911,9 +2074,7 @@ def test_fold4_null_context_subscription_group_sorts_and_reports(
                 " VALUES (?, 'event_log', ?, NULL, NULL, ?)",
                 (
                     f"ev-nullctx-{i}",
-                    json.dumps(
-                        {"subscription_id": "sub-alpha", "host_received_at": received}
-                    ),
+                    json.dumps({"subscription_id": "sub-alpha", "host_received_at": received}),
                     received,
                 ),
             )
@@ -1982,11 +2143,17 @@ def test_g6_1_unicode_separators_cannot_forge_markdown_lines(tmp_path: Path) -> 
                 art = content.put_artifact(payload, T0)
                 content.put_evidence(
                     "event_log",
-                    {"id": f"ref-{name}-{i}", "version": "1",
-                     "sha256": hashlib.sha256(payload).hexdigest(),
-                     "subscription_id": sub,
-                     "host_received_at": received},
-                    art, "run:run-a", T0)
+                    {
+                        "id": f"ref-{name}-{i}",
+                        "version": "1",
+                        "sha256": hashlib.sha256(payload).hexdigest(),
+                        "subscription_id": sub,
+                        "host_received_at": received,
+                    },
+                    art,
+                    "run:run-a",
+                    T0,
+                )
     finally:
         store.close()
 
@@ -1995,13 +2162,10 @@ def test_g6_1_unicode_separators_cannot_forge_markdown_lines(tmp_path: Path) -> 
     for raw in (" ", " ", "", "‮"):
         assert raw not in md, f"raw separator survived: {raw!r}"
     lines = md.splitlines()
-    assert not any(
-        ln.startswith(("- FORGED-", "- COLLIDE-LINE")) for ln in lines
-    ), "a forged line survived escaping"
-    ids = {
-        s["subscription_id"]
-        for s in json.loads(render_json(model))["growth"]["subscriptions"]
-    }
+    assert not any(ln.startswith(("- FORGED-", "- COLLIDE-LINE")) for ln in lines), (
+        "a forged line survived escaping"
+    )
+    ids = {s["subscription_id"] for s in json.loads(render_json(model))["growth"]["subscriptions"]}
     assert "sub-ls - FORGED-U2028: n=2" in ids  # JSON round-trips raw
 
 
@@ -2018,8 +2182,8 @@ def test_g6_2_ceiling_knob_upper_bound_is_named(tmp_path: Path) -> None:
     model = _model(data_dir, now=NOW, max_dataset_bytes=2**53)
     assert model["rows"], "the bound itself must be admissible"
     result = CliRunner().invoke(
-        cli, ["retention", "--data-dir", str(data_dir),
-              "--max-dataset-bytes", "1" + "0" * 400])
+        cli, ["retention", "--data-dir", str(data_dir), "--max-dataset-bytes", "1" + "0" * 400]
+    )
     assert result.exit_code == 1, _combined(result)
     combined = _combined(result)
     assert "--max-dataset-bytes" in combined, combined
@@ -2039,8 +2203,7 @@ def test_g6_3_unknown_low_version_asserts_no_false_direction(
     db = db_path(data_dir)
     conn = sqlite3.connect(db)
     conn.execute(
-        "INSERT INTO schema_migrations (version, applied_at)"
-        " VALUES (0, 'applied-by-migration')"
+        "INSERT INTO schema_migrations (version, applied_at) VALUES (0, 'applied-by-migration')"
     )
     conn.commit()
     conn.close()
@@ -2056,8 +2219,7 @@ def test_g6_3_unknown_low_version_asserts_no_false_direction(
     conn = sqlite3.connect(db)
     conn.execute("DELETE FROM schema_migrations WHERE version = 4")
     conn.execute(
-        "INSERT INTO schema_migrations (version, applied_at)"
-        " VALUES (0, 'applied-by-migration')"
+        "INSERT INTO schema_migrations (version, applied_at) VALUES (0, 'applied-by-migration')"
     )
     conn.commit()
     conn.close()
@@ -2158,9 +2320,7 @@ def test_w5_growth_site_classes_pay_rows_dataset(tmp_path: Path) -> None:
         # the capture rows are not).
         store.create_run("run-d", {"procedure_id": "demo"}, "op", T0)
         store.put_run_state("run-d", BENCH, "terminal", T2)
-        store.finalize_run(
-            "run-d", {"run_id": "run-d", "outcome": "passed", "ended_at": T2}
-        )
+        store.finalize_run("run-d", {"run_id": "run-d", "outcome": "passed", "ended_at": T2})
         writer = CaptureStagingStore(
             store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
         )

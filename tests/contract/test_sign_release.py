@@ -35,6 +35,8 @@ CAPABILITIES_NONE = {
     "subprocess_or_native_library": False,
     "filesystem_writes_beyond_evidence_retention": False,
 }
+
+
 #: A structurally valid token (built below) carrying a GeneralizedTime
 #: inside the fixture window; the imprint is bound per-fixture.
 def _tlv(tag: int, body: bytes) -> bytes:
@@ -52,10 +54,11 @@ def _token_over(content: bytes, when: bytes = b"260101120000Z") -> bytes:
     imprint = _tlv(0x30, sha_oid + _tlv(0x04, hashlib.sha256(content).digest()))
     tstinfo = _tlv(
         0x30,
-        _tlv(0x02, b"\x01") + _tlv(0x06, b"") + imprint
-        + _tlv(0x02, b"\x01") + _tlv(0x18, when),
+        _tlv(0x02, b"\x01") + _tlv(0x06, b"") + imprint + _tlv(0x02, b"\x01") + _tlv(0x18, when),
     )
     return _tlv(0x30, bytes.fromhex("060b2a864886f70d0109100104") + _tlv(0xA0, tstinfo))
+
+
 KEY_WINDOW = {"not_before": "2020-01-01T00:00:00Z", "not_after": "2026-06-01T00:00:00Z"}
 
 
@@ -125,9 +128,11 @@ def _make_plugin(root: Path) -> Path:
 
 
 def _public_pem(key: Ed25519PrivateKey) -> str:
-    return key.public_key().public_bytes(
-        serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
-    ).decode()
+    return (
+        key.public_key()
+        .public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+        .decode()
+    )
 
 
 def _make_clone(
@@ -222,9 +227,7 @@ def _submission(
             "source_revision": HEX40,
             "closure_digest": artifacts.submission["closure_digest"],
             "capability_declaration": dict(CAPABILITIES_NONE),
-            "platform_findings": [
-                {"source": "code-scanning", "state": "consulted-no-findings"}
-            ],
+            "platform_findings": [{"source": "code-scanning", "state": "consulted-no-findings"}],
             "execution_model_disclosure": (
                 "in-process execution with full gateway authority; no Python sandbox"
             ),
@@ -258,7 +261,9 @@ def test_publisher_signed_submission_records_signed_valid(tmp_path: Path) -> Non
     key = _fresh_key()
     submission_dir, record_path, _record = _submission(tmp_path, key=key)
     release_dir, state, timestamp, recommended = sign_release.validate_and_record(
-        submission_dir, record_path, tmp_path / "releases",
+        submission_dir,
+        record_path,
+        tmp_path / "releases",
         registry_clone=tmp_path / "registry-clone",
     )
     assert state == "signed-valid"
@@ -266,12 +271,15 @@ def test_publisher_signed_submission_records_signed_valid(tmp_path: Path) -> Non
     assert (release_dir / "manifest.sig").is_file()
     # The registry NEVER signs: no registry-produced signature anywhere.
     assert sorted(p.name for p in release_dir.iterdir()) == [
-        "manifest.json", "manifest.sig", "payload.zip", "submission-manifest.json",
+        "manifest.json",
+        "manifest.sig",
+        "payload.zip",
+        "submission-manifest.json",
     ]
     manifest = json.loads((release_dir / "manifest.json").read_bytes())
-    assert manifest["review"]["record_sha256"] == hashlib.sha256(
-        record_path.read_bytes()
-    ).hexdigest()
+    assert (
+        manifest["review"]["record_sha256"] == hashlib.sha256(record_path.read_bytes()).hexdigest()
+    )
 
 
 def test_signed_but_invalid_is_rejected(tmp_path: Path) -> None:
@@ -288,7 +296,9 @@ def test_signed_but_invalid_is_rejected(tmp_path: Path) -> None:
     record_path.write_bytes(sign_release.canonical_bytes(record))
     with pytest.raises(sign_release.ValidationError) as exc:
         sign_release.validate_and_record(
-            submission_dir, record_path, tmp_path / "releases",
+            submission_dir,
+            record_path,
+            tmp_path / "releases",
             registry_clone=tmp_path / "registry-clone",
         )
     assert str(exc.value).startswith("signature_invalid:")
@@ -302,7 +312,10 @@ def test_signature_without_recorded_key_is_rejected(tmp_path: Path) -> None:
     (tmp_path / "nokey" / "registry-clone" / "records").mkdir(parents=True, exist_ok=True)
     with pytest.raises(sign_release.ValidationError) as exc:
         sign_release.validate_and_record(
-            submission_dir, record_path, tmp_path / "releases", registry_clone=clone,
+            submission_dir,
+            record_path,
+            tmp_path / "releases",
+            registry_clone=clone,
         )
     assert str(exc.value).startswith("signature_invalid:")
 
@@ -311,7 +324,9 @@ def test_unsigned_submission_publishes_labeled(tmp_path: Path) -> None:
     """RED arm (b): unsigned is ACCEPTED, labeled in the record fields."""
     submission_dir, record_path, _record = _submission(tmp_path)
     release_dir, state, timestamp, recommended = sign_release.validate_and_record(
-        submission_dir, record_path, tmp_path / "releases",
+        submission_dir,
+        record_path,
+        tmp_path / "releases",
         registry_clone=tmp_path / "registry-clone",
     )
     assert state == "unsigned"
@@ -339,8 +354,6 @@ def test_timestamped_signature_survives_expired_key(tmp_path: Path) -> None:
     assert timestamp is not None and timestamp["signed_at"] == "260101120000Z"
     assert recommended is False
     assert (release_dir / "timestamp.token").is_file()
-
-
 
 
 def test_untimestamped_expired_window_is_accepted_with_advisory(
@@ -384,11 +397,12 @@ def test_timestamped_time_outside_window_still_refuses(tmp_path: Path) -> None:
     clone = _make_clone(tmp_path / "outside", key=key, window=KEY_WINDOW)
     with pytest.raises(sign_release.ValidationError) as exc:
         sign_release.validate_and_record(
-            submission_dir, record_path, tmp_path / "releases", registry_clone=clone,
+            submission_dir,
+            record_path,
+            tmp_path / "releases",
+            registry_clone=clone,
         )
     assert str(exc.value).startswith("signature_invalid:")
-
-
 
 
 def test_timestamp_binding_lies_are_rejected(tmp_path: Path) -> None:
@@ -400,12 +414,12 @@ def test_timestamp_binding_lies_are_rejected(tmp_path: Path) -> None:
     )
     with pytest.raises(sign_release.ValidationError) as exc:
         sign_release.validate_and_record(
-            submission_dir, record_path, tmp_path / "releases",
+            submission_dir,
+            record_path,
+            tmp_path / "releases",
             registry_clone=tmp_path / "registry-clone",
         )
     assert str(exc.value).startswith("timestamp_binding_mismatch:")
-
-
 
 
 def test_post_review_submission_change_refuses(tmp_path: Path) -> None:
@@ -416,7 +430,9 @@ def test_post_review_submission_change_refuses(tmp_path: Path) -> None:
     (submission_dir / "manifest.json").write_bytes(sign_release.canonical_bytes(manifest))
     with pytest.raises(sign_release.ValidationError) as exc:
         sign_release.validate_and_record(
-            submission_dir, record_path, tmp_path / "releases",
+            submission_dir,
+            record_path,
+            tmp_path / "releases",
             registry_clone=tmp_path / "registry-clone",
         )
     assert str(exc.value).startswith("submission_digest_mismatch:")
@@ -432,8 +448,11 @@ def test_rederivation_mismatch_refuses(tmp_path: Path) -> None:
     clone = _make_clone(tmp_path, key=key)
     with pytest.raises(sign_release.ValidationError) as exc:
         sign_release.validate_and_record(
-            submission_dir, record_path, tmp_path / "releases",
-            plugin_tree=plugin, registry_clone=clone,
+            submission_dir,
+            record_path,
+            tmp_path / "releases",
+            plugin_tree=plugin,
+            registry_clone=clone,
         )
     assert str(exc.value).startswith("rederivation_mismatch:")
 
@@ -444,8 +463,11 @@ def test_rederivation_agreement_records(tmp_path: Path) -> None:
     plugin = tmp_path / "wgt_widget"
     clone = _make_clone(tmp_path, key=key)
     _release_dir, state, _timestamp, _recommended = sign_release.validate_and_record(
-        submission_dir, record_path, tmp_path / "releases",
-        plugin_tree=plugin, registry_clone=clone,
+        submission_dir,
+        record_path,
+        tmp_path / "releases",
+        plugin_tree=plugin,
+        registry_clone=clone,
     )
     assert state == "signed-valid"
 
@@ -455,9 +477,12 @@ def test_non_mit_licence_survives_rederivation(tmp_path: Path) -> None:
     plugin = _make_plugin(tmp_path)
     clone = _make_clone(tmp_path, key=_fresh_key())
     artifacts = publishing.build_submission(
-        plugin, registry_clone=clone,
-        source_url="https://github.com/example/widget", revision=HEX40,
-        publisher="madeinoz67", capability_declaration=dict(CAPABILITIES_NONE),
+        plugin,
+        registry_clone=clone,
+        source_url="https://github.com/example/widget",
+        revision=HEX40,
+        publisher="madeinoz67",
+        capability_declaration=dict(CAPABILITIES_NONE),
         licence_spdx="LicenseRef-Proprietary AND MIT",
     )
     submission_dir = tmp_path / "artifacts-nonmit"
@@ -490,8 +515,11 @@ def test_non_mit_licence_survives_rederivation(tmp_path: Path) -> None:
     }
     record_path.write_bytes(sign_release.canonical_bytes(_full_record))
     release_dir, _state, _ts, _rec = sign_release.validate_and_record(
-        submission_dir, record_path, tmp_path / "releases",
-        plugin_tree=plugin, registry_clone=clone,
+        submission_dir,
+        record_path,
+        tmp_path / "releases",
+        plugin_tree=plugin,
+        registry_clone=clone,
     )
     signed = json.loads((release_dir / "manifest.json").read_bytes())
     assert signed["licence"]["spdx_expression"] == "LicenseRef-Proprietary AND MIT"
@@ -500,15 +528,20 @@ def test_non_mit_licence_survives_rederivation(tmp_path: Path) -> None:
 def test_release_immutability_refuses_rerun(tmp_path: Path) -> None:
     submission_dir, record_path, _record = _submission(tmp_path)
     sign_release.validate_and_record(
-        submission_dir, record_path, tmp_path / "releases",
+        submission_dir,
+        record_path,
+        tmp_path / "releases",
         registry_clone=tmp_path / "registry-clone",
     )
     with pytest.raises(sign_release.ValidationError) as exc:
         sign_release.validate_and_record(
-            submission_dir, record_path, tmp_path / "releases",
+            submission_dir,
+            record_path,
+            tmp_path / "releases",
             registry_clone=tmp_path / "registry-clone",
         )
     assert str(exc.value).startswith("release_exists:")
+
 
 # --- fold H1/M2/L2: structural binding, digest-safe parse, path safety --------
 
@@ -530,11 +563,7 @@ def _structural_token(imprint_of: bytes, when: bytes = b"260101120000Z") -> byte
     imprint = tlv(0x30, sha_oid + tlv(0x04, digest))
     tstinfo = tlv(
         0x30,
-        tlv(0x02, b"\x01")
-        + tlv(0x06, b"")
-        + imprint
-        + tlv(0x02, b"\x01")
-        + tlv(0x18, when),
+        tlv(0x02, b"\x01") + tlv(0x06, b"") + imprint + tlv(0x02, b"\x01") + tlv(0x18, when),
     )
     return tlv(0x30, bytes.fromhex("060b2a864886f70d0109100104") + tlv(0xA0, tstinfo))
 
@@ -577,7 +606,9 @@ def test_garbage_token_is_refused(tmp_path: Path) -> None:
     (submission_dir / "timestamp.json").write_bytes(sign_release.canonical_bytes(record))
     with pytest.raises(sign_release.ValidationError) as exc:
         sign_release.validate_and_record(
-            submission_dir, record_path, tmp_path / "releases",
+            submission_dir,
+            record_path,
+            tmp_path / "releases",
             registry_clone=tmp_path / "registry-clone",
         )
     assert str(exc.value).startswith("timestamp_token_malformed:")
@@ -591,7 +622,9 @@ def test_token_over_different_content_is_refused(tmp_path: Path) -> None:
     )
     with pytest.raises(sign_release.ValidationError) as exc:
         sign_release.validate_and_record(
-            submission_dir, record_path, tmp_path / "releases",
+            submission_dir,
+            record_path,
+            tmp_path / "releases",
             registry_clone=tmp_path / "registry-clone",
         )
     assert str(exc.value).startswith("timestamp_binding_mismatch:")
@@ -605,7 +638,9 @@ def test_honest_token_with_time_bytes_in_digest_verifies(tmp_path: Path) -> None
     # pinned by asserting genTime comes from the TSTInfo, never the digest.
     submission_dir, record_path = _timestamped_submission(tmp_path, key, imprint_of=None)
     _release_dir, state, timestamp, recommended = sign_release.validate_and_record(
-        submission_dir, record_path, tmp_path / "releases",
+        submission_dir,
+        record_path,
+        tmp_path / "releases",
         registry_clone=tmp_path / "registry-clone",
     )
     assert state == "signed-valid"
@@ -628,7 +663,9 @@ def test_malformed_token_refuses_with_prefix(tmp_path: Path) -> None:
     (submission_dir / "timestamp.json").write_bytes(sign_release.canonical_bytes(record))
     with pytest.raises(sign_release.ValidationError) as exc:
         sign_release.validate_and_record(
-            submission_dir, record_path, tmp_path / "releases",
+            submission_dir,
+            record_path,
+            tmp_path / "releases",
             registry_clone=tmp_path / "registry-clone",
         )
     assert str(exc.value).startswith("timestamp_token_malformed:")
@@ -653,15 +690,15 @@ def test_traversal_registry_id_is_refused(tmp_path: Path) -> None:
             serialization.NoEncryption(),
         )
     )
-    (submission_dir / "manifest.sig").write_bytes(
-        publishing.sign_manifest_bytes(mutated, key_path)
-    )
+    (submission_dir / "manifest.sig").write_bytes(publishing.sign_manifest_bytes(mutated, key_path))
     record = json.loads(record_path.read_bytes())
     record["review"]["submission_manifest_sha256"] = hashlib.sha256(mutated).hexdigest()
     record_path.write_bytes(sign_release.canonical_bytes(record))
     with pytest.raises(sign_release.ValidationError) as exc:
         sign_release.validate_and_record(
-            submission_dir, record_path, tmp_path / "releases",
+            submission_dir,
+            record_path,
+            tmp_path / "releases",
             registry_clone=tmp_path / "registry-clone",
         )
     assert str(exc.value).startswith("release_path_unsafe:")

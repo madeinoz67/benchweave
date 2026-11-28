@@ -380,9 +380,7 @@ class ARigAdapter:
         for _ in range(self.chunks):
             if context.is_cancelled():
                 break
-            await self.services.artifact_append(
-                capture_id, b"\x01" * 8, context
-            )
+            await self.services.artifact_append(capture_id, b"\x01" * 8, context)
             await asyncio.sleep(self.chunk_ms / 1000.0)
         manifest = await self.services.artifact_finalise(
             capture_id,
@@ -514,9 +512,7 @@ class BRigAdapter:
                     )
                 else:
                     assert self.subscribe_mono_ns is not None
-                    point = self.subscribe_mono_ns + self.delivered * int(
-                        FRAME_PERIOD_MS * 1e6
-                    )
+                    point = self.subscribe_mono_ns + self.delivered * int(FRAME_PERIOD_MS * 1e6)
                 if self._override_ns is not None and self._override_ns > point:
                     point = self._override_ns
                 age_ms = int((now - point) / 1_000_000)
@@ -619,9 +615,7 @@ class ContinuityRig:
         self.policy = policy if policy is not None else POLICY
         self.store = Store.open(db_path, check_same_thread=False)
         content = ContentStore(self.store)
-        quota = QuotaLimits(
-            max_dataset_bytes=8192, max_evidence_entries=1000, max_event_batch=10
-        )
+        quota = QuotaLimits(max_dataset_bytes=8192, max_evidence_entries=1000, max_event_batch=10)
         self.writer = CaptureStagingStore(
             self.store, max_capture_bytes=8192, max_dataset_bytes=8192
         )
@@ -1037,17 +1031,13 @@ def _freshness_trip_block(rig: ContinuityRig, result: OperationResult) -> bool:
     return "signal_invalid" in kinds
 
 
-def _dispatch_failure_is_infrastructure(
-    rig: ContinuityRig, result: OperationResult
-) -> bool:
+def _dispatch_failure_is_infrastructure(rig: ContinuityRig, result: OperationResult) -> bool:
     """Classify an unexpected dispatch status by structure (F4): the
     dead-session door reject and the freshness-trip block are host
     starvation; every other landing — a wrong status for its own sake, a
     real trip, a store refusal at the capture gate, a late-result poison —
     is a measurement failure and must fail the trial, not retry it."""
-    return _dead_session_reject(rig.bridge_a, result) or _freshness_trip_block(
-        rig, result
-    )
+    return _dead_session_reject(rig.bridge_a, result) or _freshness_trip_block(rig, result)
 
 
 def _poll_found_dead_session(outcome: PollOutcome) -> bool:
@@ -1067,9 +1057,7 @@ def _poll_found_dead_session(outcome: PollOutcome) -> bool:
     residual.)"""
     refusal = outcome.refusal
     return (
-        outcome.session_failed
-        and refusal is not None
-        and refusal.code is ErrorCode.INTERNAL_ERROR
+        outcome.session_failed and refusal is not None and refusal.code is ErrorCode.INTERNAL_ERROR
     )
 
 
@@ -1204,7 +1192,6 @@ def run_trial(
     raise AssertionError("unreachable retry exhaustion")
 
 
-
 def _run_trial_once(
     tmp_path: Path,
     *,
@@ -1272,8 +1259,10 @@ def _run_trial_once(
             rig.adapter_b.trip_cross_ns = dispatch_start_ns + int(t_cross_offset_ms * 1e6)
             t_cross_ns = rig.adapter_b.trip_cross_ns
 
-        budget = SHORT_T_MS if arm == "control" else (
-            CAPTURE_BUDGET_MS if arm == "capture" else T_ACQ_MIN_MS + 500
+        budget = (
+            SHORT_T_MS
+            if arm == "control"
+            else (CAPTURE_BUDGET_MS if arm == "capture" else T_ACQ_MIN_MS + 500)
         )
         if arm == "capture":
             result = rig.wrapped[DEVICE_A].dispatch(
@@ -1431,9 +1420,7 @@ def _run_trial_once(
             assert t_cross_ns is not None
             rig.monitor.phase = "protecting"
             engine = ProtectionEngine(rig.wrapped, rig.policy, BENCH, rig.clock, rig.wall)
-            enter_reasons = (
-                list(rig.monitor.violations) if rig.monitor.cause is not None else []
-            )
+            enter_reasons = list(rig.monitor.violations) if rig.monitor.cause is not None else []
             enter_call_ns = rig.clock.now_ns()
             protection = engine.enter(enter_reasons, rig.clock.now_ns())
             rig.monitor.phase = "idle"
@@ -1471,9 +1458,7 @@ def _run_trial_once(
                 # post-trip latch makes it cause-adjacent, not a block
                 # (phase is idle here) — and any real write failure stay
                 # plain, non-retryable assertions.
-                detail = (
-                    f"write leg landed {write_result.status.value}: {write_result.error}"
-                )
+                detail = f"write leg landed {write_result.status.value}: {write_result.error}"
                 if _dispatch_failure_is_infrastructure(rig, write_result):
                     raise TrialInfrastructureError(detail, site="write-leg-door")
                 raise AssertionError(detail)
@@ -1736,6 +1721,7 @@ def test_classifier_fire_requires_exactly_five_t_acq_trials() -> None:
     breach count (3-of-8) or the same breach rate (3-of-10, rate 0.3) is
     not the clause's input shape: it falls through to arm 4 ("everything
     else ... raise n and re-run") and reads INCONCLUSIVE, never FIRE."""
+
     def series(values: list[float]) -> list[TrialRecord]:
         return [_table_trial(value_ms=value, t_acq_controls=True) for value in values]
 
@@ -1890,9 +1876,7 @@ def _cell(tmp_path: Path, arm: str, device_class: str, *, count: int = 5) -> lis
     key = (arm, device_class)
     if key not in _TRIAL_CELLS:
         _TRIAL_CELLS[key] = [
-            run_trial(
-                tmp_path, arm=arm, device_class=device_class, trial_index=index
-            )
+            run_trial(tmp_path, arm=arm, device_class=device_class, trial_index=index)
             for index in range(1, count + 1)
         ]
     return _TRIAL_CELLS[key]
@@ -2102,9 +2086,7 @@ _BELT_FRESH_GENERATIONS: dict[tuple[str, str], list[dict[str, Any]]] = {}
 _BELT_GENERATION_RUNS: dict[tuple[str, str], int] = {}
 
 
-def _belt_fresh_generation(
-    tmp_path: Path, arm: str, device_class: str
-) -> list[dict[str, Any]]:
+def _belt_fresh_generation(tmp_path: Path, arm: str, device_class: str) -> list[dict[str, Any]]:
     """The belt's re-measure: five fresh ``run_trial`` invocations,
     ``trial_index`` 51–55 — a range no other caller uses: the module's
     direct ``trial_index=`` callers, grep-verified at build (refute fold
@@ -2177,9 +2159,7 @@ def _certified_cell(
     if not breaches:
         return trials
     if key not in _BELT_FRESH_GENERATIONS:
-        _BELT_FRESH_GENERATIONS[key] = _belt_fresh_generation(
-            tmp_path, arm, device_class
-        )
+        _BELT_FRESH_GENERATIONS[key] = _belt_fresh_generation(tmp_path, arm, device_class)
         _BELT_GENERATION_RUNS[key] = _BELT_GENERATION_RUNS.get(key, 0) + 1
         assert _BELT_GENERATION_RUNS[key] <= 1, (
             f"the belt re-ran more than one fresh generation for "
@@ -2203,9 +2183,7 @@ def _certified_cell(
             "the verdict.\n"
             "gen-1 breaches:\n  " + "\n  ".join(breaches) + "\n"
             "fresh-generation breaches:\n  " + "\n  ".join(fresh_breaches) + "\n"
-            "gen-1 trials:\n  "
-            + "\n  ".join(_render_belt_trial(trial) for trial in trials)
-            + "\n"
+            "gen-1 trials:\n  " + "\n  ".join(_render_belt_trial(trial) for trial in trials) + "\n"
             "fresh-generation trials:\n  "
             + "\n  ".join(_render_belt_trial(trial) for trial in fresh)
         )
@@ -2219,12 +2197,14 @@ def _certified_cell(
 
 @pytest.mark.parametrize(
     ("arm", "device_class"),
-    [("capture", "buffered"), ("capture", "unbuffered"),
-     ("non_capture", "buffered"), ("non_capture", "unbuffered")],
+    [
+        ("capture", "buffered"),
+        ("capture", "unbuffered"),
+        ("non_capture", "buffered"),
+        ("non_capture", "unbuffered"),
+    ],
 )
-def test_axis_trials_complete_all_four_axes(
-    tmp_path: Path, arm: str, device_class: str
-) -> None:
+def test_axis_trials_complete_all_four_axes(tmp_path: Path, arm: str, device_class: str) -> None:
     """§5.1: every (arm, class) produces 5/5 completed trials with all four
     axes recorded; §5.3: the per-trial reading is the load-safe set
     documented at ``_axis_per_trial_breaches`` (issue #241's plan-reading
@@ -2266,14 +2246,8 @@ def test_axis_trials_complete_all_four_axes(
         for axis in ("x1_ms", "x2_ms", "x3_ms", "x4_ms"):
             assert trial[axis] is not None, (arm, device_class, trial["trial"], axis)
         assert trial["in_window_frames"] >= 1, trial
-        assert trial["retries"] <= 2, (
-            f"trial retried {trial['retries']} times (max 2): {trial}"
-        )
-        sites_note = (
-            f", sites {','.join(trial['retry_sites'])}"
-            if trial["retry_sites"]
-            else ""
-        )
+        assert trial["retries"] <= 2, f"trial retried {trial['retries']} times (max 2): {trial}"
+        sites_note = f", sites {','.join(trial['retry_sites'])}" if trial["retry_sites"] else ""
         print(
             f"\n{arm}/{device_class} trial {trial['trial']}: "
             f"X1={trial['x1_ms']:.1f} X2={trial['x2_ms']:.1f} "
@@ -2378,9 +2352,7 @@ def _range_gate_evaluation(
     return lambda cell: _range_gate_breaches(cell, arm, device_class)
 
 
-def _range_gate_breaches(
-    trials: list[dict[str, Any]], arm: str, device_class: str
-) -> list[str]:
+def _range_gate_breaches(trials: list[dict[str, Any]], arm: str, device_class: str) -> list[str]:
     """The §5 spread loop of the range-gate test, re-homed behind the
     one-shot cell belt (issue #241 slice 3, design §1.2) and re-derived
     onto the DRIVING-SIGNAL plan (issue #241's plan-reading slice,
@@ -2706,9 +2678,7 @@ def test_belt_swap_still_audits_gen1_x1_floor(
         )
         # The belt really swapped: one certification, and the returned
         # cell is the fresh generation.
-        assert _BELT_GENERATION_RUNS.get(("non_capture", "buffered"), 0) == 1, (
-            _BELT_GENERATION_RUNS
-        )
+        assert _BELT_GENERATION_RUNS.get(("non_capture", "buffered"), 0) == 1, _BELT_GENERATION_RUNS
         assert certified is _BELT_FRESH_GENERATIONS[("non_capture", "buffered")]
         # The gen-1 floor still audits — on the cached cell the belt
         # never rewrote: the 0.55-paced trial's wall X1 sits under the
@@ -2821,9 +2791,7 @@ def test_belt_swap_pace_allocation_survives_a_pre_acquisition_discard(
         # tautology, so the kept guards are the membership, the
         # recorded-discard count, and the belt-map post-condition.)
         # The belt really swapped: one certification for the key.
-        assert _BELT_GENERATION_RUNS.get(("non_capture", "buffered"), 0) == 1, (
-            _BELT_GENERATION_RUNS
-        )
+        assert _BELT_GENERATION_RUNS.get(("non_capture", "buffered"), 0) == 1, _BELT_GENERATION_RUNS
     finally:
         _TRIAL_CELLS.clear()
         _TRIAL_CELLS.update(saved_cells)
@@ -2875,9 +2843,7 @@ def test_issue241_load_shape_replay_control(
     ones are imported from the module."""
     arm, device_class = "capture", "unbuffered"
 
-    def ci_trial(
-        index: int, x1: float, x3: float, x4: float, dur: float
-    ) -> dict[str, Any]:
+    def ci_trial(index: int, x1: float, x3: float, x4: float, dur: float) -> dict[str, Any]:
         return {
             "trial": index,
             "x1_ms": x1,
@@ -3000,9 +2966,7 @@ def test_issue241_load_shape_replay_control(
     # --- plant (a): uniform stretch reds the OLD readers, new stay clean
     for cell in (gen1, fresh):
         uniform = stretched(cell, 4.0)
-        assert old_axis_band_breaches(uniform), (
-            "uniform stretch must red the retired absolute band"
-        )
+        assert old_axis_band_breaches(uniform), "uniform stretch must red the retired absolute band"
         assert old_range_spread_breaches(uniform), (
             "uniform stretch must red the retired constant-bound spread"
         )
@@ -3119,9 +3083,9 @@ def test_trial_log_written_with_provenance(tmp_path: Path) -> None:
     assert all(row["value"] is False for row in control_rows if row.get("figure")), (
         "a short-T control trial claimed t_acq_controls=True"
     )
-    assert all(
-        "t_acq_note" in row["parameterization"] for row in control_rows
-    ), "the control provenance nuance is missing from the log"
+    assert all("t_acq_note" in row["parameterization"] for row in control_rows), (
+        "the control provenance nuance is missing from the log"
+    )
     print(f"\ntrial log: {path}")
 
 
@@ -3290,9 +3254,7 @@ class _FixedAgePlugin:
 
         from benchweave.host.types import Quality, Reading, ReadingSource
 
-        observed = (
-            self._wall_epoch - timedelta(milliseconds=self._age_ms)
-        ).isoformat()
+        observed = (self._wall_epoch - timedelta(milliseconds=self._age_ms)).isoformat()
         return OperationResult.ok(
             request.operation_id,
             request.verb,
@@ -3346,16 +3308,24 @@ def test_check2_boundary_ages_inclusive_and_aged_reading_deficiency() -> None:
         assert snapshot[SIG_B].valid is expected_valid, (age_ms, snapshot[SIG_B])
 
     aged_in_bound = SignalValue(
-        signal_id=SIG_B, value=1.0, unit="V", age_ms=MAX_AGE_MS - 1,
-        valid=True, absolute_error=0.05,
+        signal_id=SIG_B,
+        value=1.0,
+        unit="V",
+        age_ms=MAX_AGE_MS - 1,
+        valid=True,
+        absolute_error=0.05,
     )
     # Today's truth, pinned: an aged-in-bound reading evaluates CLEAN
     # against a numeric condition (the evaluator consults `valid` alone).
     assert evaluate_conditions(POLICY, {SIG_B: aged_in_bound}) == []
     # The invalid path does report today (the fail-safe direction works):
     stale = SignalValue(
-        signal_id=SIG_B, value=1.0, unit="V", age_ms=MAX_AGE_MS + 1,
-        valid=False, absolute_error=0.05,
+        signal_id=SIG_B,
+        value=1.0,
+        unit="V",
+        age_ms=MAX_AGE_MS + 1,
+        valid=False,
+        absolute_error=0.05,
     )
     violations = evaluate_conditions(POLICY, {SIG_B: stale})
     assert violations and violations[0].startswith("rig-b-level-bounds: signal_invalid")
@@ -3387,9 +3357,7 @@ def test_priming_serve_failure_retries_as_the_infrastructure_marker(
         return {"arm": kwargs["arm"], "trial": kwargs["trial_index"]}
 
     monkeypatch.setitem(globals(), "_run_trial_once", flaky_once)
-    outcome = run_trial(
-        tmp_path, arm="non_capture", device_class="buffered", trial_index=7
-    )
+    outcome = run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=7)
     assert outcome["retries"] == 1
     assert calls == [70, 71]
 
@@ -3469,9 +3437,7 @@ def test_infrastructure_marker_retries_on_a_fresh_trial(
         return {"arm": kwargs["arm"], "trial": kwargs["trial_index"]}
 
     monkeypatch.setitem(globals(), "_run_trial_once", flaky_once)
-    outcome = run_trial(
-        tmp_path, arm="non_capture", device_class="buffered", trial_index=7
-    )
+    outcome = run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=7)
     assert outcome["retries"] == 1
     # trial_index * 10 + attempt: the retry re-ran as a FRESH trial index.
     assert calls == [70, 71]
@@ -3523,9 +3489,7 @@ def test_exhaustion_renders_the_full_retry_composition(
         run_trial(tmp_path, arm="control", device_class="unbuffered", trial_index=1)
     assert len(calls) == 3
     assert raised.value.site == "drain-cap"  # the LAST attempt's own site
-    assert "drain-cap -> priming-validity -> drain-cap" in str(raised.value), (
-        str(raised.value)
-    )
+    assert "drain-cap -> priming-validity -> drain-cap" in str(raised.value), str(raised.value)
 
 
 def test_retry_composition_records_each_failed_attempts_site(
@@ -3543,9 +3507,7 @@ def test_retry_composition_records_each_failed_attempts_site(
     def mixed_sites_once(*args: Any, **kwargs: Any) -> dict[str, Any]:
         calls.append(kwargs["trial_index"])
         if len(calls) == 1:
-            raise TrialInfrastructureError(
-                "priming starvation: synthetic", site="priming-validity"
-            )
+            raise TrialInfrastructureError("priming starvation: synthetic", site="priming-validity")
         if len(calls) == 2:
             raise TrialInfrastructureError(
                 "pre-dispatch staleness: synthetic", site="pre-flight-staleness"
@@ -3553,9 +3515,7 @@ def test_retry_composition_records_each_failed_attempts_site(
         return {"arm": kwargs["arm"], "trial": kwargs["trial_index"]}
 
     monkeypatch.setitem(globals(), "_run_trial_once", mixed_sites_once)
-    outcome = run_trial(
-        tmp_path, arm="non_capture", device_class="buffered", trial_index=9
-    )
+    outcome = run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=9)
     assert outcome["retries"] == 2, outcome["retries"]
     assert outcome["retry_sites"] == ["priming-validity", "pre-flight-staleness"]
     assert calls == [90, 91, 92]
@@ -3668,9 +3628,7 @@ def test_failed_construction_leaves_no_unclosed_store(
     rigs = _install_priming_starvation(monkeypatch, every_construction=True)
     try:
         with pytest.raises(TrialInfrastructureError):
-            run_trial(
-                tmp_path, arm="non_capture", device_class="buffered", trial_index=6
-            )
+            run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=6)
         assert len(rigs) == 3
         assert opened, "the census saw no Store.open"
         unclosed = [store for store in opened if store not in closed]
@@ -3702,9 +3660,7 @@ def test_priming_signal_starvation_is_infrastructure_and_retries(
     it; the drain-cap pin's three CI reds were this exact shape)."""
     rigs = _install_priming_starvation(monkeypatch, every_construction=False)
     try:
-        outcome = run_trial(
-            tmp_path, arm="non_capture", device_class="buffered", trial_index=7
-        )
+        outcome = run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=7)
         assert outcome["retries"] >= 1, outcome["retries"]
         assert "priming-validity" in outcome["retry_sites"], outcome["retry_sites"]
     finally:
@@ -3722,9 +3678,7 @@ def test_priming_signal_starvation_exhausts_at_two_retries(
     rigs = _install_priming_starvation(monkeypatch, every_construction=True)
     try:
         with pytest.raises(TrialInfrastructureError) as raised:
-            run_trial(
-                tmp_path, arm="non_capture", device_class="buffered", trial_index=1
-            )
+            run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=1)
         assert len(rigs) == 3  # the attempt plus at most two retries
         assert isinstance(raised.value, AssertionError)
     finally:
@@ -3748,17 +3702,11 @@ def test_priming_read1_starvation_routes_the_block_refusal_to_retry(
     ``retries >= 1`` plus the SITE membership —
     ``"priming-block-refusal" in retry_sites`` — the classification fact,
     not the attempt bookkeeping host load moves."""
-    rigs = _install_priming_starvation(
-        monkeypatch, every_construction=False, starve_from_read=1
-    )
+    rigs = _install_priming_starvation(monkeypatch, every_construction=False, starve_from_read=1)
     try:
-        outcome = run_trial(
-            tmp_path, arm="non_capture", device_class="buffered", trial_index=8
-        )
+        outcome = run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=8)
         assert outcome["retries"] >= 1, outcome["retries"]
-        assert "priming-block-refusal" in outcome["retry_sites"], (
-            outcome["retry_sites"]
-        )
+        assert "priming-block-refusal" in outcome["retry_sites"], outcome["retry_sites"]
     finally:
         _close_partially_constructed(rigs)
 
@@ -3770,14 +3718,10 @@ def test_priming_read1_starvation_exhaustion_is_the_starvation_error(
     fails every priming dispatch at the door, and the exhausted failure is
     the starvation marker itself — never the degenerate-wiring assert
     (which would misattribute a starved host to broken wiring)."""
-    rigs = _install_priming_starvation(
-        monkeypatch, every_construction=True, starve_from_read=1
-    )
+    rigs = _install_priming_starvation(monkeypatch, every_construction=True, starve_from_read=1)
     try:
         with pytest.raises(TrialInfrastructureError) as raised:
-            run_trial(
-                tmp_path, arm="non_capture", device_class="buffered", trial_index=9
-            )
+            run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=9)
         assert len(rigs) == 3
         assert "monitoring fixture degenerate" not in str(raised.value)
     finally:
@@ -3831,9 +3775,7 @@ def test_partial_probe_pre_flight_starvation_classification_skips(
     construction completes, and the injected age lands exactly at the
     pre-flight read — pre-fix it reads as starvation (age ~10.5 s against
     the 300 ms bound) and exhausts the budget."""
-    rigs = _install_priming_starvation(
-        monkeypatch, every_construction=True, starve_from_read=4
-    )
+    rigs = _install_priming_starvation(monkeypatch, every_construction=True, starve_from_read=4)
     try:
         with pytest.raises(AssertionError) as raised:
             run_trial(
@@ -4044,9 +3986,7 @@ def test_drain_cap_starvation_retries_on_a_fresh_rig(
 #: due``). The cap-semantics pin parses it rather than matching prose, so
 #: a message that drops or fabricates the count reds at the clause, not at
 #: a substring.
-_DRAIN_CAP_ACCOUNTING_RE = re.compile(
-    r"hit its (\d+) ms cap with (\d+) frame\(s\) still due"
-)
+_DRAIN_CAP_ACCOUNTING_RE = re.compile(r"hit its (\d+) ms cap with (\d+) frame\(s\) still due")
 
 
 def test_drain_cap_starvation_exhausts_at_the_drain_cap_site(
@@ -4105,9 +4045,7 @@ def test_drain_cap_starvation_exhausts_at_the_drain_cap_site(
         assert type(raised.value) is TrialInfrastructureError
         assert raised.value.site == "drain-cap", raised.value.site
         assert isinstance(raised.value, AssertionError)
-        assert "drain-cap -> drain-cap -> drain-cap" in str(raised.value), (
-            str(raised.value)
-        )
+        assert "drain-cap -> drain-cap -> drain-cap" in str(raised.value), str(raised.value)
         message = str(raised.value)
         accounted = _DRAIN_CAP_ACCOUNTING_RE.search(message)
         assert accounted is not None, message
@@ -4138,6 +4076,7 @@ _INFRASTRUCTURE_SITES = frozenset(
         "write-leg-door",
     }
 )
+
 
 def _install_drain_poll_timeout_poison(
     monkeypatch: pytest.MonkeyPatch,
@@ -4220,9 +4159,7 @@ def test_drain_poll_timeout_poison_retries_on_a_fresh_rig(
     real trial rhythm per attempt (~2-3 s, disclosed)."""
     rigs, poison_served = _install_drain_poll_timeout_poison(monkeypatch)
     try:
-        outcome = run_trial(
-            tmp_path, arm="non_capture", device_class="buffered", trial_index=9
-        )
+        outcome = run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=9)
         assert outcome["retries"] >= 1, outcome["retries"]
         sites = outcome["retry_sites"]
         assert sites, sites
@@ -4256,14 +4193,10 @@ def test_drain_poll_timeout_poison_exhausts_at_the_site(
     substitute on any attempt; the render itself is still required.
     Three real trial rhythms (~7-9 s, disclosed; no cap spins — the
     poison fires at the first post-trip poll)."""
-    rigs, poison_served = _install_drain_poll_timeout_poison(
-        monkeypatch, every_construction=True
-    )
+    rigs, poison_served = _install_drain_poll_timeout_poison(monkeypatch, every_construction=True)
     try:
         with pytest.raises(TrialInfrastructureError) as raised:
-            run_trial(
-                tmp_path, arm="non_capture", device_class="buffered", trial_index=10
-            )
+            run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=10)
         assert len(rigs) == 3, len(rigs)
         assert type(raised.value) is TrialInfrastructureError
         assert isinstance(raised.value, AssertionError)
@@ -4289,9 +4222,7 @@ def test_drain_poll_timeout_poison_exhausts_at_the_site(
 
 
 _FRESHNESS_REASON = "rig-b-level-bounds: signal_invalid: sig-rig-b-level"
-_ESCAPE_REASON = (
-    "rig-b-level-bounds: interval_escape: [4.95, 5.05] escapes [-0.1, 4.5]"
-)
+_ESCAPE_REASON = "rig-b-level-bounds: interval_escape: [4.95, 5.05] escapes [-0.1, 4.5]"
 
 
 class _ClassifierMonitor:
@@ -4300,9 +4231,7 @@ class _ClassifierMonitor:
     finding: the classifier family had zero direct tests, which is how the
     cause-adjacency hole landed unwitnessed)."""
 
-    def __init__(
-        self, *, cause: str | None, cause_reasons: list[str], blocked: bool
-    ) -> None:
+    def __init__(self, *, cause: str | None, cause_reasons: list[str], blocked: bool) -> None:
         self.cause = cause
         self.cause_reasons = cause_reasons
         self.blocked = blocked
@@ -4314,16 +4243,12 @@ class _ClassifierBridge:
 
 
 class _ClassifierRig:
-    def __init__(
-        self, *, monitor: _ClassifierMonitor, bridge: _ClassifierBridge
-    ) -> None:
+    def __init__(self, *, monitor: _ClassifierMonitor, bridge: _ClassifierBridge) -> None:
         self.monitor = monitor
         self.bridge_a = bridge
 
 
-def _classifier_result(
-    code: ErrorCode, state: DispatchState, message: str
-) -> OperationResult:
+def _classifier_result(code: ErrorCode, state: DispatchState, message: str) -> OperationResult:
     return OperationResult.failure(
         "op-classifier",
         OperationVerb.WRITE,
@@ -4357,9 +4282,7 @@ def _device_rejection_envelope(request: dict[str, Any]) -> dict[str, Any]:
                 DispatchState.NOT_DISPATCHED,
                 f"protection trip: {_FRESHNESS_REASON}",
             ),
-            _ClassifierMonitor(
-                cause="tripped", cause_reasons=[_FRESHNESS_REASON], blocked=True
-            ),
+            _ClassifierMonitor(cause="tripped", cause_reasons=[_FRESHNESS_REASON], blocked=True),
             _ClassifierBridge(failed=False),
             True,
             id="genuine-monitor-freshness-block-retries",
@@ -4381,9 +4304,7 @@ def _device_rejection_envelope(request: dict[str, Any]) -> dict[str, Any]:
                 DispatchState.NOT_DISPATCHED,
                 "parameter outside permitted range",
             ),
-            _ClassifierMonitor(
-                cause="tripped", cause_reasons=[_FRESHNESS_REASON], blocked=False
-            ),
+            _ClassifierMonitor(cause="tripped", cause_reasons=[_FRESHNESS_REASON], blocked=False),
             _ClassifierBridge(failed=False),
             False,
             id="f1-write-leg-device-rejection-with-latched-cause-never-retries",
@@ -4394,9 +4315,7 @@ def _device_rejection_envelope(request: dict[str, Any]) -> dict[str, Any]:
                 DispatchState.NOT_DISPATCHED,
                 "device refused: parameter not readable in current state",
             ),
-            _ClassifierMonitor(
-                cause="tripped", cause_reasons=[_FRESHNESS_REASON], blocked=False
-            ),
+            _ClassifierMonitor(cause="tripped", cause_reasons=[_FRESHNESS_REASON], blocked=False),
             _ClassifierBridge(failed=False),
             False,
             id="f1-measured-dispatch-device-rejection-post-tick-cause-never-retries",
@@ -4418,9 +4337,7 @@ def _device_rejection_envelope(request: dict[str, Any]) -> dict[str, Any]:
                 DispatchState.DISPATCHED,
                 f"protection trip: {_FRESHNESS_REASON}",
             ),
-            _ClassifierMonitor(
-                cause="tripped", cause_reasons=[_FRESHNESS_REASON], blocked=True
-            ),
+            _ClassifierMonitor(cause="tripped", cause_reasons=[_FRESHNESS_REASON], blocked=True),
             _ClassifierBridge(failed=False),
             False,
             id="dispatched-block-shaped-envelope-never-retries",
@@ -4530,9 +4447,7 @@ def test_dispatch_failure_classifier_table(
         pytest.param(PollOutcome(), False, id="quiet-poll-stays-plain"),
     ],
 )
-def test_poll_dead_session_classifier_table(
-    outcome: PollOutcome, expected: bool
-) -> None:
+def test_poll_dead_session_classifier_table(outcome: PollOutcome, expected: bool) -> None:
     """Direct pins for the drain-side classifier: only a session already
     dead at the poll door retries. The TIMEOUT-flavor poison is
     starvation-shaped yet stays non-retryable — the disclosed owner-row
@@ -4637,9 +4552,7 @@ def test_measured_dispatch_device_refusal_with_latched_staleness_never_retries(
     "displaced_final_site",
     [
         pytest.param(False, id="refusal-exhausts-at-dispatch-door"),
-        pytest.param(
-            True, id="real-starvation-displaces-the-final-attempts-site"
-        ),
+        pytest.param(True, id="real-starvation-displaces-the-final-attempts-site"),
     ],
 )
 def test_ar2_classifier_regression_refusal_exhausts_as_infrastructure(

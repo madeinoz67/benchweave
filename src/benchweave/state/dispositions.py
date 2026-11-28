@@ -163,8 +163,7 @@ class DispositionLog:
         in-transaction read is self-consistent."""
         if plan["row_kind"] == "evidence":
             row = self._conn.execute(
-                "SELECT kind, stored_at, artifact_id FROM evidence"
-                " WHERE evidence_id = ?",
+                "SELECT kind, stored_at, artifact_id FROM evidence WHERE evidence_id = ?",
                 (plan["id"],),
             ).fetchone()
             if row is None:
@@ -188,13 +187,11 @@ class DispositionLog:
                 )
             return (
                 artifact_id if isinstance(artifact_id, str) else None,
-                "DELETE FROM evidence WHERE evidence_id = ? AND kind = ?"
-                " AND stored_at = ?",
+                "DELETE FROM evidence WHERE evidence_id = ? AND kind = ? AND stored_at = ?",
                 (plan["id"], kind, stored_at),
             )
         row = self._conn.execute(
-            "SELECT state, updated_at, artifact_id FROM capture_staging"
-            " WHERE capture_id = ?",
+            "SELECT state, updated_at, artifact_id FROM capture_staging WHERE capture_id = ?",
             (plan["id"],),
         ).fetchone()
         if row is None:
@@ -257,9 +254,7 @@ class DispositionLog:
                     data = row[0]
                     if not isinstance(data, bytes):
                         data = bytes(data)
-                    if hashlib.sha256(data).hexdigest() != (
-                        artifact_id.removeprefix("art-")
-                    ):
+                    if hashlib.sha256(data).hexdigest() != (artifact_id.removeprefix("art-")):
                         raise StoreChangedUnderPlan(
                             f"dispose: store changed under the plan — artifact "
                             f"{artifact_id!r} bytes do not hash to their content "
@@ -342,9 +337,7 @@ class DispositionLog:
             int(row["bytes"]) for row in archived_rows
         )
         charged_ledger_bytes = sum(
-            int(row["bytes"])
-            for row in [*selected, *archived_rows]
-            if row["row_kind"] == "capture"
+            int(row["bytes"]) for row in [*selected, *archived_rows] if row["row_kind"] == "capture"
         )
         dropped: set[str] = set()
         self._conn.execute("BEGIN IMMEDIATE")
@@ -399,16 +392,12 @@ class DispositionLog:
                     envelope["deleted_artifact_id"] = None
                     envelope["deleted_byte_length"] = 0
                     envelope["archived_artifact_id"] = plan["archived_artifact_id"]
-                    envelope["archived_byte_length"] = int(
-                        plan["archived_byte_length"]
-                    )
+                    envelope["archived_byte_length"] = int(plan["archived_byte_length"])
                     envelope["archive_destination"] = plan["archive_destination"]
                     envelope["archive_verified_at"] = plan["archive_verified_at"]
                 else:
                     envelope["deleted_artifact_id"] = artifact_id
-                    envelope["deleted_byte_length"] = _artifact_length(
-                        self._conn, artifact_id
-                    )
+                    envelope["deleted_byte_length"] = _artifact_length(self._conn, artifact_id)
                 blob = json.dumps(
                     {field: envelope[field] for field in _envelope_fields(outcome)},
                     sort_keys=True,
@@ -500,18 +489,23 @@ class DispositionLog:
                     policy_path,
                     policy_sha256,
                     bench_filter,
-                    json.dumps({
-                        **counts,
-                        "archived": len(archived_rows),
-                        **(archive_figures or {
-                            "archive_objects_placed": 0,
-                            "archive_objects_deduped": 0,
-                            "archive_bytes_copied": 0,
-                        }),
-                        "bytes_reclaimed": bytes_reclaimed,
-                        "charged_ledger_bytes": charged_ledger_bytes,
-                        "artifact_bytes_freed": freed_bytes,
-                    }),
+                    json.dumps(
+                        {
+                            **counts,
+                            "archived": len(archived_rows),
+                            **(
+                                archive_figures
+                                or {
+                                    "archive_objects_placed": 0,
+                                    "archive_objects_deduped": 0,
+                                    "archive_bytes_copied": 0,
+                                }
+                            ),
+                            "bytes_reclaimed": bytes_reclaimed,
+                            "charged_ledger_bytes": charged_ledger_bytes,
+                            "artifact_bytes_freed": freed_bytes,
+                        }
+                    ),
                 ),
             )
         except BaseException:

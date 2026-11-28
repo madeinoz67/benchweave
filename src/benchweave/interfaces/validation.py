@@ -109,8 +109,7 @@ class SeamValidator:
 
     @staticmethod
     def _body_schema(op: Mapping[str, Any]) -> Mapping[str, Any] | None:
-        content = (op.get("requestBody", {}).get("content", {})
-                   .get("application/json", {}))
+        content = op.get("requestBody", {}).get("content", {}).get("application/json", {})
         schema = content.get("schema")
         return schema if isinstance(schema, dict) else None
 
@@ -124,8 +123,10 @@ class SeamValidator:
         error = next(validator.iter_errors(dict(payload)), None)
         if error is not None:
             field = ".".join(str(part) for part in error.absolute_path) or "<root>"
-            raise errors.OperationFailure(errors.failure(
-                "invalid_request",
-                f"{operation}: {error.message} at {list(error.absolute_path) or '<root>'}",
-                findings=[{"field": field, "reason": error.message}],
-            )) from None
+            raise errors.OperationFailure(
+                errors.failure(
+                    "invalid_request",
+                    f"{operation}: {error.message} at {list(error.absolute_path) or '<root>'}",
+                    findings=[{"field": field, "reason": error.message}],
+                )
+            ) from None

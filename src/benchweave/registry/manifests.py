@@ -19,6 +19,7 @@ closure-level semantics the schema cannot express. Reason codes raised via
   not a ref model: other branch or tag names are NOT recognized as mutable
   (real tag/ref semantics are carried to WP07)
 """
+
 from __future__ import annotations
 
 import json

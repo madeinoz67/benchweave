@@ -28,9 +28,7 @@ def _load(path: Path) -> dict[str, Any]:
 def _declared_lanes() -> list[dict[str, Any]]:
     """The descriptor's digital_input channels, declaration order."""
     return [
-        channel
-        for channel in _load(DESCRIPTOR)["channels"]
-        if channel["role"] == "digital_input"
+        channel for channel in _load(DESCRIPTOR)["channels"] if channel["role"] == "digital_input"
     ]
 
 
@@ -128,10 +126,7 @@ def test_the_run_section_follows_the_controls_plan() -> None:
     page = classref.render_capture_page()
     vectors = _load(VECTORS)["vectors"]
     schema = _load(CATALOG)["actions"]["otdp.logic_analyser.arm/1.0.0"]["input_schema"]
-    remaining = [
-        n for n in schema["required"]
-        if n not in ("configuration_id", "acquisition_id")
-    ]
+    remaining = [n for n in schema["required"] if n not in ("configuration_id", "acquisition_id")]
     assert remaining == ["max_duration_ms"]
     field = schema["properties"]["max_duration_ms"]
     # The bounds arm: the page equals the catalog bytes, both directions.

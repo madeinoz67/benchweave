@@ -73,9 +73,7 @@ def _acked_lattice(tmp_path: Path, name: str) -> Path:
     _mutate_pinned_descriptor(
         lattice, "descriptor-sim-psu.json", lambda d: d.update(otdp_version="0.2.0")
     )
-    commissioning_sha = hashlib.sha256(
-        (lattice / "commissioning.json").read_bytes()
-    ).hexdigest()
+    commissioning_sha = hashlib.sha256((lattice / "commissioning.json").read_bytes()).hexdigest()
     binding = json.loads((lattice / "run-binding.json").read_bytes())
     binding["commissioning"]["sha256"] = commissioning_sha
     (lattice / "run-binding.json").write_text(json.dumps(binding, indent=2) + "\n")

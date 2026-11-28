@@ -149,11 +149,7 @@ def test_internal_failure_keeps_diagnostics_off_the_wire_and_logs_them(
     }  # the closed empty object — nothing about the crash is on the wire
     assert "secret" not in json.dumps(crash.body())
     assert _HEX16.match(crash.correlation_id)
-    joined = [
-        record
-        for record in caplog.records
-        if crash.correlation_id in record.getMessage()
-    ]
+    joined = [record for record in caplog.records if crash.correlation_id in record.getMessage()]
     assert joined, "the log line must carry the envelope's correlation_id"
     assert "ValueError" in joined[0].getMessage()
 

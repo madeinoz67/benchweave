@@ -38,6 +38,8 @@ _WARNING_PREFIXES = (DEPRECATION_WARNING_PREFIX, PENDING_WARNING_PREFIX)
 def count_failures(lines: list[str]) -> int:
     """Lines that are failures — warning lines are not (fold F2, #218)."""
     return sum(1 for line in lines if not line.startswith(_WARNING_PREFIXES))
+
+
 VENDORED = "src/benchweave_sdk/standards"
 STAMP_NAME = "_GENERATED.txt"
 # Mirrors standards_sync.STAMP_LINE in the SDK; a format change there must be
@@ -59,9 +61,7 @@ def run_check(root: Path, sdk_root: Path | None = None) -> list[str]:
     try:
         bundle_root = workspace / "bundle"
         export_bundle(root, bundle_root)
-        document: dict[str, Any] = json.loads(
-            (bundle_root / "bundle-manifest.json").read_bytes()
-        )
+        document: dict[str, Any] = json.loads((bundle_root / "bundle-manifest.json").read_bytes())
     finally:
         shutil.rmtree(workspace, ignore_errors=True)
     failures: list[str] = []
@@ -157,9 +157,7 @@ def _compare_plugin_dependencies(root: Path) -> list[str]:
             failures.append(str(exc))
         for warning in resolution.warnings:
             # Fold F2: surfaced, never silently green — but not a failure.
-            failures.append(
-                f"{DEPRECATION_WARNING_PREFIX}: {relative} — {warning}"
-            )
+            failures.append(f"{DEPRECATION_WARNING_PREFIX}: {relative} — {warning}")
     return failures
 
 
@@ -293,9 +291,7 @@ def _compare_lock(document: dict[str, Any], lock: dict[str, Any]) -> list[str]:
         prior = _lock_active(identifier)
         if prior is None:
             if identifier not in ambiguous:
-                failures.append(
-                    f"pinned_sdk_incompatible: {identifier} absent from the SDK lock"
-                )
+                failures.append(f"pinned_sdk_incompatible: {identifier} absent from the SDK lock")
             continue
         if not row.get("active", True):
             continue  # served-set membership already compared above
@@ -325,9 +321,7 @@ def _compare_lock(document: dict[str, Any], lock: dict[str, Any]) -> list[str]:
             )
     # Same-(id, version) digest drift on NON-active rows carries the
     # same prefix — same meaning, same-version drift.
-    lock_by_pair = {
-        (str(row["id"]), str(row["version"])): row for row in lock.get("standards", [])
-    }
+    lock_by_pair = {(str(row["id"]), str(row["version"])): row for row in lock.get("standards", [])}
     for row in document["standards"]:
         pair = (str(row["id"]), str(row["version"]))
         prior = lock_by_pair.get(pair)
@@ -343,8 +337,7 @@ def _compare_lock(document: dict[str, Any], lock: dict[str, Any]) -> list[str]:
                 )
     for identifier in sorted(set(lock_rows) - set(bundle_rows)):
         failures.append(
-            f"stale_generated: {identifier}/ vendored for a standard the manifest "
-            "no longer lists"
+            f"stale_generated: {identifier}/ vendored for a standard the manifest no longer lists"
         )
     return failures
 
@@ -422,9 +415,7 @@ def _compare_tree(document: dict[str, Any], sdk: Path) -> list[str]:
     return failures
 
 
-def _compare_mirror(
-    root: Path, sdk: Path, lock: dict[str, Any], state: list[str]
-) -> list[str]:
+def _compare_mirror(root: Path, sdk: Path, lock: dict[str, Any], state: list[str]) -> list[str]:
     """The manifest's ``sdk_compatibility`` mirror must equal the SDK lock's block.
 
     The lock stays the authority; the mirror exists so the matrix render can
@@ -464,9 +455,7 @@ def _compare_mirror(
     return failures
 
 
-def _compare_anchor(
-    root: Path, sdk: Path, lock: dict[str, Any], state: list[str]
-) -> list[str]:
+def _compare_anchor(root: Path, sdk: Path, lock: dict[str, Any], state: list[str]) -> list[str]:
     """compatibility.sdk must equal the pinned SDK's own pyproject version.
 
     The lock's ``sdk`` field is a writer contract (the SDK sync stamps its own
@@ -637,9 +626,7 @@ def _pinned_sdk_package_version(root: Path, sdk: Path) -> str | None:
     if result.returncode != 0:
         return None
     try:
-        return str(
-            tomllib.loads(result.stdout.decode("utf-8"))["project"]["version"]
-        )
+        return str(tomllib.loads(result.stdout.decode("utf-8"))["project"]["version"])
     except (tomllib.TOMLDecodeError, KeyError, UnicodeDecodeError):
         return None
 
@@ -682,9 +669,7 @@ def _compare_compatibility(document: dict[str, Any], lock: dict[str, Any]) -> li
         return []
     compatibility = lock.get("compatibility")
     compatibility = compatibility if isinstance(compatibility, dict) else {}
-    missing = [
-        field for field in ("main_project", "sdk", "notes") if not compatibility.get(field)
-    ]
+    missing = [field for field in ("main_project", "sdk", "notes") if not compatibility.get(field)]
     if missing:
         return [
             "compatibility_incomplete: "

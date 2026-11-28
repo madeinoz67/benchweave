@@ -105,9 +105,7 @@ def installed_check(reference: Path, report: Path) -> None:
     assert files("benchweave_sdk").joinpath("py.typed").is_file()
     packaged = resources(files("benchweave_sdk").joinpath("standards"))
     locked_hashes = {
-        name: digest(data)
-        for name, data in packaged.items()
-        if Path(name).name != "_GENERATED.txt"
+        name: digest(data) for name, data in packaged.items() if Path(name).name != "_GENERATED.txt"
     }
     assert locked_hashes == expected["standards"], "SDK vendored standards drifted from the lock"
     for identifier in expected["standard_ids"]:

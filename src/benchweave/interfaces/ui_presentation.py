@@ -145,14 +145,10 @@ def _corpus_state(corpus: Path) -> tuple[str, str]:
         try:
             raw = path.read_bytes()
         except FileNotFoundError as exc:
-            raise StandardsError(
-                f"standards_manifest_absent: {path} ({exc})"
-            ) from exc
+            raise StandardsError(f"standards_manifest_absent: {path} ({exc})") from exc
         return hashlib.sha256(raw).hexdigest()
 
-    return _digest("standards-manifest.json"), _digest(
-        "corpus-manifest.json", absent_as_empty=True
-    )
+    return _digest("standards-manifest.json"), _digest("corpus-manifest.json", absent_as_empty=True)
 
 
 def _corpus_pin_rows(corpus: Path) -> dict[str, str] | None:
@@ -166,9 +162,7 @@ def _corpus_pin_rows(corpus: Path) -> dict[str, str] | None:
     if not path.is_file():
         return None
     document = json.loads(path.read_bytes())
-    return {
-        str(row["path"]): str(row["sha256"]) for row in document.get("files", [])
-    }
+    return {str(row["path"]): str(row["sha256"]) for row in document.get("files", [])}
 
 
 def _verify_corpus_pin(raw: bytes, key: str, pins: dict[str, str] | None) -> None:
@@ -193,8 +187,7 @@ def _verify_corpus_pin(raw: bytes, key: str, pins: dict[str, str] | None) -> Non
     digest = hashlib.sha256(raw).hexdigest()
     if digest != pinned:
         raise StandardsError(
-            f"corpus_pin_mismatch: {key} hashes to {digest} but the "
-            f"manifest pins {pinned}"
+            f"corpus_pin_mismatch: {key} hashes to {digest} but the manifest pins {pinned}"
         )
 
 
@@ -276,9 +269,7 @@ def _presentation_documents_cached(
         # Fail closed, mirroring ``control.documents._classify_cached``: a
         # tree whose policy block carries no OTDP row has broken
         # governance data — the document set is not a guess.
-        raise StandardsError(
-            f"dependency_policy_invalid: no policy row for standard {_OTDP!r}"
-        )
+        raise StandardsError(f"dependency_policy_invalid: no policy row for standard {_OTDP!r}")
     documents: dict[str, dict[str, Any]] = {}
     # The digest rows every walked file verifies against (None under the
     # absent-manifest tolerance) — the #446 slice-1 fold's gate, inside
@@ -293,9 +284,7 @@ def _presentation_documents_cached(
         for candidate in retained_versions_from_corpus(corpus, _OTDP)
         if row.in_range(candidate)
     ):
-        _serve_otdp_documents(
-            documents, corpus / _OTDP / version, f"{_OTDP}/{version}", pins
-        )
+        _serve_otdp_documents(documents, corpus / _OTDP / version, f"{_OTDP}/{version}", pins)
     _install_plugin_ui_schemas(documents, corpus, pins)
     return documents
 
@@ -494,12 +483,13 @@ def compose_device_presentation(
     descriptor_digest = hashlib.sha256(descriptor_raw).hexdigest()
     if content is None:
         return PresentationState(
-            envelope_sha256=None, valid=False, findings=(), pages=(),
+            envelope_sha256=None,
+            valid=False,
+            findings=(),
+            pages=(),
             absence="no-store",
         )
-    envelopes = _documents_by_schema_suffix(
-        content, _ENVELOPE_SCHEMA_SUFFIX, descriptor_digest
-    )
+    envelopes = _documents_by_schema_suffix(content, _ENVELOPE_SCHEMA_SUFFIX, descriptor_digest)
     if not envelopes:
         return _classref_fallback(
             content,
@@ -511,9 +501,7 @@ def compose_device_presentation(
     envelope = envelope_row["content"]
     manifest_ref = envelope.get("manifest", {})
     manifest_row = content.get_document(str(manifest_ref.get("sha256", "")))
-    catalogues = _documents_by_schema_suffix(
-        content, _CATALOGUE_SCHEMA_SUFFIX, descriptor_digest
-    )
+    catalogues = _documents_by_schema_suffix(content, _CATALOGUE_SCHEMA_SUFFIX, descriptor_digest)
     if manifest_row is None or not catalogues:
         # Honest unvalidatable: the envelope pins bytes that are not
         # admitted (or the trusted catalogue is absent) — no partial
@@ -557,30 +545,27 @@ def compose_device_presentation(
             envelope_sha256=envelope_row["sha256"],
             valid=False,
             findings=tuple(
-                (finding.code, finding.path, finding.message)
-                for finding in report.findings
-            ) + (layout_finding,),
+                (finding.code, finding.path, finding.message) for finding in report.findings
+            )
+            + (layout_finding,),
             pages=(),
             absence=None,
         )
     unavailable = set(report.unavailable_pages)
-    targets = {
-        str(row["id"]): row
-        for row in catalogues[0]["content"].get("targets", [])
-    }
-    bindings = {
-        str(row["id"]): row for row in manifest.get("bindings", [])
-    }
+    targets = {str(row["id"]): row for row in catalogues[0]["content"].get("targets", [])}
+    bindings = {str(row["id"]): row for row in manifest.get("bindings", [])}
     pages = _compose_page_rows(
-        manifest, unavailable, targets, bindings,
+        manifest,
+        unavailable,
+        targets,
+        bindings,
         layout_block=(manifest.get("extensions") or {}).get(LAYOUT_EXTENSION_KEY),
     )
     return PresentationState(
         envelope_sha256=envelope_row["sha256"],
         valid=report.valid,
         findings=tuple(
-            (finding.code, finding.path, finding.message)
-            for finding in report.findings
+            (finding.code, finding.path, finding.message) for finding in report.findings
         ),
         pages=pages,
         absence=None,
@@ -648,11 +633,7 @@ def _compose_page_rows(
                 tiles=tiles if not sections else (),
                 plot_summaries=plot_summaries if not sections else (),
                 preset_ids=preset_ids if not sections else _page_presets(page, bindings, targets),
-                plots=tuple(
-                    plot
-                    for plot in page.get("plots", [])
-                    if isinstance(plot, dict)
-                ),
+                plots=tuple(plot for plot in page.get("plots", []) if isinstance(plot, dict)),
             )
         )
     return tuple(pages)
@@ -697,9 +678,7 @@ def _page_presets(
     for name in page.get("bindings", []):
         binding = bindings.get(str(name), {})
         target = targets.get(str(binding.get("target_id", "")), {})
-        preset_ids = tuple(
-            str(value) for value in target.get("preset_asset_ids", [])
-        )
+        preset_ids = tuple(str(value) for value in target.get("preset_asset_ids", []))
     return preset_ids
 
 
@@ -738,11 +717,7 @@ def _classref_disclosures(derived: DerivedAttachment) -> tuple[str, ...]:
         if resolution != "custom":
             continue
         slug = urn.split("/")[0].rsplit(".", 1)[-1]
-        lines.append(
-            f"custom: {urn}"
-            if slug in minted
-            else f"custom, renders nothing: {urn}"
-        )
+        lines.append(f"custom: {urn}" if slug in minted else f"custom, renders nothing: {urn}")
     # The three pin rows are the SDK gate's own REPORTED wordings,
     # aligned 2026-10-26 (the B7 refute fold F4): until that fold each
     # carried Track A-era wording the SDK never minted — three rows the
@@ -751,18 +726,14 @@ def _classref_disclosures(derived: DerivedAttachment) -> tuple[str, ...]:
     # gate's comprehensions (classref_gate.py, the R1/R5 fold), and the
     # equivalence census (tests/sdk/test_descriptor_equivalence.py)
     # pins the derived data both mint from.
-    lines.extend(
-        f"pinned document {path} contributed nothing"
-        for path in derived.ignored_pins
-    )
+    lines.extend(f"pinned document {path} contributed nothing" for path in derived.ignored_pins)
     lines.extend(
         f"composed class {class_urn} is pinned ({path}) but its claims "
         "name no action this descriptor declares"
         for class_urn, path in derived.unapplied_classes
     )
     lines.extend(
-        f"pinned document {path} contributed nothing (its vendor-catalog "
-        "actions map is empty)"
+        f"pinned document {path} contributed nothing (its vendor-catalog actions map is empty)"
         for path in derived.empty_action_pins
     )
     # (#556 Track B §3 rules 1-3; the B3 fold's F2) The member family, in
@@ -774,21 +745,17 @@ def _classref_disclosures(derived: DerivedAttachment) -> tuple[str, ...]:
         for path in derived.unapplied_member_pins
     )
     lines.extend(
-        f"composed member declaration {path} member {slot} "
-        f"applied nowhere ({reason})"
+        f"composed member declaration {path} member {slot} applied nowhere ({reason})"
         for path, slot, reason in derived.unapplied_members
     )
-    lines.extend(
-        f"{kind} {member}: {detail}" for kind, member, detail in derived.residual_rows
-    )
+    lines.extend(f"{kind} {member}: {detail}" for kind, member, detail in derived.residual_rows)
     supplied: dict[str, int] = {}
     for _urn, resolution, class_urn in derived.resolutions:
         if resolution == "composed" and class_urn is not None:
             supplied[class_urn] = supplied.get(class_urn, 0) + 1
     family = family_version(corpus_root())
     lines.extend(
-        f"composed: {class_urn} (validated against {family}) supplies "
-        f"{count} declared action(s)"
+        f"composed: {class_urn} (validated against {family}) supplies {count} declared action(s)"
         for class_urn, count in sorted(supplied.items())
     )
     return tuple(lines)
@@ -912,8 +879,7 @@ def _classref_fallback(
             envelope_sha256=None,
             valid=False,
             findings=tuple(
-                (finding.code, finding.path, finding.message)
-                for finding in report.findings
+                (finding.code, finding.path, finding.message) for finding in report.findings
             ),
             pages=(),
             absence=None,
@@ -927,12 +893,8 @@ def _classref_fallback(
             pages=(),
             absence=None,
         )
-    targets = {
-        str(row["id"]): row for row in derived.catalogue.get("targets", [])
-    }
-    bindings = {
-        str(row["id"]): row for row in derived.manifest.get("bindings", [])
-    }
+    targets = {str(row["id"]): row for row in derived.catalogue.get("targets", [])}
+    bindings = {str(row["id"]): row for row in derived.manifest.get("bindings", [])}
     return PresentationState(
         envelope_sha256=None,
         valid=True,
@@ -942,9 +904,7 @@ def _classref_fallback(
             set(),
             targets,
             bindings,
-            layout_block=(derived.manifest.get("extensions") or {}).get(
-                LAYOUT_EXTENSION_KEY
-            ),
+            layout_block=(derived.manifest.get("extensions") or {}).get(LAYOUT_EXTENSION_KEY),
         ),
         absence=None,
         derived=True,
@@ -1095,11 +1055,7 @@ def compose_layout_sections(
     if isinstance(page, PresentationPage):
         plots = page.plots
     else:
-        plots = tuple(
-            plot
-            for plot in page.get("plots", [])
-            if isinstance(plot, dict)
-        )
+        plots = tuple(plot for plot in page.get("plots", []) if isinstance(plot, dict))
     return tuple(
         PresentationSection(
             section_id=str(section.get("id", "")),
@@ -1129,9 +1085,7 @@ def _section_children(
                         surface=str(node.get("surface", "raised")),
                         span=int(node.get("span", 12)),
                         nodes=tuple(
-                            _section_children(
-                                node.get("children", []), plots, bindings, targets
-                            )
+                            _section_children(node.get("children", []), plots, bindings, targets)
                         ),
                     )
                 )
@@ -1176,9 +1130,11 @@ def _section_children(
                         f'<span class="bw-classref-control" '
                         f'data-bw-disabled-reason="{_NO_AUTHORITY}">'
                         f'<span class="bw-classref-control__label">{escape(field_label)}</span>'
-                        f"{render_disabled_label(
-                            DisabledLabelData(reason=_NO_AUTHORITY, label=_NO_AUTHORITY_LABEL)
-                        )}"
+                        f"{
+                            render_disabled_label(
+                                DisabledLabelData(reason=_NO_AUTHORITY, label=_NO_AUTHORITY_LABEL)
+                            )
+                        }"
                         "</span>"
                     )
                 )
@@ -1192,9 +1148,11 @@ def _section_children(
                         f'<span class="bw-classref-control bw-text" '
                         f'data-bw-disabled-reason="{_NO_AUTHORITY}">'
                         f'<span class="bw-classref-control__label">{escape(field_label)}</span>'
-                        f"{render_disabled_label(
-                            DisabledLabelData(reason=_NO_AUTHORITY, label=_NO_AUTHORITY_LABEL)
-                        )}"
+                        f"{
+                            render_disabled_label(
+                                DisabledLabelData(reason=_NO_AUTHORITY, label=_NO_AUTHORITY_LABEL)
+                            )
+                        }"
                         "</span>"
                     )
                 )
@@ -1208,9 +1166,11 @@ def _section_children(
                         f'<span class="bw-classref-control bw-select" '
                         f'data-bw-disabled-reason="{_NO_AUTHORITY}">'
                         f'<span class="bw-classref-control__label">{escape(field_label)}</span>'
-                        f"{render_disabled_label(
-                            DisabledLabelData(reason=_NO_AUTHORITY, label=_NO_AUTHORITY_LABEL)
-                        )}"
+                        f"{
+                            render_disabled_label(
+                                DisabledLabelData(reason=_NO_AUTHORITY, label=_NO_AUTHORITY_LABEL)
+                            )
+                        }"
                         "</span>"
                     )
                 )
@@ -1224,9 +1184,11 @@ def _section_children(
                         f'<span class="bw-classref-control bw-boolean" '
                         f'data-bw-disabled-reason="{_NO_AUTHORITY}">'
                         f'<span class="bw-classref-control__label">{escape(field_label)}</span>'
-                        f"{render_disabled_label(
-                            DisabledLabelData(reason=_NO_AUTHORITY, label=_NO_AUTHORITY_LABEL)
-                        )}"
+                        f"{
+                            render_disabled_label(
+                                DisabledLabelData(reason=_NO_AUTHORITY, label=_NO_AUTHORITY_LABEL)
+                            )
+                        }"
                         "</span>"
                     )
                 )
@@ -1236,9 +1198,7 @@ def _section_children(
             nodes.append(SectionNode(markup=_data_table_for_binding(node, bindings, targets)))
             continue
         if kind == "reading-tile":
-            tiles = _tiles_for_binding(
-                node.get("binding_id", ""), bindings, targets
-            )
+            tiles = _tiles_for_binding(node.get("binding_id", ""), bindings, targets)
             if tiles:
                 nodes.extend(SectionNode(tile=tile) for tile in tiles)
             else:
@@ -1248,16 +1208,12 @@ def _section_children(
                 # value-axis variables — renders the same honest absence
                 # table naming the absence. Never silence, never
                 # fabricated data.
-                nodes.append(
-                    SectionNode(markup=_data_table_for_binding(node, bindings, targets))
-                )
+                nodes.append(SectionNode(markup=_data_table_for_binding(node, bindings, targets)))
             continue
     return nodes
 
 
-def _lane_skeleton(
-    plot_index: int, plots: tuple[dict[str, Any], ...]
-) -> Markup:
+def _lane_skeleton(plot_index: int, plots: tuple[dict[str, Any], ...]) -> Markup:
     """The plot's lane-group skeleton at its declared position: one row
     per channel and per group (data-bw-lane-kind, the §E.4 lane-kind
     vocabulary), plus the honest no-plotted-data note (GW-22/D3 — no
@@ -1270,17 +1226,11 @@ def _lane_skeleton(
     plot = plots[plot_index]
     rows = []
     for name in plot.get("y", []):
-        rows.append(
-            f'<li data-bw-lane-kind="channel">{escape(str(name))}</li>'
-        )
+        rows.append(f'<li data-bw-lane-kind="channel">{escape(str(name))}</li>')
     for group in plot.get("lane_groups", []):
-        rows.append(
-            f'<li data-bw-lane-kind="group">{escape(str(group.get("label", "")))}</li>'
-        )
+        rows.append(f'<li data-bw-lane-kind="group">{escape(str(group.get("label", "")))}</li>')
     for decoder in plot.get("decoder_lanes", []):
-        rows.append(
-            f'<li data-bw-lane-kind="decoder">{escape(str(decoder.get("label", "")))}</li>'
-        )
+        rows.append(f'<li data-bw-lane-kind="decoder">{escape(str(decoder.get("label", "")))}</li>')
     return Markup(  # noqa: S704 - escape()d parts and fixed literals only
         f'<ul class="bw-lane-skeleton" data-bw-lane-skeleton>{"".join(rows)}</ul>'
         f'<p class="bw-plot-note">no plotted data</p>'
@@ -1299,9 +1249,7 @@ def _data_table_for_binding(
     binding = bindings.get(binding_id, {})
     target = targets.get(str(binding.get("target_id", "")), {})
     variables = [
-        str(row.get("id", ""))
-        for row in target.get("variables", [])
-        if isinstance(row, dict)
+        str(row.get("id", "")) for row in target.get("variables", []) if isinstance(row, dict)
     ]
     return Markup(  # noqa: S704 - escape()d parts and fixed literals only
         render_data_table(

@@ -204,9 +204,7 @@ def test_compliant_bumps_pass_regardless_of_wall_time(tmp_path: Path) -> None:
     # bumps an hour apart both pass when each commit's lock already carries
     # its predecessor — the #97 24-hour floor is what this rule retires.
     repo = _scratch_repo(tmp_path)
-    sdk, shas = _sdk_repo(
-        tmp_path, T0, {"otdp": ["0.1.0"]}, {"otdp": ["0.1.0", "0.2.0"]}
-    )
+    sdk, shas = _sdk_repo(tmp_path, T0, {"otdp": ["0.1.0"]}, {"otdp": ["0.1.0", "0.2.0"]})
     _anchor(repo)
     _commit(repo, T0, ("standards/otdp/0.1.0/x.schema.json", "{}\n"))  # admission
     _attach_sdk(repo, sdk)
@@ -230,9 +228,7 @@ def test_a_yanked_predecessor_row_still_counts_as_carried(tmp_path: Path) -> Non
     # A yanked row is post-sync state: the release ledger the rule prices
     # was already paid, so the pin to the yanked predecessor still passes.
     repo = _scratch_repo(tmp_path)
-    sdk, shas = _sdk_repo(
-        tmp_path, T0, {"otdp": ["0.1.0"]}, yanked=frozenset({("otdp", "0.1.0")})
-    )
+    sdk, shas = _sdk_repo(tmp_path, T0, {"otdp": ["0.1.0"]}, yanked=frozenset({("otdp", "0.1.0")}))
     _anchor(repo)
     _commit(repo, T0, ("standards/otdp/0.1.0/x.schema.json", "{}\n"))
     _attach_sdk(repo, sdk)
@@ -388,11 +384,16 @@ def test_delete_and_readd_does_not_reanchor(tmp_path: Path) -> None:
     module = repo / "src/benchweave/standards/train_window.py"
     _run(
         repo,
-        "rm", "-q", str(module.relative_to(repo)),
+        "rm",
+        "-q",
+        str(module.relative_to(repo)),
         date="2026-09-21T13:00:00+08:00",
     )
     _run(
-        repo, "commit", "-m", "rm",
+        repo,
+        "commit",
+        "-m",
+        "rm",
         date="2026-09-21T13:00:00+08:00",
     )
     _anchor(repo, "2026-09-21T14:00:00+08:00")  # re-landed

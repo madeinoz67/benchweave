@@ -325,9 +325,7 @@ def _descriptor_capabilities(descriptor: dict[str, Any]) -> list[Any]:
     return capabilities if isinstance(capabilities, list) else []
 
 
-def _resolve_adapter_configuration(
-    descriptor: dict[str, Any], inventory: dict[str, bytes]
-) -> None:
+def _resolve_adapter_configuration(descriptor: dict[str, Any], inventory: dict[str, bytes]) -> None:
     """Resolve the descriptor's declared adapter configuration against the
     verified bundle inventory (issue #447, beside the #146 contracts seam).
 
@@ -355,8 +353,7 @@ def _resolve_adapter_configuration(
     for entry in files:
         if not isinstance(entry, dict):
             raise ActivationRejected(
-                "adapter_config_invalid: a configuration file entry is not "
-                "an object"
+                "adapter_config_invalid: a configuration file entry is not an object"
             )
         relative = entry.get("path")
         declared = entry.get("sha256")

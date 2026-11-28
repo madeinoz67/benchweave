@@ -96,9 +96,7 @@ def _below_floor_lattice(tmp_path: Path) -> Path:
         }
     ]
     rewrite("commissioning.json", commissioning)
-    commissioning_digest = hashlib.sha256(
-        (lattice / "commissioning.json").read_bytes()
-    ).hexdigest()
+    commissioning_digest = hashlib.sha256((lattice / "commissioning.json").read_bytes()).hexdigest()
 
     binding = json.loads((lattice / "run-binding.json").read_bytes())
     binding["bench"]["sha256"] = bench_digest
@@ -116,9 +114,7 @@ class TestG1RunOnPinnedOldLattice:
     carries the LATTICE's version and validates at it. RED at base: the
     #220 guard refused (test_f3's then-expectation)."""
 
-    def test_run_completes_and_record_carries_the_lattice_version(
-        self, tmp_path: Path
-    ) -> None:
+    def test_run_completes_and_record_carries_the_lattice_version(self, tmp_path: Path) -> None:
         lattice = tmp_path / "lattice"
         shutil.copytree(LATTICE_010, lattice)
         # Issue #316: G1's run clears the unattended-grant gate through the
@@ -142,9 +138,7 @@ class TestG1RunOnPinnedOldLattice:
                 "limitations": ["simulator-only"],
             }
         ]
-        (lattice / "commissioning.json").write_text(
-            json.dumps(commissioning, indent=2)
-        )
+        (lattice / "commissioning.json").write_text(json.dumps(commissioning, indent=2))
         commissioning_digest = hashlib.sha256(
             (lattice / "commissioning.json").read_bytes()
         ).hexdigest()
@@ -156,9 +150,7 @@ class TestG1RunOnPinnedOldLattice:
             content = ContentStore(store)
             admit_startup_bench(store, content, lattice, now=NOW_WALL)
             ref, _raw = _binding_ref(lattice)
-            factory = _build_run_factory(
-                lattice, SystemClock().now_iso, limits=QUOTA_LIMITS
-            )
+            factory = _build_run_factory(lattice, SystemClock().now_iso, limits=QUOTA_LIMITS)
             coordinator = factory("run-g1-1", "principal-g1", ref, store)
             record = coordinator.start_run("run-g1-1", "principal-g1")
             assert record["contract_version"] == "0.1.0", record
@@ -220,9 +212,7 @@ class TestG2SynchronousFloorRefusal:
             from benchweave.interfaces.bootstrap import content_sha
 
             content_sha(content, raw, json.loads(raw), NOW_WALL)
-            worker = RunWorker(
-                store, content, build_run=lambda *a: None, now_iso=lambda: NOW_WALL
-            )
+            worker = RunWorker(store, content, build_run=lambda *a: None, now_iso=lambda: NOW_WALL)
             ops = Operations(
                 store,
                 content,
@@ -253,16 +243,13 @@ class TestG2SynchronousFloorRefusal:
             scoped = scoped_request_key("p1", "run_start", str(ref["id"]))
             assert store.find_request(scoped) is None
             assert not [
-                row for row in store.list_run_states("sim-bench")
-                if row["state"] != "terminal"
+                row for row in store.list_run_states("sim-bench") if row["state"] != "terminal"
             ]
             assert not worker.submitted
         finally:
             store.close()
 
-    def test_worker_floor_is_authoritative_over_the_full_admission(
-        self, tmp_path: Path
-    ) -> None:
+    def test_worker_floor_is_authoritative_over_the_full_admission(self, tmp_path: Path) -> None:
         """The worker layer of the two-layer rule: the below-floor lattice
         at the WORKER (past any seam) refuses AdmissionRejected with the
         same vocabulary, before any device plan or bridge exists. (G3's
@@ -274,14 +261,10 @@ class TestG2SynchronousFloorRefusal:
             content = ContentStore(store)
             admit_startup_bench(store, content, lattice, now=NOW_WALL)
             ref, _raw = _binding_ref(lattice)
-            factory = _build_run_factory(
-                lattice, SystemClock().now_iso, limits=QUOTA_LIMITS
-            )
+            factory = _build_run_factory(lattice, SystemClock().now_iso, limits=QUOTA_LIMITS)
             with pytest.raises(AdmissionRejected) as raised:
                 factory("run-g2b", "principal-g2", ref, store)
-            assert str(raised.value).startswith("cross_constraint_violation:"), (
-                str(raised.value)
-            )
+            assert str(raised.value).startswith("cross_constraint_violation:"), str(raised.value)
             assert "this gateway runs" in str(raised.value)
         finally:
             store.close()
@@ -309,9 +292,7 @@ class TestG3FloorIsTheMechanism:
             content = ContentStore(store)
             admit_startup_bench(store, content, lattice, now=NOW_WALL)
             ref, _raw = _binding_ref(lattice)
-            factory = _build_run_factory(
-                lattice, SystemClock().now_iso, limits=QUOTA_LIMITS
-            )
+            factory = _build_run_factory(lattice, SystemClock().now_iso, limits=QUOTA_LIMITS)
             coordinator = factory("run-g3-1", "principal-g3", ref, store)
             record = coordinator.start_run("run-g3-1", "principal-g3")
             # The run STARTED (the guard is gone and the floor is out):
@@ -383,9 +364,7 @@ class TestFoldRow1SeamClassificationRefuses:
                 "version": str(binding["contract_version"]),
                 "sha256": binding_sha,
             }
-            worker = RunWorker(
-                store, content, build_run=lambda *a: None, now_iso=lambda: NOW_WALL
-            )
+            worker = RunWorker(store, content, build_run=lambda *a: None, now_iso=lambda: NOW_WALL)
             ops = Operations(
                 store,
                 content,
@@ -436,9 +415,7 @@ class TestFoldRow1SeamClassificationRefuses:
         shutil.copytree(ROOT / "standards", corpus)
         manifest_path = corpus / "standards-manifest.json"
         manifest = _json.loads(manifest_path.read_text(encoding="utf-8"))
-        manifest["dependency_policy"]["standards"]["execution"]["range"] = (
-            ">=0.2.0,<0.3.0"
-        )
+        manifest["dependency_policy"]["standards"]["execution"]["range"] = ">=0.2.0,<0.3.0"
         manifest_path.write_text(_json.dumps(manifest, indent=2))
         narrowed = corpus / "execution" / "0.2.0"
         code, message = self._start_with_stored_bench(
@@ -457,9 +434,7 @@ class TestFoldUnstoredDescriptorSkip:
     the run dies at admission as ``outcome_unknown``). The skip is a
     pass-through, never an admission."""
 
-    def test_unstored_descriptor_skips_the_pre_check_and_202s(
-        self, tmp_path: Path
-    ) -> None:
+    def test_unstored_descriptor_skips_the_pre_check_and_202s(self, tmp_path: Path) -> None:
         import json as _json
 
         from benchweave.interfaces.bootstrap import content_sha
@@ -489,9 +464,7 @@ class TestFoldUnstoredDescriptorSkip:
                 "version": str(binding["contract_version"]),
                 "sha256": binding_sha,
             }
-            worker = RunWorker(
-                store, content, build_run=lambda *a: None, now_iso=lambda: NOW_WALL
-            )
+            worker = RunWorker(store, content, build_run=lambda *a: None, now_iso=lambda: NOW_WALL)
             ops = Operations(
                 store,
                 content,
@@ -537,9 +510,7 @@ class TestFoldRow2FloorBoundaryTable:
         from benchweave.control.documents import DescriptorPin
 
         return {
-            "psu": DescriptorPin(
-                otdp_version=version, status="served", conformance="conforming"
-            )
+            "psu": DescriptorPin(otdp_version=version, status="served", conformance="conforming")
         }
 
     def _assert_typed_or_pass(
@@ -624,18 +595,14 @@ class TestFoldRow10SeamWorkerByteIdentity:
             admit_startup_bench(store, content, lattice, now=NOW_WALL)
             # Worker leg: the factory's floor refusal.
             ref, _raw = _binding_ref(lattice)
-            factory = _build_run_factory(
-                lattice, SystemClock().now_iso, limits=QUOTA_LIMITS
-            )
+            factory = _build_run_factory(lattice, SystemClock().now_iso, limits=QUOTA_LIMITS)
             with pytest.raises(AdmissionRejected) as worker_raised:
                 factory("run-identity-1", "p1", ref, store)
             worker_message = str(worker_raised.value)
 
             # Seam leg: the same fixture through run_start.
             content_sha(content, _raw, _json.loads(_raw), NOW_WALL)
-            worker2 = RunWorker(
-                store, content, build_run=lambda *a: None, now_iso=lambda: NOW_WALL
-            )
+            worker2 = RunWorker(store, content, build_run=lambda *a: None, now_iso=lambda: NOW_WALL)
             ops = Operations(
                 store,
                 content,
@@ -649,8 +616,7 @@ class TestFoldRow10SeamWorkerByteIdentity:
             with pytest.raises(errors.OperationFailure) as seam_raised:
                 ops.run_start(ident, "sim-bench", str(ref["id"]), ref, 1, None)
             assert seam_raised.value.failure.message == worker_message, (
-                f"seam:   {seam_raised.value.failure.message!r}\n"
-                f"worker: {worker_message!r}"
+                f"seam:   {seam_raised.value.failure.message!r}\nworker: {worker_message!r}"
             )
         finally:
             store.close()

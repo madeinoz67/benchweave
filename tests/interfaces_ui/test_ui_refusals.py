@@ -47,8 +47,7 @@ def _contract_rows() -> dict[str, dict[str, str]]:
     section = text.split("### §C.3 Refusal mapping", 1)
     assert len(section) == 2, "the §C.3 heading is missing from ui-contract.md"
     rows = {
-        match["code"]: match.groupdict()
-        for match in _ROW.finditer(section[1].split("## §D", 1)[0])
+        match["code"]: match.groupdict() for match in _ROW.finditer(section[1].split("## §D", 1)[0])
     }
     assert len(rows) == 15, f"§C.3 must parse 15 rows, parsed {len(rows)}"
     return rows
@@ -129,9 +128,7 @@ def test_seam_failure_renders_the_c3_row_with_correlation_id(
         ),
     )
     with TestClient(gateway.app, base_url="http://testserver:8125") as client:
-        response = client.get(
-            "/ui/", cookies={"bw_session": gateway.session.session_id}
-        )
+        response = client.get("/ui/", cookies={"bw_session": gateway.session.session_id})
     assert response.status_code == 429
     page = response.text
     assert 'data-bw-refusal-code="rate_limited"' in page
@@ -139,4 +136,3 @@ def test_seam_failure_renders_the_c3_row_with_correlation_id(
     assert "Wait the advertised interval and submit again." in page
     assert "induced for the row-render pin" in page
     assert re.search(r"[0-9a-f]{16}", page), "the correlation id renders"
-

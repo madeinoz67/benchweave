@@ -71,8 +71,7 @@ class ProviderTransport:
 
     def __init__(self, *, contract: dict[str, Any], runtime: Any = None) -> None:
         self._grammar: dict[str, dict[str, Any]] = {
-            str(entry["kind"]): entry
-            for entry in contract["transaction_grammar"]
+            str(entry["kind"]): entry for entry in contract["transaction_grammar"]
         }
         self._runtime = runtime
         self._validators: dict[tuple[str, str], Any] = {}
@@ -107,16 +106,11 @@ class ProviderTransport:
                 "admission"
             ) from exc
 
-    async def transfer(
-        self, transaction: dict[str, Any], context: Any
-    ) -> dict[str, Any]:
+    async def transfer(self, transaction: dict[str, Any], context: Any) -> dict[str, Any]:
         """One provider transaction, grammar-guarded, through the runtime."""
-        if not isinstance(transaction, dict) or not isinstance(
-            transaction.get("kind"), str
-        ):
+        if not isinstance(transaction, dict) or not isinstance(transaction.get("kind"), str):
             raise ValueError(
-                "provider_transaction: a provider transaction is an object "
-                "carrying a 'kind' string"
+                "provider_transaction: a provider transaction is an object carrying a 'kind' string"
             )
         kind = transaction["kind"]
         if kind not in self._grammar and kind not in _RESERVED_TRANSFER_KINDS:
@@ -205,9 +199,7 @@ class _TransportRefusal:
     def __init__(self, message: str) -> None:
         self._message = message
 
-    async def transfer(
-        self, transaction: dict[str, Any], context: Any
-    ) -> dict[str, Any]:
+    async def transfer(self, transaction: dict[str, Any], context: Any) -> dict[str, Any]:
         raise NotImplementedError(self._message)
 
     async def close_transport(self, context: Any) -> None:
@@ -219,9 +211,7 @@ def declares_provider(raw_descriptor: object) -> bool:
     if not isinstance(raw_descriptor, dict):
         return False
     transport = raw_descriptor.get("transport")
-    return isinstance(transport, dict) and isinstance(
-        transport.get("provider"), dict
-    )
+    return isinstance(transport, dict) and isinstance(transport.get("provider"), dict)
 
 
 def provider_transport_for(
@@ -291,12 +281,9 @@ def provider_transport_for(
             detail = "no provider contracts are admitted at all"
         else:
             detail = (
-                f"the declared provider triple {provider_id}@{declared_version} "
-                "is not admitted"
+                f"the declared provider triple {provider_id}@{declared_version} is not admitted"
             )
-        return _TransportRefusal(
-            f"transfer: {detail} — no provider transport is granted"
-        )
+        return _TransportRefusal(f"transfer: {detail} — no provider transport is granted")
     key = transport.get("connection_key") if isinstance(transport, dict) else None
     bound = providers.resolve_connection(key) if providers is not None else None
     if bound is None or (bound.id, bound.version, bound.sha256) != (
@@ -308,8 +295,7 @@ def provider_transport_for(
             f"connection key {key!r} does not resolve to a connection bound to "
             f"the declared admitted contract {provider_id}@{declared_version}"
             if bound is None
-            else f"connection key {key!r} is bound to a different admitted "
-            f"contract ({bound.id})"
+            else f"connection key {key!r} is bound to a different admitted contract ({bound.id})"
         )
         return _TransportRefusal(f"transfer: {detail} — no provider transport is granted")
     runtime: Any = None

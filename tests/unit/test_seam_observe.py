@@ -37,20 +37,25 @@ def seam(tmp_path: Path) -> Iterator[Seam]:
     content = ContentStore(store)
     admit_startup_bench(store, content, FIXTURES, now="2026-09-12T00:00:00Z")
     ops = operations.Operations(
-        store, content, gateway_id="gw-test",
+        store,
+        content,
+        gateway_id="gw-test",
         validator=SeamValidator(CORPUS),
-        limits={"max_json_bytes": 1048576, "max_page_size": 1000,
-                "max_chunk_bytes": 65536, "max_lease_ms": 600000,
-                "min_poll_ms": 100, "max_admission_ms": 5000},
+        limits={
+            "max_json_bytes": 1048576,
+            "max_page_size": 1000,
+            "max_chunk_bytes": 65536,
+            "max_lease_ms": 600000,
+            "min_poll_ms": 100,
+            "max_admission_ms": 5000,
+        },
     )
     yield ops, store
     store.close()
 
 
 def _identity(scopes: frozenset[str]) -> Identity:
-    return Identity(
-        principal="tester", audience="stg", scopes=scopes, expires_at=2**31
-    )
+    return Identity(principal="tester", audience="stg", scopes=scopes, expires_at=2**31)
 
 
 OBSERVE = _identity(frozenset({"stg:observe"}))
@@ -117,9 +122,7 @@ def test_bootstrap_admitted_bench_and_devices(seam: Seam) -> None:
 
 def test_document_get_returns_exact_original_bytes(seam: Seam) -> None:
     ops, store = seam
-    row = store.connection.execute(
-        "SELECT sha256 FROM documents LIMIT 1"
-    ).fetchone()
+    row = store.connection.execute("SELECT sha256 FROM documents LIMIT 1").fetchone()
     data = ops.document_get(OBSERVE, row[0])
     raw = base64.b64decode(data["original_utf8_base64"])
     assert hashlib.sha256(raw).hexdigest() == row[0]
@@ -210,14 +213,10 @@ def test_evidence_and_document_surfaces_admit_no_licence(seam: Seam) -> None:
     """
     ops, store = seam
     schema = _vendored_interface_schema()
-    evidence_data = schema["$defs"]["evidence_get_output"]["oneOf"][0]["properties"][
-        "data"
-    ]
+    evidence_data = schema["$defs"]["evidence_get_output"]["oneOf"][0]["properties"]["data"]
     assert evidence_data["additionalProperties"] is False
     assert "licence" not in evidence_data["properties"]
-    document_data = schema["$defs"]["document_get_output"]["oneOf"][0]["properties"][
-        "data"
-    ]
+    document_data = schema["$defs"]["document_get_output"]["oneOf"][0]["properties"]["data"]
     document_obj = document_data["properties"]["document"]
     assert document_obj["additionalProperties"] is False
     assert "licence" not in document_obj["properties"]
@@ -246,7 +245,11 @@ def test_paged_seam_returns_page_dicts_with_effective_limit(seam: Seam) -> None:
     events = ops.events_get(OBSERVE, "sim-bench", after=None, limit=3)
     assert events["limit"] == 3
     assert set(events) == {
-        "events", "cursor", "stream_id", "oldest_sequence", "current_sequence",
+        "events",
+        "cursor",
+        "stream_id",
+        "oldest_sequence",
+        "current_sequence",
         "limit",
     }, events
 
@@ -354,8 +357,13 @@ def test_device_conformance_acknowledgement_reads_the_row(
     row = store.get_device(DEVICE_CONTROLLER)
     assert row is not None
     store.put_device(
-        row["device_id"], row["bench_id"], row["generation"], row["profiles_json"],
-        row["descriptor_json"], row["identity_state"], "proprietary",
+        row["device_id"],
+        row["bench_id"],
+        row["generation"],
+        row["profiles_json"],
+        row["descriptor_json"],
+        row["identity_state"],
+        "proprietary",
         row["updated_at"],
         acknowledgement_json=json.dumps(
             {"otdp_version": "0.2.2", "recorded_at": "2026-10-17T00:00:00Z"}
@@ -367,8 +375,13 @@ def test_device_conformance_acknowledgement_reads_the_row(
 
     # An ack naming a DIFFERENT pin does not apply (the R4 fold's rule).
     store.put_device(
-        row["device_id"], row["bench_id"], row["generation"], row["profiles_json"],
-        row["descriptor_json"], row["identity_state"], "proprietary",
+        row["device_id"],
+        row["bench_id"],
+        row["generation"],
+        row["profiles_json"],
+        row["descriptor_json"],
+        row["identity_state"],
+        "proprietary",
         row["updated_at"],
         acknowledgement_json=json.dumps(
             {"otdp_version": "0.2.1", "recorded_at": "2026-10-17T00:00:00Z"}
@@ -394,8 +407,14 @@ def test_device_conformance_unclassifiable_and_legacy_rows(
         "otdp_version": "not-a-version",
     }
     store.put_device(
-        "dev.benchweave.bogus-pin", "sim-bench", 1, "[]",
-        json.dumps(bogus), "matched", "proprietary", "2026-09-12T00:00:00Z",
+        "dev.benchweave.bogus-pin",
+        "sim-bench",
+        1,
+        "[]",
+        json.dumps(bogus),
+        "matched",
+        "proprietary",
+        "2026-09-12T00:00:00Z",
     )
     device = ops.device_get(OBSERVE, "sim-bench", "dev.benchweave.bogus-pin")
     assert device["conformance"] == {
@@ -408,8 +427,14 @@ def test_device_conformance_unclassifiable_and_legacy_rows(
 
     legacy = {"id": "dev.benchweave.legacy", "version": "0.9.0"}
     store.put_device(
-        "dev.benchweave.legacy", "sim-bench", 1, "[]",
-        json.dumps(legacy), "matched", "proprietary", "2026-09-12T00:00:00Z",
+        "dev.benchweave.legacy",
+        "sim-bench",
+        1,
+        "[]",
+        json.dumps(legacy),
+        "matched",
+        "proprietary",
+        "2026-09-12T00:00:00Z",
     )
     device = ops.device_get(OBSERVE, "sim-bench", "dev.benchweave.legacy")
     assert "conformance" not in device, device
@@ -453,9 +478,7 @@ def test_device_origin_is_served_on_list_and_get(seam: Seam) -> None:
     "limit",
     [0, -5, 1001, 2**63, True, 2.0],
 )
-def test_bench_list_refuses_every_non_conforming_limit(
-    seam: Seam, limit: object
-) -> None:
+def test_bench_list_refuses_every_non_conforming_limit(seam: Seam, limit: object) -> None:
     """Fold row 15 (issue #450): the seam refuses every non-conforming
     page limit as typed ``invalid_request``. The integer cells (0, -5,
     1001, 2**63) and the bool form are refused by the corpus schema's own
@@ -482,9 +505,7 @@ def test_bench_list_accepts_the_conforming_two(seam: Seam) -> None:
 
 
 @pytest.mark.parametrize("operation", ["device_list", "events_get"])
-def test_other_paged_ops_refuse_the_float_limit(
-    seam: Seam, operation: str
-) -> None:
+def test_other_paged_ops_refuse_the_float_limit(seam: Seam, operation: str) -> None:
     """The same hole class on the paged siblings: the integral float is
     refused as typed ``invalid_request`` on both (one seam guard serves
     the three paged operations)."""
@@ -509,9 +530,7 @@ def test_gateway_default_page_cap_never_exceeds_the_corpus_maximum() -> None:
 
     schema = json.loads((CORPUS / "interface.schema.json").read_text())
     for operation in ("bench_list", "device_list", "events_get"):
-        maximum = schema["$defs"][f"{operation}_input"]["properties"]["limit"][
-            "maximum"
-        ]
+        maximum = schema["$defs"][f"{operation}_input"]["properties"]["limit"]["maximum"]
         assert app_entry._LIMITS["max_page_size"] <= maximum, (
             operation,
             maximum,
@@ -542,15 +561,20 @@ def test_cache_only_descriptor_classifies_plugin_at_document_get(
     content = ContentStore(store)
     admit_startup_bench(store, content, lattice, now="2026-09-12T00:00:00Z")
     ops = operations.Operations(
-        store, content, gateway_id="gw-test",
+        store,
+        content,
+        gateway_id="gw-test",
         validator=SeamValidator(CORPUS),
-        limits={"max_json_bytes": 1048576, "max_page_size": 1000,
-                "max_chunk_bytes": 65536, "max_lease_ms": 600000,
-                "min_poll_ms": 100, "max_admission_ms": 5000},
+        limits={
+            "max_json_bytes": 1048576,
+            "max_page_size": 1000,
+            "max_chunk_bytes": 65536,
+            "max_lease_ms": 600000,
+            "min_poll_ms": 100,
+            "max_admission_ms": 5000,
+        },
     )
-    spare_sha = hashlib.sha256(
-        (lattice / "descriptor-sim-psu-spare.json").read_bytes()
-    ).hexdigest()
+    spare_sha = hashlib.sha256((lattice / "descriptor-sim-psu-spare.json").read_bytes()).hexdigest()
     document = ops.document_get(OBSERVE, spare_sha)
     assert document["origin"]["kind"] == "plugin", document["origin"]
     assert document["origin"]["basis"] == "descriptor-schema-id"
@@ -577,15 +601,20 @@ def _scratch_lattice_with_spare(
     content = ContentStore(store)
     admit_startup_bench(store, content, lattice, now="2026-09-12T00:00:00Z")
     ops = operations.Operations(
-        store, content, gateway_id="gw-test",
+        store,
+        content,
+        gateway_id="gw-test",
         validator=SeamValidator(CORPUS),
-        limits={"max_json_bytes": 1048576, "max_page_size": 1000,
-                "max_chunk_bytes": 65536, "max_lease_ms": 600000,
-                "min_poll_ms": 100, "max_admission_ms": 5000},
+        limits={
+            "max_json_bytes": 1048576,
+            "max_page_size": 1000,
+            "max_chunk_bytes": 65536,
+            "max_lease_ms": 600000,
+            "min_poll_ms": 100,
+            "max_admission_ms": 5000,
+        },
     )
-    sha = hashlib.sha256(
-        (lattice / "descriptor-sim-psu-spare.json").read_bytes()
-    ).hexdigest()
+    sha = hashlib.sha256((lattice / "descriptor-sim-psu-spare.json").read_bytes()).hexdigest()
     return ops, store, sha
 
 
@@ -603,12 +632,11 @@ def test_declared_schema_cannot_steer_the_served_kind(tmp_path: Path) -> None:
             "https://adversary.example/schema.json",
         )
     ):
+
         def mutate(spare: dict[str, Any], hostile: str = hostile) -> None:
             spare["$schema"] = hostile
 
-        ops, store, sha = _scratch_lattice_with_spare(
-            tmp_path, mutate, tag=f"steer-{index}"
-        )
+        ops, store, sha = _scratch_lattice_with_spare(tmp_path, mutate, tag=f"steer-{index}")
         document = ops.document_get(OBSERVE, sha)
         assert document["origin"]["kind"] == "plugin", (hostile, document["origin"])
         assert document["origin"]["basis"] == "descriptor-schema-id", (
@@ -628,6 +656,7 @@ def test_descriptor_family_outranks_the_approval_quartet(tmp_path: Path) -> None
     classifies plugin, not the gateway's own words. The structural backstop
     is the checker row pinning the descriptor schema root validator-closed
     (the quartet cannot appear on a schema-valid descriptor)."""
+
     def mutate(spare: dict[str, Any]) -> None:
         spare["change_id"] = "chg-steer"
         spare["expected_generation"] = 1
@@ -646,6 +675,7 @@ def test_versionless_descriptor_serves_no_fabricated_version(tmp_path: Path) -> 
     for a versionless descriptor — a value the document never declared. The
     triple is omitted instead (the ref requires a version, so the origin
     serves kind and basis only; the schema description states the rule)."""
+
     def mutate(spare: dict[str, Any]) -> None:
         spare.pop("version", None)
         spare.pop("descriptor_version", None)
@@ -666,6 +696,7 @@ def test_document_get_ref_agrees_with_the_origin_triple(tmp_path: Path) -> None:
     origin.document.version "1.0.0" in the same response, and a versionless
     descriptor fabricated "1" at the top level while the origin disclaimed
     the fabrication."""
+
     def mutate(spare: dict[str, Any]) -> None:
         # Full-form shape: descriptor_version only, no legacy version key —
         # the case where the two sites disagreed (top level read only the
@@ -688,6 +719,7 @@ def test_versionless_ref_omits_version_at_both_sites(tmp_path: Path) -> None:
     sha256; the origin omits the whole triple, whose ref requires a
     version), and a NON-STRING descriptor_version declares no version —
     host state is never stringified into the wire."""
+
     def mutate(spare: dict[str, Any]) -> None:
         spare.pop("version", None)
         spare["descriptor_version"] = True  # row E: non-string
@@ -714,11 +746,18 @@ def test_vintage_descriptor_shaped_row_is_never_gateway(tmp_path: Path) -> None:
     content = ContentStore(store)
     admit_startup_bench(store, content, FIXTURES, now="2026-09-12T00:00:00Z")
     ops = operations.Operations(
-        store, content, gateway_id="gw-test",
+        store,
+        content,
+        gateway_id="gw-test",
         validator=SeamValidator(CORPUS),
-        limits={"max_json_bytes": 1048576, "max_page_size": 1000,
-                "max_chunk_bytes": 65536, "max_lease_ms": 600000,
-                "min_poll_ms": 100, "max_admission_ms": 5000},
+        limits={
+            "max_json_bytes": 1048576,
+            "max_page_size": 1000,
+            "max_chunk_bytes": 65536,
+            "max_lease_ms": 600000,
+            "min_poll_ms": 100,
+            "max_admission_ms": 5000,
+        },
     )
     # The fixture descriptor IS descriptor-shaped (admission validated the
     # pinned twins against the schema); graft the quartet onto it — the
@@ -753,11 +792,18 @@ def test_a_three_key_approval_classifies_fallback_not_gateway(
     content = ContentStore(store)
     admit_startup_bench(store, content, FIXTURES, now="2026-09-12T00:00:00Z")
     ops = operations.Operations(
-        store, content, gateway_id="gw-test",
+        store,
+        content,
+        gateway_id="gw-test",
         validator=SeamValidator(CORPUS),
-        limits={"max_json_bytes": 1048576, "max_page_size": 1000,
-                "max_chunk_bytes": 65536, "max_lease_ms": 600000,
-                "min_poll_ms": 100, "max_admission_ms": 5000},
+        limits={
+            "max_json_bytes": 1048576,
+            "max_page_size": 1000,
+            "max_chunk_bytes": 65536,
+            "max_lease_ms": 600000,
+            "min_poll_ms": 100,
+            "max_admission_ms": 5000,
+        },
     )
     body = {
         "change_id": "chg-3key",
@@ -786,18 +832,23 @@ def test_legacy_family_identity_rows_keep_their_classification(
     content = ContentStore(store)
     admit_startup_bench(store, content, FIXTURES, now="2026-09-12T00:00:00Z")
     ops = operations.Operations(
-        store, content, gateway_id="gw-test",
+        store,
+        content,
+        gateway_id="gw-test",
         validator=SeamValidator(CORPUS),
-        limits={"max_json_bytes": 1048576, "max_page_size": 1000,
-                "max_chunk_bytes": 65536, "max_lease_ms": 600000,
-                "min_poll_ms": 100, "max_admission_ms": 5000},
+        limits={
+            "max_json_bytes": 1048576,
+            "max_page_size": 1000,
+            "max_chunk_bytes": 65536,
+            "max_lease_ms": 600000,
+            "min_poll_ms": 100,
+            "max_admission_ms": 5000,
+        },
     )
     body = json.loads((FIXTURES / "descriptor-sim-psu.json").read_text())
     raw = json.dumps(body, indent=2).encode()
     sha = hashlib.sha256(raw).hexdigest()
-    content.put_document(
-        raw, sha, body, "urn:otdp:device-descriptor:0.2.2", "2026-09-12T00:00:00Z"
-    )
+    content.put_document(raw, sha, body, "urn:otdp:device-descriptor:0.2.2", "2026-09-12T00:00:00Z")
     document = ops.document_get(OBSERVE, sha)
     assert document["origin"]["kind"] == "plugin", document["origin"]
     assert document["origin"]["basis"] == "descriptor-schema-id", document["origin"]
@@ -813,9 +864,7 @@ def test_corpus_version_dirs_are_covered_by_the_family_glob_sets() -> None:
     from benchweave.standards.manifest import load_manifest, retained_versions
 
     root = Path(__file__).resolve().parents[2]
-    descriptor_ids = operations._family_schema_ids(
-        "otdp", "otdp-device-descriptor.schema.json"
-    )
+    descriptor_ids = operations._family_schema_ids("otdp", "otdp-device-descriptor.schema.json")
     execution_ids = operations._execution_schema_ids()
     for version in retained_versions(root, "otdp"):
         descriptor_path = (

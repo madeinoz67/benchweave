@@ -224,9 +224,7 @@ def _settle(messages: tuple[MessageState, ...], condition: str) -> tuple[Message
     )
 
 
-def _reading_went_stale(
-    state: WorkbenchState, reading_id: str
-) -> WorkbenchState:
+def _reading_went_stale(state: WorkbenchState, reading_id: str) -> WorkbenchState:
     """The ST-1/ST-3 boundary: a reading with NO commissioned window can
     never cross — the event is a no-op on it (silence never infers staleness
     on a stream-cadence source). A reading already stale does not re-announce
@@ -249,9 +247,7 @@ def reduce(state: WorkbenchState, event: WorkbenchEvent) -> WorkbenchState:
     by a re-render. Every event other than the crossing itself renders the
     announcement ledger empty (the crossing render announces, once)."""
     if isinstance(event, Arm):
-        return replace(
-            state, confirm="armed", armed_action=event.action, last_transition=()
-        )
+        return replace(state, confirm="armed", armed_action=event.action, last_transition=())
     if isinstance(event, Cancel):
         return replace(state, confirm="idle", armed_action=None, last_transition=())
     if isinstance(event, TripArrives):
@@ -291,9 +287,7 @@ def reduce(state: WorkbenchState, event: WorkbenchEvent) -> WorkbenchState:
         return replace(
             state,
             messages=tuple(
-                replace(message, dismissed=True)
-                if message.id == event.message_id
-                else message
+                replace(message, dismissed=True) if message.id == event.message_id else message
                 for message in state.messages
             ),
             last_transition=(),
@@ -308,9 +302,7 @@ def reduce(state: WorkbenchState, event: WorkbenchEvent) -> WorkbenchState:
         return replace(
             state,
             messages=tuple(
-                replace(message, acknowledged=True)
-                if message.id == event.message_id
-                else message
+                replace(message, acknowledged=True) if message.id == event.message_id else message
                 for message in state.messages
             ),
             last_transition=(),
@@ -644,11 +636,7 @@ def render_workbench(state: WorkbenchState) -> str:
     staged = f"{state.staged_value:g}"
     target = f"{state.device_id.upper()} output"
     banner = ModeBannerData(
-        modes=(
-            (ModeEntry("simulated", "SIMULATED PRESENTATION DATA"),)
-            if state.simulation
-            else ()
-        )
+        modes=((ModeEntry("simulated", "SIMULATED PRESENTATION DATA"),) if state.simulation else ())
     )
     labels = {reading.id: reading.label for reading in state.readings}
     view = _WorkbenchView(
