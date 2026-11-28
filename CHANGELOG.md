@@ -95,6 +95,7 @@ All notable changes to this project will be documented in this file.
 - Gate Codanna MCP on the worktree index
 - Run the worktree's Codanna setup and gate on checkout type
 - Digest the docs census file set so git refuses a silent merge (#670) (#673)
+- Seed the Codanna index in Orca worktree setup
 
 ### Design
 
