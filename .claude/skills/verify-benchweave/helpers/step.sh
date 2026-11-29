@@ -104,12 +104,15 @@ shift # the sentinel
 }
 
 # --- claim the step number EXCLUSIVELY -------------------------------------------
+# The claim is the NUMBER slot (a count-plus-retry noclobber), so numbering
+# stays monotonic across labels while two concurrent steps can never share
+# one evidence name: the loser of slot NN claims NN+1.
 logs=$run_dir/logs
 mkdir -p "$logs" "$logs/.claims"
-seq=1
+seq=$(( $(find "$logs/.claims" -name '[0-9]*' 2>/dev/null | wc -l | tr -d ' ') + 1 ))
 base=
 while :; do
-    claim=$(printf '%s/.claims/%02d-%s' "$logs" "$seq" "$label")
+    claim=$(printf '%s/.claims/%02d' "$logs" "$seq")
     if (set -C; : >"$claim") 2>/dev/null; then
         base=$(printf '%s/%02d-%s' "$logs" "$seq" "$label")
         break

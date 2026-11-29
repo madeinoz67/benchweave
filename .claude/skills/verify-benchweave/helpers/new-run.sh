@@ -98,7 +98,7 @@ cat >"$ev_dir/run.json" <<EOF
 }
 EOF
 
-printf 'RUN_DIR=%s\nDATA_DIR=%s\nRUN_ID=%s\n' "$ev_dir" "$data_dir" "$run_id" \
+printf 'run_dir=%s\ndata_dir=%s\nrun_id=%s\n' "$ev_dir" "$data_dir" "$run_id" \
     >"$ev_dir/run.env"
 mkdir "$ev_dir/logs"
 
