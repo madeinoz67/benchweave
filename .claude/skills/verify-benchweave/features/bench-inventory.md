@@ -43,10 +43,10 @@ Preconditions: launched run, signed-in browser session (ui-auth.md).
   shows `[data-bw-bench-empty]` instead — the selector to assert when a
   run really does start empty.)
 - After the demo creates a bench (demo-run.md): the index shows one
-  `[data-bw-bench]` row whose `[data-bw-bench-id]` equals the CLI
+  `[data-bw-bench]` row whose ATTRIBUTE value equals the CLI
   `benches.items[0].bench_id`; click through to the bench page
-  (`[data-bw-bench-page]`, `[data-bw-bench-facts]`,
-  `[data-bw-bench-generation]`).
+  (`[data-bw-bench-page]`, whose `data-bw-bench-id` attribute carries the
+  id, plus `[data-bw-bench-facts]`, `[data-bw-bench-generation]`).
 - Device page: `[data-bw-device-list]` rows link to
   `/ui/benches/{b}/devices/{d}`; `[data-bw-device-facts]` shows the
   descriptor sha; reading tiles show `Unavailable` when no run kept an
@@ -66,8 +66,11 @@ Preconditions: launched run, signed-in browser session (ui-auth.md).
 
 - The index lists only benches the CALLER may see; an observe session on a
   fresh store legitimately shows the empty row.
-- Pages outside the session's scope show `[data-bw-failure]` refusal rows
-  with a correlation id — expected shape, not a bug.
+- Pages outside the session's scope show the refusal block —
+  `[data-bw-refusal-code]` with the code as its attribute value and
+  `[data-bw-refusal-what]` text — an expected shape, not a bug.
+  (`[data-bw-failure]` is the operation-failure page shape, a different
+  thing.)
 - Artifact downloads run the digest check first; a failed digest is a
   refusal, proof that the check is armed.
 - Deep links to a run that a concurrent restart invalidated re-render as

@@ -10,7 +10,8 @@ at logout, expiry or gateway restart. The browser never holds the token.
 - `ui-login` — mint the one-use login URL (60 s expiry, single use).
 - `login-exchange` — the 303 to a code-free `/ui/` with the session cookie.
 - `session` — server-side record; cookie is an opaque id only.
-- `logout` — server-side deletion; the cookie alone is dead afterwards.
+- `logout` — server-side deletion (route exists, CSRF-enforced; NO page
+  control renders it at this revision — see Gotchas).
 - `refusals` — unknown/expired/used codes render identically; scope-refused
   pages show refusal rows.
 
@@ -40,15 +41,23 @@ Preconditions: launched run; browser harness available.
   `gateway_id`; `[data-bw-scopes]` shows the session's scopes.
 - One-use proof: navigate to `$LOGIN_URL` a SECOND time → the
   unauthenticated refusal page (identical for unknown/expired/used codes).
-- Refusal shape: `[data-bw-failure]` row, no `[data-bw-correlation-id]`
-  (nothing reached the operations layer).
-- Logout via the page's logout control → 303 to `/ui/`, and the old cookie
-  now renders the unauthenticated page (server-side record deleted).
-- Gateway restart ends every session (GW-94): after a `restart`, the still-
-  held cookie renders the unauthenticated page.
+- Refusal shape: `[data-bw-refusal-code]` with value `unauthenticated` and
+  its `[data-bw-refusal-what]` text (the refusal BLOCK; there is no
+  `[data-bw-correlation-id]` — nothing reached the operations layer).
+  `[data-bw-failure]` is the separate operation-failure page shape, not
+  this one.
+- Gateway restart ends every session (GW-94): drive
+  `helpers/restart.sh "$run_dir"` (lifecycle.md), then navigate `/ui/`
+  with the still-held cookie → the unauthenticated refusal page.
 
 ## Gotchas
 
+- KNOWN PROBLEM (undrivable at this revision): NO page renders a logout
+  control — no template posts to `/ui/logout` (the POST route exists and
+  is CSRF-enforced). Server-side logout is therefore not drivable as a
+  user step; the session-end proofs that ARE drivable are expiry and the
+  restart kill (GW-94) above. Record this as a known problem, never as a
+  pass.
 - The login URL is a credential: single use, 60 s, and NEVER through
   `step.sh` or any echoed capture — the #85 evidence rule.
 - `ui-login` with `--ttl-mins` beyond the token's own expiry is refused

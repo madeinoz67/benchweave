@@ -135,19 +135,21 @@ scraping or tab order:
 | Handle | Where |
 |---|---|
 | `[data-bw-bench-list]` / `[data-bw-bench-empty]` | bench inventory, `/ui/` |
-| `[data-bw-bench]` / `[data-bw-bench-id]` / `[data-bw-bench-state]` | one bench row |
+| `[data-bw-bench]` / `[data-bw-bench-state]` | one bench row on the index (the id rides the `data-bw-bench` attribute value) |
 | `[data-bw-gateway-id]`, `[data-bw-principal]`, `[data-bw-scopes]` | the gateway strip, every page |
 | `[data-bw-device-list]` / `[data-bw-device]` | devices, `/ui/benches/{b}/devices/{d}` |
 | `[data-bw-run-facts]` / `[data-bw-run-state]` / `[data-bw-run-outcome]` | run page, `/ui/runs/{r}` |
 | `[data-bw-change-list]` / `[data-bw-change-state]` | changes, `/ui/changes/{c}` |
 | `[data-bw-controls-region]`, `[data-bw-staging]`, `[data-bw-arm-control]` | the lease/run control panels |
-| `[data-bw-failure]` / `[data-bw-finding-code]` / `[data-bw-correlation-id]` | refusal rows |
+| `[data-bw-refusal-code]` / `[data-bw-refusal-what]` | the REFUSAL block (scope/session refusals; the code rides the attribute value) |
+| `[data-bw-failure]` / `[data-bw-failure-message]` / `[data-bw-correlation-id]` | the operation-FAILURE page/fragment (a different shape from a refusal) |
 | HTTP | `GET /v1` (REST identity); SSE at `/ui/benches/{b}/events/stream` |
 | exit codes | 0 accepted, 1 typed refusal, 2 usage error |
 
 A refusal with a typed prefix is often the behaviour being verified. Record
-it; do not route around it. Scope-refused pages show `[data-bw-failure]`
-rows — with an observe-tier session that is the expected shape, not a bug.
+it; do not route around it. Scope-refused pages show the refusal block
+(`[data-bw-refusal-code]`/`[data-bw-refusal-what]`) — with an observe-tier
+session that is the expected shape, not a bug.
 
 **The feature map is the maintained verification source.** Read
 [`features/README.md`](features/README.md) first, then the file for the
@@ -215,6 +217,14 @@ in the comments.
 - `helpers/launch.sh <run-dir>` — setup, start, token (in-process only),
   60 s authenticated-readiness poll, manifest. Refuses a re-launch.
 - `helpers/doctor.sh <run-dir>` — the read-only four-check health verdict.
+- `helpers/restart.sh <run-dir>` — restart the run's gateway IN PLACE (its
+  own host and port; the bare verb's default port would strand the run's
+  base_url), then verify the new process identity (verdict `ours`, the
+  run's gateway id, a NEW pid) and ATOMICALLY append it to the manifest's
+  `identity_chain` with the top-level pid/gateway_id kept LATEST. If the
+  new identity does not verify, the manifest is NOT updated and the step
+  refuses — unknown never passes. Browser sessions die with the old
+  process: re-mint and re-login afterwards.
 - `helpers/step.sh <run-dir> <label> [--env K=V]... -- <command...>` —
   record one step: argv one element per line, env KEY NAMES only, output
   redacted of `BW_VERIFY_REDACT` literals, exit code propagated; claims its
