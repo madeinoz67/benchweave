@@ -398,6 +398,7 @@ All notable changes to this project will be documented in this file.
 - Bump fastmcp from 4.1.8 to 4.2.5
 - Bump astral-sh/setup-uv from 10.3.3 to 10.4.0
 - Bump playwright from 1.65.0 to 1.65.2
+- Keep two byte-pinned blocks out of the formatter (#661)
 
 ### Refactoring
 
@@ -406,6 +407,7 @@ All notable changes to this project will be documented in this file.
 ### Style
 
 - Wrap the ALL_IDS set for E501
+- Apply the root Ruff format baseline (#661)
 
 ### Testing
 
