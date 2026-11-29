@@ -39,9 +39,17 @@ live, `$run_dir`/`$data_dir`/`$base_url` sourced.
   `pid.gateway_id` equal `manifest.json`, `hold.held` is true.
 - Status polymodal refusal, recorded: run `status --data-dir X --gateway Y`
   together (and with neither) → exit 1, the exclusive-flags message.
-- Plain stop of an idle gateway is `cleanup.sh`'s own step; restarting is
-  `restart --data-dir …` → stopped+started envelope. After any manual stop,
-  re-run `status --data-dir` and record `pid.verdict` no longer `ours`.
+- Restart IN RUN, through the helper (never the bare verb — see Gotchas):
+  `.claude/skills/verify-benchweave/helpers/restart.sh "$run_dir"` →
+  exit 0; the recorded step shows the stopped+started envelope, the new
+  daemon keeps the run's OWN host and port, and the manifest's identity
+  chain gains the new pid (top-level pid/gateway_id stay LATEST). Then
+  `status --data-dir --json` (recorded) shows the new pid with verdict
+  `ours`, and `doctor.sh "$run_dir"` still exits 0. Every browser session
+  died with the old process: re-mint and re-login before further UI drives.
+- Plain stop of an idle gateway is `cleanup.sh`'s own step. After any manual
+  stop, re-run `status --data-dir` and record `pid.verdict` no longer
+  `ours`.
 - Service install renders at rest: it REFUSES while the gateway is live
   (record the typed refusal, exit 1); after cleanup, `service install
   --data-dir … --unit-output "$run_dir/logs/unit.rendered"` → exit 0 and the
@@ -54,6 +62,15 @@ live, `$run_dir`/`$data_dir`/`$base_url` sourced.
 
 - `start` readiness is HOLD-ACQUIRED (pidfile), not serving readiness; the
   serving proof is the authenticated status + signed-in browser.
+- NEVER restart with the bare `benchweave restart --data-dir …` inside a
+  run: it restarts onto the DEFAULT port (8125), stranding the run's
+  `base_url` — and wherever that port is taken, the new daemon dies right
+  after start-reported readiness — and the manifest keeps the launch pid,
+  so `cleanup.sh` then refuses forever (the run is uncleanable). Always
+  `helpers/restart.sh "$run_dir"`, which pins the run's host/port and
+  records the new identity. A restart done by any OTHER path leaves a
+  stale manifest; cleanup refuses on the mismatch (correctly — re-drive
+  through the helper or tear down manually via the product stop).
 - Plain `stop` REFUSES (typed `stop_refused_run_active:`) while a run is
   live — that refusal is correct behaviour, and `--protective` cancels the
   run through its safe transition (a deliberate human verb; never use it in

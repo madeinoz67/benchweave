@@ -161,6 +161,9 @@ cat >"$run_dir/manifest.json" <<EOF
   "data_dir": "$data_dir",
   "pid": $pid,
   "gateway_id": "$gateway_id",
+  "identity_chain": [
+    {"pid": $pid, "gateway_id": "$gateway_id", "since_utc": "$now"}
+  ],
   "host": "127.0.0.1",
   "port": $port,
   "base_url": "$base_url",

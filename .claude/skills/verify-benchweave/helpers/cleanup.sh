@@ -58,6 +58,16 @@ assert m.get("data_dir") == r.get("data_dir"), "data_dir differs"
 for key in ("pid", "gateway_id", "host", "port", "base_url"):
     assert m.get(key), f"manifest missing {key}"
 assert r.get("scratch_run_dir"), "run.json missing scratch_run_dir"
+chain = m.get("identity_chain")
+if chain:
+    # the identity the checks below compare MUST be the chain's latest
+    # entry — a stale top-level pid (or a tampered chain tail) refuses here
+    last = chain[-1]
+    assert m["pid"] == last["pid"], (
+        f"manifest pid {m['pid']} is not the identity chain's latest "
+        f"({last['pid']}); a restart did not finish recording"
+    )
+    assert m["gateway_id"] == last["gateway_id"], "chain tail gateway id differs"
 PY
 then
     refuse "manifest disagrees with its run record: $(tail -1 "$run_dir/logs/refusal-detail.txt")"

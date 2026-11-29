@@ -58,6 +58,13 @@ assert m.get("run_id") == r.get("run_id"), "manifest run_id differs from run.jso
 assert m.get("data_dir") == r.get("data_dir"), "manifest data_dir differs from run.json"
 for key in ("pid", "gateway_id", "base_url", "port", "host"):
     assert m.get(key), f"manifest missing {key}"
+chain = m.get("identity_chain")
+if chain:
+    last = chain[-1]
+    assert m["pid"] == last["pid"], (
+        f"manifest pid {m['pid']} is not the identity chain's latest ({last['pid']})"
+    )
+    assert m["gateway_id"] == last["gateway_id"], "chain tail gateway id differs"
 PY
 m_pid=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["pid"])' "$manifest")
 m_gid=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["gateway_id"])' "$manifest")
