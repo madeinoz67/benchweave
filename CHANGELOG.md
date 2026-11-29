@@ -478,6 +478,10 @@ All notable changes to this project will be documented in this file.
 - Regenerate the compatibility matrix; sweep the train-window sequence
 - Regenerate the compatibility matrix for the v0.23.0 pointer
 
+### Ci
+
+- Enforce the root ruff format gate (#661) (#687)
+
 ### Design
 
 - Three-layer class-reference composition for actions
