@@ -22,18 +22,24 @@ runs `uv sync`, `uv run ruff check .`, the root format check, `uv run mypy`,
 
 ```sh
 uv run --locked ruff format \
-  --config pyproject.toml \
+  --isolated \
+  --config 'line-length = 100' \
+  --config 'target-version = "py313"' \
   --config 'include = ["*.py", "*.pyi"]' \
-  --config 'format.exclude = ["standards", "plugins/fnirsi/dps150", "src/benchweave/presentation/contracts.py", "plugins/benchweave/sim_controller/src/benchweave_sim_controller/**", "plugins/benchweave/sim_psu/src/benchweave_sim_psu/**"]' \
+  --config 'format.exclude = ["docs", "packages/sdk/**", "standards", "plugins/fnirsi/dps150", "src/benchweave/presentation/contracts.py", "plugins/benchweave/sim_controller/src/benchweave_sim_controller/**", "plugins/benchweave/sim_psu/src/benchweave_sim_psu/**"]' \
   --check .
 ```
 
 The scope is Python source and stub files only. Markdown is out of scope.
-The excluded paths are byte-pinned elsewhere: the `standards` corpus, the
-SDK corpus mirror in `contracts.py`, and the two `sim_*` plugin sources
-inside the signed fixtures. `plugins/fnirsi/dps150` owns its own formatter
-gate in `device-plugins.yml`. `scripts/gate.py --fast` runs the same command,
-so a format failure reads as a failed gate. When this page and the workflow
+`--isolated` holds all settings inline, so repository content cannot change
+the gate scope. Without it, a pyproject `extend-exclude` can hide an
+unformatted file and the check exits 0. The `docs` and `packages/sdk/**`
+entries replace the root config's own exclusions. The other excluded paths
+are byte-pinned elsewhere: the `standards` corpus, the SDK corpus mirror in
+`contracts.py`, and the two `sim_*` plugin sources inside the signed
+fixtures. `plugins/fnirsi/dps150` owns its own formatter gate in
+`device-plugins.yml`. `scripts/gate.py --fast` runs the same command, so a
+format failure reads as a failed gate. When this page and the workflow
 disagree, `.github/workflows/ci.yml` is the authority.
 
 Add a dependency with `uv add` or `uv add --dev`. Commit both

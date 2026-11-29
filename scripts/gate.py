@@ -81,7 +81,15 @@ XDIST_FLAGS = ["-n", "auto", "-m", "not timing and not browser"]
 #: root CI and docs/development.md carry. Scope is Python source and stubs
 #: (`include`), never Markdown: the ADR rules Markdown out of the root
 #: formatter, so the bare `ruff format --check .` stays red on it by design.
-#: The exclusions keep out paths whose BYTES are pinned elsewhere:
+#: `--isolated` plus inline settings is load-bearing: the gate must not be
+#: redirectable by repository content. Without it a poisoned pyproject
+#: `extend-exclude` (say, `"src"`) hides an unformatted file and the gate
+#: exits 0. The line-length and target-version keys are required because
+#: isolation drops the root config that supplied them; `docs` and
+#: `packages/sdk/**` replace the root config's own extend-exclude for the
+#: same reason (the SDK subtree needs `/**`: a bare directory pattern does
+#: not reach through the submodule boundary).
+#: The remaining exclusions keep out paths whose BYTES are pinned elsewhere:
 #:   - `standards` — the vendored corpus (make check-sdk-standards owns it);
 #:   - `plugins/fnirsi/dps150` — its own project and package.json gate;
 #:   - `src/benchweave/presentation/contracts.py` — byte-identical to the
@@ -94,12 +102,16 @@ FORMAT_CHECK = [
     "--locked",
     "ruff",
     "format",
+    "--isolated",
     "--config",
-    "pyproject.toml",
+    "line-length = 100",
+    "--config",
+    'target-version = "py313"',
     "--config",
     'include = ["*.py", "*.pyi"]',
     "--config",
-    'format.exclude = ["standards", "plugins/fnirsi/dps150", '
+    'format.exclude = ["docs", "packages/sdk/**", "standards", '
+    '"plugins/fnirsi/dps150", '
     '"src/benchweave/presentation/contracts.py", '
     '"plugins/benchweave/sim_controller/src/benchweave_sim_controller/**", '
     '"plugins/benchweave/sim_psu/src/benchweave_sim_psu/**"]',

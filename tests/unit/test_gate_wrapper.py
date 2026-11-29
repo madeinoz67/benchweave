@@ -130,20 +130,25 @@ def test_fast_mode_pins_the_doctrine_commands(tmp_path: Path) -> None:
     # ruff: exactly the bare tree check
     assert commands["ruff"].args == ["uv", "run", "ruff", "check", "."]
     # format: the ADR 0661 locked command, pinned literally. Python source and
-    # stubs only; the byte-pinned paths stay out by exclusion. If the
-    # implementation and this literal drift apart, one of them is wrong.
+    # stubs only; --isolated keeps repository config from changing the scope,
+    # and the byte-pinned paths stay out by exclusion. If the implementation
+    # and this literal drift apart, one of them is wrong.
     assert commands["format"].args == [
         "uv",
         "run",
         "--locked",
         "ruff",
         "format",
+        "--isolated",
         "--config",
-        "pyproject.toml",
+        "line-length = 100",
+        "--config",
+        'target-version = "py313"',
         "--config",
         'include = ["*.py", "*.pyi"]',
         "--config",
-        'format.exclude = ["standards", "plugins/fnirsi/dps150", '
+        'format.exclude = ["docs", "packages/sdk/**", "standards", '
+        '"plugins/fnirsi/dps150", '
         '"src/benchweave/presentation/contracts.py", '
         '"plugins/benchweave/sim_controller/src/benchweave_sim_controller/**", '
         '"plugins/benchweave/sim_psu/src/benchweave_sim_psu/**"]',
