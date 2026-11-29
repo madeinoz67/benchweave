@@ -10,6 +10,7 @@ leg, and prints one machine-readable line per gate:
 
     GATE pytest 2413 0 0 11 PASS
     GATE ruff - - - - PASS
+    GATE format - - - - PASS
     GATE mypy - - - - PASS
 
 Fields: `GATE <name> <tests> <failures> <errors> <skipped> <PASS|FAIL|SKIP>`;
@@ -22,13 +23,13 @@ Usage:
     uv run python scripts/gate.py --full
     uv run python scripts/gate.py --fast --only ruff,pytest [pytest-paths...]
 
---fast is the per-commit lane: ruff + fresh-cache mypy + focused pytest over
-the paths given. --full is the per-push battery: ruff + mypy + the full
-suite — when pytest-xdist is importable in the project environment the suite
-runs `-n auto -m "not timing and not browser"` (the timing marker stays
-serialized per #241/#246; the browser marker runs in its own lane with
-chromium installed, per #300); until xdist lands on main this is the plain
-serial suite.
+--fast is the per-commit lane: ruff + the root format check + fresh-cache
+mypy + focused pytest over the paths given. --full is the per-push battery:
+ruff + the root format check + mypy + the full suite — when pytest-xdist is
+importable in the project environment the suite runs `-n auto -m "not timing
+and not browser"` (the timing marker stays serialized per #241/#246; the
+browser marker runs in its own lane with chromium installed, per #300); until
+xdist lands on main this is the plain serial suite.
 
 The pytest leg of --fast with no paths prints an explicit SKIP rather than
 silently running nothing — the fast lane has no exemptions, and a hidden
@@ -61,7 +62,7 @@ from typing import NamedTuple
 
 REPO = Path(__file__).resolve().parent.parent
 UV = "uv"
-GATE_NAMES = ("ruff", "mypy", "pytest")
+GATE_NAMES = ("ruff", "format", "mypy", "pytest")
 EXCERPT_LINES = 30
 LOG_ROOT = REPO / ".gate-logs"
 MAX_RETAINED_RUNS = 20
@@ -75,6 +76,36 @@ COLLECT_ONLY_FLAGS = ("--collect-only", "--co")
 #: (issue #300 G1d: serialized in its own lane with chromium installed —
 #: the batteries never assume the browsers are present).
 XDIST_FLAGS = ["-n", "auto", "-m", "not timing and not browser"]
+
+#: The root formatter check — ADR 0661 (issue #661) F3, the same command
+#: root CI and docs/development.md carry. Scope is Python source and stubs
+#: (`include`), never Markdown: the ADR rules Markdown out of the root
+#: formatter, so the bare `ruff format --check .` stays red on it by design.
+#: The exclusions keep out paths whose BYTES are pinned elsewhere:
+#:   - `standards` — the vendored corpus (make check-sdk-standards owns it);
+#:   - `plugins/fnirsi/dps150` — its own project and package.json gate;
+#:   - `src/benchweave/presentation/contracts.py` — byte-identical to the
+#:     SDK's plugin-ui corpus copy (standards check + 5 tests);
+#:   - the two `sim_*` plugin sources — packaged byte-for-byte in the signed
+#:     registry fixtures.
+FORMAT_CHECK = [
+    UV,
+    "run",
+    "--locked",
+    "ruff",
+    "format",
+    "--config",
+    "pyproject.toml",
+    "--config",
+    'include = ["*.py", "*.pyi"]',
+    "--config",
+    'format.exclude = ["standards", "plugins/fnirsi/dps150", '
+    '"src/benchweave/presentation/contracts.py", '
+    '"plugins/benchweave/sim_controller/src/benchweave_sim_controller/**", '
+    '"plugins/benchweave/sim_psu/src/benchweave_sim_psu/**"]',
+    "--check",
+    ".",
+]
 
 
 class GateCmd(NamedTuple):
@@ -151,6 +182,7 @@ def build_commands(
         pytest_cmd.extend(XDIST_FLAGS)
     return [
         GateCmd("ruff", [UV, "run", "ruff", "check", "."], None),
+        GateCmd("format", FORMAT_CHECK, None),
         GateCmd("mypy", [UV, "run", "mypy", "--no-incremental"], None),
         GateCmd("pytest", pytest_cmd, junit),
     ]

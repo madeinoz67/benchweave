@@ -103,6 +103,7 @@ def test_gate_line_matches_the_pinned_wire_shape() -> None:
         "GATE pytest 2413 0 0 11 PASS"
     )
     assert gate.format_gate_line("ruff", None, "PASS") == "GATE ruff - - - - PASS"
+    assert gate.format_gate_line("format", None, "FAIL") == "GATE format - - - - FAIL"
     assert gate.format_gate_line("mypy", None, "FAIL") == "GATE mypy - - - - FAIL"
     assert gate.format_gate_line("pytest", None, "SKIP") == "GATE pytest - - - - SKIP"
 
@@ -123,11 +124,32 @@ def test_full_mode_adds_parallel_flags_only_when_xdist_available(
     assert "-m" not in pytest_without.args
 
 
-def test_fast_mode_pins_the_three_doctrine_commands(tmp_path: Path) -> None:
+def test_fast_mode_pins_the_doctrine_commands(tmp_path: Path) -> None:
     gate = _load_gate()
     commands = {c.name: c for c in gate.build_commands("fast", ["tests/unit"], False, tmp_path)}
     # ruff: exactly the bare tree check
     assert commands["ruff"].args == ["uv", "run", "ruff", "check", "."]
+    # format: the ADR 0661 locked command, pinned literally. Python source and
+    # stubs only; the byte-pinned paths stay out by exclusion. If the
+    # implementation and this literal drift apart, one of them is wrong.
+    assert commands["format"].args == [
+        "uv",
+        "run",
+        "--locked",
+        "ruff",
+        "format",
+        "--config",
+        "pyproject.toml",
+        "--config",
+        'include = ["*.py", "*.pyi"]',
+        "--config",
+        'format.exclude = ["standards", "plugins/fnirsi/dps150", '
+        '"src/benchweave/presentation/contracts.py", '
+        '"plugins/benchweave/sim_controller/src/benchweave_sim_controller/**", '
+        '"plugins/benchweave/sim_psu/src/benchweave_sim_psu/**"]',
+        "--check",
+        ".",
+    ]
     # mypy: bare and config-driven (no path args — those drop packages/sdk/src),
     # fresh cache per the #247 evidence rule
     assert commands["mypy"].args == ["uv", "run", "mypy", "--no-incremental"]
@@ -141,6 +163,15 @@ def test_fast_mode_pins_the_three_doctrine_commands(tmp_path: Path) -> None:
     # chromium is the browser job's install; a chromium-less fast lane
     # errored 27 before the exclusion.
     assert pytest_cmd.args[-2:] == ["-m", "not browser"]
+
+
+def test_both_lanes_carry_the_format_gate(tmp_path: Path) -> None:
+    """ADR 0661 F3: every per-commit lane runs the root formatter check, so a
+    formatting regression cannot hide behind a lane that skipped it."""
+    gate = _load_gate()
+    for mode in ("fast", "full"):
+        names = [c.name for c in gate.build_commands(mode, [], False, tmp_path)]
+        assert "format" in names, (mode, names)
 
 
 # --- (a) a planted failing gate reads FAIL with the true counts ----------------
@@ -192,6 +223,12 @@ def test_mypy_pass_path_reads_pass_on_a_clean_tree() -> None:
     proc = _run_gate("--fast", "--only", "mypy", timeout=900)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "GATE mypy - - - - PASS" in proc.stdout, proc.stdout
+
+
+def test_format_pass_path_reads_pass_on_a_clean_tree() -> None:
+    proc = _run_gate("--fast", "--only", "format")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "GATE format - - - - PASS" in proc.stdout, proc.stdout
 
 
 def test_missing_mode_is_a_usage_error_not_a_silent_default() -> None:
