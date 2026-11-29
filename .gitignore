@@ -129,6 +129,11 @@ plugins/*/*/contracts/*-*.*.*/
 # never be hidden.
 /.gate-logs/
 
+# Verification-skill run evidence (.claude/skills/verify-benchweave) — proof
+# artifacts per run, mode 0700 by the skill's helpers, never committed.
+# Anchored to the repo root: a nested .verify/ stays visible.
+/.verify/
+
 # Design records: private/ is the gitignored home for records that must carry one of the README's five triggers (see .claude/deep-review/README.md)
 .claude/deep-review/private/
 
