@@ -75,10 +75,12 @@ both hold:
    ```
 2. Open `$LOGIN_URL` in the browser harness. Expect a 303 to `/ui/` and a
    session cookie; the code is single-use and expires in 60 s.
-3. Assert `[data-bw-bench-list]` renders at `/ui/` for THIS gateway (the
-   empty store shows `[data-bw-bench-empty]` inside it), and screenshot the
-   page into `$run_dir/logs/` (e.g. `05-ui-index.png`). The screenshot is
-   the browser half of the readiness proof.
+3. Assert `[data-bw-bench-list]` renders at `/ui/` for THIS gateway (a
+   fresh store presents the admitted startup bench `sim-bench` as one
+   `[data-bw-bench]` row; a genuinely empty inventory shows
+   `[data-bw-bench-empty]` instead), and screenshot the page into
+   `$run_dir/logs/` (e.g. `05-ui-index.png`). The screenshot is the
+   browser half of the readiness proof.
 
 ## Doctor
 

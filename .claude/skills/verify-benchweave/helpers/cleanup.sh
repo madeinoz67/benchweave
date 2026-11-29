@@ -81,7 +81,6 @@ esac
 
 step=$here/step.sh
 cd "$repo"
-rm -f "$run_dir/logs/refusal-detail.txt" # created empty by the checks above on success
 
 # --- if a pidfile exists it must still name THIS run's gateway --------------------
 if [ -f "${data_canon}.pid" ]; then
@@ -99,6 +98,7 @@ PY
 fi
 
 # --- stop, through the product's own verb (recorded) ------------------------------
+rm -f "$run_dir/logs/refusal-detail.txt" # the checks above create it empty on success
 if ! "$step" "$run_dir" stop -- uv run --no-sync benchweave stop --data-dir "$data_canon"; then
     refuse "stop exited non-zero (a live run refuses plain stop; nothing was deleted)"
 fi

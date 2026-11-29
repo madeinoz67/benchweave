@@ -2,8 +2,12 @@
 
 The UI index lists the benches the caller may see; every noun has a read
 page. The CLI's live REST view returns the same inventory. On a fresh store
-both are empty, and proving BOTH empty — for the same gateway id — is the
-run's first proof (the ADR's acceptance comparison).
+the gateway admits the startup fixture lattice at boot, so the inventory a
+fresh run presents is exactly one idle bench (`sim-bench`); proving the CLI
+inventory and the signed-in UI agree on it — for the same gateway id — is
+the run's first proof (the ADR's acceptance comparison; "empty" there means
+the fresh store, which presents the admitted startup bench and nothing
+else: no runs, no changes).
 
 ## Sub-features
 
@@ -26,13 +30,18 @@ run's first proof (the ADR's acceptance comparison).
 
 Preconditions: launched run, signed-in browser session (ui-auth.md).
 
-- Empty-store comparison (record the CLI side; screenshot the UI side):
-  `step.sh "$run_dir" status-empty --env BENCHWEAVE_TOKEN="$TOKEN" --
+- Fresh-store comparison (record the CLI side; screenshot the UI side):
+  `step.sh "$run_dir" status-fresh --env BENCHWEAVE_TOKEN="$TOKEN" --
   uv run --no-sync benchweave status --gateway "$base_url" --json` →
-  `benches` with an empty `items` list and `gateway.gateway_id` equal to
-  the manifest's; the UI shows `[data-bw-bench-empty]` inside
-  `[data-bw-bench-list]`. Name both gateway ids in `summary.md` — same
-  gateway or it proves nothing.
+  `benches.items` is exactly the admitted startup bench (`sim-bench`,
+  idle) and `gateway.gateway_id` equals the manifest's; the UI shows one
+  row inside `[data-bw-bench-list]` whose `data-bw-bench` ATTRIBUTE reads
+  `sim-bench` (the index carries the id in the attribute value;
+  `[data-bw-bench-id]` is the bench page's own handle, on
+  `[data-bw-bench-page]`). Name both gateway ids in `summary.md` —
+  same gateway or it proves nothing. (A store that presents NO benches
+  shows `[data-bw-bench-empty]` instead — the selector to assert when a
+  run really does start empty.)
 - After the demo creates a bench (demo-run.md): the index shows one
   `[data-bw-bench]` row whose `[data-bw-bench-id]` equals the CLI
   `benches.items[0].bench_id`; click through to the bench page

@@ -172,6 +172,11 @@ cat >"$run_dir/manifest.json" <<EOF
 EOF
 chmod 0600 "$run_dir/manifest.json"
 
+# Later shells (each drive step may run in a fresh shell) source run.env;
+# give it the live identity too, not just the scaffold's.
+printf 'base_url=%s\npid=%s\ngateway_id=%s\n' "$base_url" "$pid" "$gateway_id" \
+    >>"$run_dir/run.env"
+
 printf 'manifest=%s\nbase_url=%s\npid=%s\ngateway_id=%s\ncli_ready_elapsed_s=%s\n' \
     "$run_dir/manifest.json" "$base_url" "$pid" "$gateway_id" "$elapsed"
 printf 'NOTE: browser readiness ([data-bw-bench-list] at %s/ui/) is the next step for the driver, per SKILL.md.\n' "$base_url"

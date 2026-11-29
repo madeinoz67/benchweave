@@ -18,9 +18,10 @@ one file below.
   and `run_id=`, `helpers/launch.sh "$run_dir"` exited 0 within its 60 s
   deadline, and you completed the browser half of readiness
   (`[data-bw-bench-list]` at `/ui/`, screenshot in `logs/`).
-- The baseline store is EMPTY: no benches, no runs, no changes. The
-  empty-store comparison (CLI inventory vs signed-in UI, same gateway id)
-  is the first proof of every run.
+- The baseline store is FRESH: the gateway admits the startup fixture
+  lattice at boot, so it presents exactly one idle bench (`sim-bench`) and
+  no runs and no changes. The fresh-store comparison (CLI inventory vs
+  signed-in UI, same gateway id) is the first proof of every run.
 - Never drive a data directory or a gateway this run did not create.
 
 ## Driving conventions
