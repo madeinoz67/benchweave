@@ -193,7 +193,9 @@ Each traces to a decision record (`docs/smart-test-gateway-decisions.md`) or a
    `UV_PROJECT_ENVIRONMENT=venv`:
    - **FAST lane — every commit, no exemptions.** Test-only and docs-only commits
      included; a "docs-only skips ruff" exemption is the hole that shipped the F841
-     miss below. Bare `uv run ruff check .`, fresh-cache bare `uv run mypy` (**bare,
+     miss below. Bare `uv run ruff check .`, the root format check (ADR 0661 — the
+     scoped command in `docs/development.md`, which `scripts/gate.py --fast` runs),
+     fresh-cache bare `uv run mypy` (**bare,
      config-driven** — explicit path args silently drop `packages/sdk/src` from the
      build; fresh cache = `rm -rf .mypy_cache` or `--no-incremental`), and the focused
      `uv run pytest` for the touched modules plus `tests/faults/` for anything touching

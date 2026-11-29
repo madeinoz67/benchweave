@@ -59,6 +59,28 @@ jobs:
           # path args drop it from the build and break those imports.
           uv run mypy
 
+      - name: Format check
+        # ADR 0661 (issue #661) F3: the same locked formatter command that
+        # docs/development.md documents and scripts/gate.py --fast runs. The
+        # scope is Python source and stubs only; Markdown is out of scope by
+        # the ADR's ruling, so the bare `ruff format --check .` is not the
+        # gate. `--isolated` plus inline settings stops repository content
+        # (a pyproject extend-exclude) from redirecting the gate's scope;
+        # line-length and target-version are inline because isolation drops
+        # the root config, and docs / packages/sdk/** carry that config's own
+        # exclusions. The remaining excluded paths are byte-pinned elsewhere:
+        # `standards` (make check-sdk-standards), the DPS-150 project (its own
+        # gate), contracts.py (the SDK corpus mirror) and the two sim_*
+        # sources (packed byte-for-byte in the signed registry fixtures).
+        run: >-
+          uv run --locked ruff format
+          --isolated
+          --config 'line-length = 100'
+          --config 'target-version = "py313"'
+          --config 'include = ["*.py", "*.pyi"]'
+          --config 'format.exclude = ["docs", "packages/sdk/**", "standards", "plugins/fnirsi/dps150", "src/benchweave/presentation/contracts.py", "plugins/benchweave/sim_controller/src/benchweave_sim_controller/**", "plugins/benchweave/sim_psu/src/benchweave_sim_psu/**"]'
+          --check .
+
       - name: Test
         # Complementary partition with the timing and browser jobs (issue
         # #241 slice 1; #300 G1d slice 4): `-m "not timing and not

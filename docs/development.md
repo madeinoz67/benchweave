@@ -15,14 +15,32 @@ uv run --no-sync benchweave
 uv build
 ```
 
-The trio of lint, type and test gates mirrors CI's main gate. The main gate
-runs `uv sync`, `uv run ruff check .`, `uv run mypy`,
+The lint, format, type and test gates mirror CI's main gate. The main gate
+runs `uv sync`, `uv run ruff check .`, the root format check, `uv run mypy`,
 `uv run pytest -q -n auto -m "not timing and not browser"` and
-`make check-sdk-standards`. `ruff format` is available
-locally but is not part of that main gate; the one place CI enforces it is
-`device-plugins.yml`, which runs `ruff format --check` inside the DPS-150
-plugin project. When this page and the workflow disagree,
-`.github/workflows/ci.yml` is the authority.
+`make check-sdk-standards`. To run the root format check locally:
+
+```sh
+uv run --locked ruff format \
+  --isolated \
+  --config 'line-length = 100' \
+  --config 'target-version = "py313"' \
+  --config 'include = ["*.py", "*.pyi"]' \
+  --config 'format.exclude = ["docs", "packages/sdk/**", "standards", "plugins/fnirsi/dps150", "src/benchweave/presentation/contracts.py", "plugins/benchweave/sim_controller/src/benchweave_sim_controller/**", "plugins/benchweave/sim_psu/src/benchweave_sim_psu/**"]' \
+  --check .
+```
+
+The scope is Python source and stub files only. Markdown is out of scope.
+`--isolated` holds all settings inline, so repository content cannot change
+the gate scope. Without it, a pyproject `extend-exclude` can hide an
+unformatted file and the check exits 0. The `docs` and `packages/sdk/**`
+entries replace the root config's own exclusions. The other excluded paths
+are byte-pinned elsewhere: the `standards` corpus, the SDK corpus mirror in
+`contracts.py`, and the two `sim_*` plugin sources inside the signed
+fixtures. `plugins/fnirsi/dps150` owns its own formatter gate in
+`device-plugins.yml`. `scripts/gate.py --fast` runs the same command, so a
+format failure reads as a failed gate. When this page and the workflow
+disagree, `.github/workflows/ci.yml` is the authority.
 
 Add a dependency with `uv add` or `uv add --dev`. Commit both
 `pyproject.toml` and `uv.lock`. `uv sync --locked --dev` enforces lockfile
