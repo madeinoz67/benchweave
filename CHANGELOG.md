@@ -307,6 +307,7 @@ All notable changes to this project will be documented in this file.
 - Commission the committed-fixture budgets with the CON-2 re-pin chain
 - Gate class-reference coverage for every declared otdp class
 - Evidence-gated Rigol DHO-924S plugin project (#92) (#666)
+- Scripted verification skill for the gateway (#683)
 
 ### GW-1
 
