@@ -142,6 +142,15 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-preflight.mjs\""
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "bun \"${CLAUDE_PROJECT_DIR}/.orca/codanna-sweep.ts\""
+          }
+        ]
       }
     ]
   },
