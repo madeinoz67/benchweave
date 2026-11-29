@@ -235,6 +235,7 @@ All notable changes to this project will be documented in this file.
 - Investigate gates outcome divergences (#613) (#660)
 - Record root Ruff format gate decision (#663)
 - Record contributor execution and trust cutover design (#658)
+- Publish accepted verification skill ADR (#679)
 
 ### Features
 
