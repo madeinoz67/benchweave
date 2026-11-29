@@ -912,6 +912,10 @@
       "core": 0,
       "total": 11
     },
+    "tests/unit/test_format_gate_alignment.py": {
+      "core": 0,
+      "total": 3
+    },
     "tests/unit/test_gate_wrapper.py": {
       "core": 0,
       "total": 18
