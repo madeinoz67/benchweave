@@ -229,9 +229,7 @@ def test_hint_for_unknown_variable_is_rejected(bundle: Bundle) -> None:
 
 def test_hint_for_target_variable_outside_plot_y_is_rejected(bundle: Bundle) -> None:
     """``time`` is a variable of the bound target but the plot's x axis, not a y channel."""
-    bundle[3]["pages"][0]["plots"][0]["channel_hints"] = [
-        {"variable_id": "time", "visible": False}
-    ]
+    bundle[3]["pages"][0]["plots"][0]["channel_hints"] = [{"variable_id": "time", "visible": False}]
     report = validate(bundle)
     assert [finding.code for finding in report.findings] == ["unresolved_reference"]
 

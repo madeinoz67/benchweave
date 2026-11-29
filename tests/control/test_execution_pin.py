@@ -135,13 +135,9 @@ def _spool_and_repin(
         descriptor = json.loads(paths[device_id].read_bytes())
         device["descriptor"]["id"] = descriptor["id"]
         device["descriptor"]["version"] = descriptor["descriptor_version"]
-        device["descriptor"]["sha256"] = hashlib.sha256(
-            paths[device_id].read_bytes()
-        ).hexdigest()
+        device["descriptor"]["sha256"] = hashlib.sha256(paths[device_id].read_bytes()).hexdigest()
     bench["policy"]["sha256"] = hashlib.sha256(raws["policy"]).hexdigest()
-    bench["package_lock"]["sha256"] = hashlib.sha256(
-        lock_path.read_bytes()
-    ).hexdigest()
+    bench["package_lock"]["sha256"] = hashlib.sha256(lock_path.read_bytes()).hexdigest()
     write("bench", "bench.json", bench)
 
     commissioning = documents["commissioning"]
@@ -187,9 +183,7 @@ def _mutated_lattice(
         )
     }
     descriptors = {
-        device_id: json.loads(
-            (source / f"descriptor-sim-{device_id}.json").read_bytes()
-        )
+        device_id: json.loads((source / f"descriptor-sim-{device_id}.json").read_bytes())
         for device_id in ("psu", "controller")
     }
     if psu is not None:
@@ -216,9 +210,7 @@ def _admit_paths(paths: dict[str, Path], **kwargs: Any) -> AdmittedDocuments:
         bench_path=paths["bench"],
         binding_path=paths["binding"],
         commissioning_path=paths["commissioning"],
-        descriptor_paths={
-            device_id: paths[device_id] for device_id in ("psu", "controller")
-        },
+        descriptor_paths={device_id: paths[device_id] for device_id in ("psu", "controller")},
         now_wall=NOW_WALL,
         **kwargs,
     )
@@ -609,12 +601,8 @@ def test_f3_run_on_pinned_old_lattice_is_legal_and_floored(tmp_path: Path) -> No
             "limitations": ["simulator-only"],
         }
     ]
-    (lattice / "commissioning.json").write_text(
-        json.dumps(commissioning, indent=2)
-    )
-    commissioning_digest = hashlib.sha256(
-        (lattice / "commissioning.json").read_bytes()
-    ).hexdigest()
+    (lattice / "commissioning.json").write_text(json.dumps(commissioning, indent=2))
+    commissioning_digest = hashlib.sha256((lattice / "commissioning.json").read_bytes()).hexdigest()
     binding = json.loads((lattice / "run-binding.json").read_bytes())
     binding["commissioning"]["sha256"] = commissioning_digest
     (lattice / "run-binding.json").write_text(json.dumps(binding, indent=2))
@@ -636,9 +624,7 @@ def test_f3_run_on_pinned_old_lattice_is_legal_and_floored(tmp_path: Path) -> No
         # The in-floor lattice's run is legal (the guard retired); the
         # record thread is test_record_lane's G1 — here the FACTORY simply
         # builds (no version refusal).
-        factory = _build_run_factory(
-            lattice, SystemClock().now_iso, limits=QUOTA_LIMITS
-        )
+        factory = _build_run_factory(lattice, SystemClock().now_iso, limits=QUOTA_LIMITS)
         coordinator = factory("run-pin-floor-1", "principal-pin", binding_ref, store)
         assert coordinator is not None
 
@@ -650,9 +636,7 @@ def test_f3_run_on_pinned_old_lattice_is_legal_and_floored(tmp_path: Path) -> No
         below_ref = {
             "id": "req-below-floor-1",
             "version": "0.1.0",
-            "sha256": hashlib.sha256(
-                (below_dir / "run-binding.json").read_bytes()
-            ).hexdigest(),
+            "sha256": hashlib.sha256((below_dir / "run-binding.json").read_bytes()).hexdigest(),
         }
         # The spool path resolves every document from the content store:
         # store the mutated lattice's documents under their digests, and
@@ -727,9 +711,7 @@ def _copied_standards(tmp_path: Path, name: str) -> Path:
     return root / "standards"
 
 
-def _rewrite_policy(
-    corpus: Path, standard: str, mutate: Callable[[dict[str, Any]], None]
-) -> None:
+def _rewrite_policy(corpus: Path, standard: str, mutate: Callable[[dict[str, Any]], None]) -> None:
     manifest_path = corpus / "standards-manifest.json"
     manifest = json.loads(manifest_path.read_bytes())
     mutate(manifest["dependency_policy"]["standards"][standard])
@@ -745,9 +727,7 @@ def test_row2_yanked_execution_pin_carries_its_record(tmp_path: Path) -> None:
     corpus = _copied_standards(tmp_path, "yanked-corpus")
 
     def yank_010(row: dict[str, Any]) -> None:
-        row["yanked"] = {
-            "0.1.0": {"reason": "fold fixture: synthetic yank", "since": "2026-09-28"}
-        }
+        row["yanked"] = {"0.1.0": {"reason": "fold fixture: synthetic yank", "since": "2026-09-28"}}
 
     _rewrite_policy(corpus, "execution", yank_010)
     docs = _admit_010(contracts=corpus / "execution" / "0.2.0")
@@ -816,9 +796,9 @@ def test_row6b_leading_zero_pins_classify_never_carried_by_exact_string() -> Non
         record = classify("01.0.0")
         assert record.status == "unknown", record
         assert record.conformance == "non-conforming"
-        assert "never carried" in str(record.note) or "names no declared" in str(
+        assert "never carried" in str(record.note) or "names no declared" in str(record.note), (
             record.note
-        ), record.note
+        )
     # The distinction the exact-string rule buys: the true identifier is
     # retired; its zero-padded twin is merely unknown.
     execution = _classify_execution_pin("1.0.0")

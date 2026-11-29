@@ -239,9 +239,7 @@ def test_roundtrip_restore_parity_with_uncheckpointed_wal(tmp_path: Path) -> Non
     for index in range(5):
         store.append_event("bench.bench-a", {"type": "run_changed", "index": str(index)})
     for index in range(3):
-        store.append_event(
-            "bench.bench-b", {"type": "lease_state_changed", "index": str(index)}
-        )
+        store.append_event("bench.bench-b", {"type": "lease_state_changed", "index": str(index)})
     artifact_ids = [
         content.put_artifact(b"artifact-one", NOW_ISO),
         content.put_artifact(b"artifact-two-" * 64, NOW_ISO),
@@ -265,9 +263,7 @@ def test_roundtrip_restore_parity_with_uncheckpointed_wal(tmp_path: Path) -> Non
         "benches": {bid: store.get_bench(bid) for bid in ("bench-a", "bench-b")},
         "runs": {rid: store.get_run(rid) for rid in ("run-1", "run-2")},
         "run_states": {rid: store.get_run_state(rid) for rid in ("run-1", "run-2")},
-        "events": {
-            sid: store.read_events(sid) for sid in ("bench.bench-a", "bench.bench-b")
-        },
+        "events": {sid: store.read_events(sid) for sid in ("bench.bench-a", "bench.bench-b")},
         "artifact_digests": {
             aid: content.artifact_chunk(aid, 0, 64)["sha256"] for aid in artifact_ids
         },
@@ -292,9 +288,9 @@ def test_roundtrip_restore_parity_with_uncheckpointed_wal(tmp_path: Path) -> Non
         benches = {bid: reopened.get_bench(bid) for bid in ("bench-a", "bench-b")}
         assert benches == baseline["benches"]
         assert {rid: reopened.get_run(rid) for rid in ("run-1", "run-2")} == baseline["runs"]
-        assert {
-            rid: reopened.get_run_state(rid) for rid in ("run-1", "run-2")
-        } == baseline["run_states"]
+        assert {rid: reopened.get_run_state(rid) for rid in ("run-1", "run-2")} == baseline[
+            "run_states"
+        ]
         assert {
             sid: reopened.read_events(sid) for sid in ("bench.bench-a", "bench.bench-b")
         } == baseline["events"], "restored stream must match the baseline event-for-event"

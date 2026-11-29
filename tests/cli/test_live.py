@@ -73,9 +73,9 @@ def _combined(result: Result) -> str:
 
 def _handled(result: Result) -> None:
     """The failure was handled (exit + message), not a traceback-class exception."""
-    assert result.exception is None or isinstance(
-        result.exception, SystemExit
-    ), f"must be a handled error, not a traceback: {result.exception!r}"
+    assert result.exception is None or isinstance(result.exception, SystemExit), (
+        f"must be a handled error, not a traceback: {result.exception!r}"
+    )
 
 
 def _dead_port() -> int:
@@ -130,9 +130,7 @@ def gateway(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespac
         scopes={"stg:control"},
         expires_at=NOW_EPOCH + 3600,
     )
-    yield SimpleNamespace(
-        base=f"http://127.0.0.1:{port}", token=token, store_dir=store_dir
-    )
+    yield SimpleNamespace(base=f"http://127.0.0.1:{port}", token=token, store_dir=store_dir)
     server.should_exit = True
     thread.join(timeout=5)
     store.close()
@@ -176,9 +174,7 @@ def test_demo_gateway_mode_json_reaches_terminal_with_evidence(
 def test_demo_gateway_mode_text_names_outcome_and_is_not_a_simulation(
     gateway: SimpleNamespace,
 ) -> None:
-    result = CliRunner().invoke(
-        cli, ["demo", "--gateway", gateway.base, "--token", gateway.token]
-    )
+    result = CliRunner().invoke(cli, ["demo", "--gateway", gateway.base, "--token", gateway.token])
     assert result.exit_code == 0, _combined(result)
     assert "passed" in result.output
     assert "SIMULATION" not in result.output
@@ -239,9 +235,7 @@ def test_demo_fresh_install_default_scratch_is_removed() -> None:
 
 def test_demo_fresh_install_keep_retains_scratch(tmp_path: Path) -> None:
     scratch = tmp_path / "kept"
-    result = CliRunner().invoke(
-        cli, ["demo", "--scratch", str(scratch), "--keep", "--json"]
-    )
+    result = CliRunner().invoke(cli, ["demo", "--scratch", str(scratch), "--keep", "--json"])
     assert result.exit_code == 0, _combined(result)
     payload = json.loads(result.output)
     assert payload["kept"] is True

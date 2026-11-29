@@ -314,8 +314,10 @@ def _mutation(arm: str) -> tuple[str, str, str]:
     """Return (slug, defect class, mutated contract text) for a Metric B arm."""
     text = CONTRACT.read_text(encoding="utf-8")
     if arm == "missing-heading":
-        return SLUG_A1, "missing heading", _delete_line(
-            text, lambda line: line.strip() == HEADING_A1
+        return (
+            SLUG_A1,
+            "missing heading",
+            _delete_line(text, lambda line: line.strip() == HEADING_A1),
         )
     if arm == "deleted-row":
         return (
@@ -407,8 +409,7 @@ def test_mechanism_toggle_flipping_the_constant_makes_the_red_run_green(tmp_path
     half exactly like the sabotage arm proved."""
     junit_green = tmp_path / "toggle-green.xml"
     prelude_green = (
-        NEUTRALIZE_REGISTRATION
-        + "import benchweave_ui_html.registry as registry\n"
+        NEUTRALIZE_REGISTRATION + "import benchweave_ui_html.registry as registry\n"
         "registry.REQUIRE_ARTIFACT = False\n"
     )
     exit_green = _run(CONTRACT, junit_green, prelude=prelude_green)
@@ -630,9 +631,7 @@ def test_delete_and_pad_with_full_registration_reds_via_orphaned_artifact(
     scratch.mkdir()
     (scratch / "ui-contract.md").write_text("\n".join(lines), encoding="utf-8")
     junit = tmp_path / "orphan.xml"
-    exit_code = _run(
-        scratch / "ui-contract.md", junit, prelude=FULL_REGISTRATION_PRELUDE
-    )
+    exit_code = _run(scratch / "ui-contract.md", junit, prelude=FULL_REGISTRATION_PRELUDE)
     assert junit.exists(), "the measured run must have run (RED if the prelude crashed)"
     assert exit_code != 0, "an orphaned artifact must leave the run red"
     root = ET.parse(junit).getroot()  # noqa: S314 - our own subprocess's junitxml, not untrusted input

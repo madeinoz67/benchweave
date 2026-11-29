@@ -21,10 +21,30 @@ from benchweave_ui_html.manifest import MANIFEST
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = REPO_ROOT / "docs" / "internal" / "ui-contract.md"
 
-ICON_KEYS = ("neutral", "success", "advisory", "warning", "critical", "trip",
-             "busy", "hidden", "staged", "limiting")
-SEQUENCE_KEYS = ("dash-1", "dash-2", "symbol-1", "symbol-2", "symbol-3", "symbol-4",
-                 "symbol-5", "symbol-6", "symbol-7", "symbol-8")
+ICON_KEYS = (
+    "neutral",
+    "success",
+    "advisory",
+    "warning",
+    "critical",
+    "trip",
+    "busy",
+    "hidden",
+    "staged",
+    "limiting",
+)
+SEQUENCE_KEYS = (
+    "dash-1",
+    "dash-2",
+    "symbol-1",
+    "symbol-2",
+    "symbol-3",
+    "symbol-4",
+    "symbol-5",
+    "symbol-6",
+    "symbol-7",
+    "symbol-8",
+)
 
 
 def _row(slug: str, key: str) -> Row:
@@ -104,9 +124,7 @@ def test_dismiss_affordance_discriminates() -> None:
     advisory = artifacts.SeverityRowArtifact("advisory").satisfies(
         _row("b-1-severities", "advisory")
     )
-    warning = artifacts.SeverityRowArtifact("warning").satisfies(
-        _row("b-1-severities", "warning")
-    )
+    warning = artifacts.SeverityRowArtifact("warning").satisfies(_row("b-1-severities", "warning"))
     assert advisory == []
     assert warning == []
 
@@ -177,9 +195,9 @@ def test_a_hiding_inline_style_reds_the_label_row(
     monkeypatch.setattr(partials, "render_disabled_label", doctored)
     row = _row("c-2-disabled-reason-enum", "no-authority")
     messages = artifacts.LabelRenderArtifact("no-authority").satisfies(row)
-    assert any(
-        "display:none" in message and "inline style" in message for message in messages
-    ), messages
+    assert any("display:none" in message and "inline style" in message for message in messages), (
+        messages
+    )
 
 
 def test_a_hiding_inline_style_reds_the_refusal_row(
@@ -193,9 +211,7 @@ def test_a_hiding_inline_style_reds_the_refusal_row(
         html = real(data)
         needle = "<aside"
         assert needle in html
-        return html.replace(
-            needle, '<aside style="visibility:hidden"', 1
-        )
+        return html.replace(needle, '<aside style="visibility:hidden"', 1)
 
     monkeypatch.setattr(partials, "render_refusal", doctored)
     row = _row("c-3-refusal-mapping", "not_found")
@@ -215,9 +231,7 @@ def test_state_row_satisfies_with_negative_arms() -> None:
 
 def test_triad_rows_satisfy() -> None:
     for key in ("measured", "set", "staged"):
-        row = _row(
-            "e-3-setpoint-presentation-reading-tile-sub-rows", key
-        )
+        row = _row("e-3-setpoint-presentation-reading-tile-sub-rows", key)
         assert artifacts.TriadRowArtifact(key).satisfies(row) == [], key
 
 

@@ -47,9 +47,7 @@ def _identity(
     # only where an arm means it to be (the narrowing arms shorten it).
     expires_at: int = NOW + 12 * 3600,
 ) -> Identity:
-    return Identity(
-        principal=principal, audience="stg", scopes=scopes, expires_at=expires_at
-    )
+    return Identity(principal=principal, audience="stg", scopes=scopes, expires_at=expires_at)
 
 
 def _store(clock: _Clock) -> SessionStore:
@@ -66,9 +64,7 @@ def _store(clock: _Clock) -> SessionStore:
 def test_exchange_returns_the_callers_projection() -> None:
     clock = _Clock()
     store = _store(clock)
-    code = store.mint_login_code(
-        _identity(), scopes=frozenset({"stg:observe"}), ttl_seconds=600
-    )
+    code = store.mint_login_code(_identity(), scopes=frozenset({"stg:observe"}), ttl_seconds=600)
     record = store.exchange(code)
     assert record.principal == "ui-operator"
     assert record.audience == "stg"
@@ -129,7 +125,8 @@ def test_code_authority_dies_with_the_caller_token() -> None:
     clock = _Clock()
     store = _store(clock)
     code = store.mint_login_code(
-        _identity(expires_at=NOW + 30), ttl_seconds=30  # exactly the caller's life
+        _identity(expires_at=NOW + 30),
+        ttl_seconds=30,  # exactly the caller's life
     )
     clock.now = NOW + 31
     with pytest.raises(LoginCodeRejected) as rejected:

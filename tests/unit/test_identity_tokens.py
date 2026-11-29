@@ -10,9 +10,7 @@ SECRET = b"wp02-test-secret-not-a-credential"
 
 
 def test_round_trip_still_works() -> None:
-    token = issue(
-        SECRET, principal="p-1", audience="stg", scopes=("stg:observe",), expires_at=200
-    )
+    token = issue(SECRET, principal="p-1", audience="stg", scopes=("stg:observe",), expires_at=200)
     identity = validate(SECRET, token, audience="stg", now=100)
     assert identity.principal == "p-1"
     assert identity.scopes == frozenset({"stg:observe"})

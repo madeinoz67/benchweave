@@ -1,5 +1,6 @@
 # tests/contract/test_registry_fixtures.py
 """Fixture catalogue: committed artifacts are schema-valid and reproducible."""
+
 from __future__ import annotations
 
 import hashlib

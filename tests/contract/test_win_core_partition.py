@@ -138,18 +138,14 @@ def _run_script(manifest: Path, *args: str) -> subprocess.CompletedProcess[str]:
 
 def _windows_job_text(workflow_text: str) -> str:
     """The windows job's YAML block (from its key to the next job key)."""
-    match = re.search(
-        r"^  windows:\n(.*?)(?=^  [\w-]+:|\Z)", workflow_text, re.S | re.M
-    )
+    match = re.search(r"^  windows:\n(.*?)(?=^  [\w-]+:|\Z)", workflow_text, re.S | re.M)
     assert match is not None, "windows job block not found in ci.yml"
     return match.group(1)
 
 
 def _windows_job_text_full(workflow_text: str) -> str:
     """The windows-full job's YAML block."""
-    match = re.search(
-        r"^  windows-full:\n(.*?)(?=^  [\w-]+:|\Z)", workflow_text, re.S | re.M
-    )
+    match = re.search(r"^  windows-full:\n(.*?)(?=^  [\w-]+:|\Z)", workflow_text, re.S | re.M)
     assert match is not None, "windows-full job block not found in ci.yml"
     return match.group(1)
 
@@ -160,25 +156,16 @@ def _assert_windows_job_pins(job: str) -> None:
     Shared by the committed-tree pin and the doctored posture-loss arm so
     both exercise exactly the same assertions.
     """
-    assert "-m wincore" in job, (
-        "the windows job no longer runs the core selection (-m wincore)"
-    )
-    assert "timeout-minutes: 20" in job, (
-        "the windows job timeout is not the R5 20-minute value"
-    )
+    assert "-m wincore" in job, "the windows job no longer runs the core selection (-m wincore)"
+    assert "timeout-minutes: 20" in job, "the windows job timeout is not the R5 20-minute value"
     assert "continue-on-error: true" in job, (
-        "the windows job lost the evidence posture (continue-on-error on the "
-        "test step)"
+        "the windows job lost the evidence posture (continue-on-error on the test step)"
     )
     assert "--junitxml=windows-evidence.xml" in job, (
         "the windows job lost the junitxml evidence artifact"
     )
-    assert "Evidence summary" in job, (
-        "the windows job lost the evidence summary step"
-    )
-    assert "windows-evidence-junit" in job, (
-        "the windows job lost the junitxml artifact upload"
-    )
+    assert "Evidence summary" in job, "the windows job lost the evidence summary step"
+    assert "windows-evidence-junit" in job, "the windows job lost the junitxml artifact upload"
 
 
 COMPARISON_STEP_NAME = '"Expected-failures baseline comparison (issue 457)"'
@@ -215,8 +202,7 @@ def _assert_comparison_step_pin(job: str, junit_artifact: str) -> None:
         "the comparison step no longer runs the baseline comparison script"
     )
     assert f"--junit {junit_artifact}" in step, (
-        f"the comparison step no longer reads the lane's own artifact "
-        f"({junit_artifact})"
+        f"the comparison step no longer reads the lane's own artifact ({junit_artifact})"
     )
     assert not re.search(r"^\s*continue-on-error:", step, re.M), (
         "the comparison step carries continue-on-error — #457's strict "
@@ -234,9 +220,7 @@ def _with_comparison_step_forgiven(workflow_text: str, job_key: str) -> str:
     exercises.
     """
     lines = workflow_text.splitlines(keepends=True)
-    start = next(
-        i for i, line in enumerate(lines) if line.rstrip() == f"  {job_key}:"
-    )
+    start = next(i for i, line in enumerate(lines) if line.rstrip() == f"  {job_key}:")
     step_name_line = next(
         i
         for i in range(start, len(lines))
@@ -258,12 +242,8 @@ def _without_windows_job_posture(workflow_text: str) -> str:
     """
     lines = workflow_text.splitlines(keepends=True)
     try:
-        start = next(
-            i for i, line in enumerate(lines) if line.rstrip() == "  windows:"
-        )
-        end = next(
-            i for i, line in enumerate(lines) if line.rstrip() == "  windows-full:"
-        )
+        start = next(i for i, line in enumerate(lines) if line.rstrip() == "  windows:")
+        end = next(i for i, line in enumerate(lines) if line.rstrip() == "  windows-full:")
     except StopIteration as exc:
         raise AssertionError(
             "ci.yml job keys shifted — the doctored arm needs the "
@@ -333,21 +313,16 @@ def _doctored_manifest(tmp_path: Path, mutate: Any) -> Path:
     document = json.loads(MANIFEST.read_text(encoding="utf-8"))
     mutate(document)
     doctored = tmp_path / "win_core_manifest.doctored.json"
-    doctored.write_text(
-        json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8"
-    )
+    doctored.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return doctored
 
 
 def test_teeth_dropped_file_row_refuses(tmp_path: Path) -> None:
     """Dropping one file row reds --check (growth/shrinkage both refuse)."""
+
     def mutate(document: Any) -> None:
         files = document["files"]
-        victim = next(
-            key
-            for key, row in files.items()
-            if row["total"] > 0 and row["core"] == 0
-        )
+        victim = next(key for key, row in files.items() if row["total"] > 0 and row["core"] == 0)
         del files[victim]
 
     proc = _run_script(_doctored_manifest(tmp_path, mutate), "--check")
@@ -359,11 +334,10 @@ def test_teeth_dropped_file_row_refuses(tmp_path: Path) -> None:
 
 def test_teeth_bumped_core_count_refuses(tmp_path: Path) -> None:
     """A core-count row that disagrees with the live collection reds --check."""
+
     def mutate(document: Any) -> None:
         files = document["files"]
-        victim = next(
-            key for key, row in files.items() if row["core"] > 0
-        )
+        victim = next(key for key, row in files.items() if row["core"] > 0)
         files[victim]["core"] += 1
 
     proc = _run_script(_doctored_manifest(tmp_path, mutate), "--check")
@@ -377,6 +351,7 @@ def test_teeth_dropped_w1_map_row_refuses(tmp_path: Path) -> None:
     """Removing a w1_map row (probe hit intact) reds --check (the unmapped
     direction — the 2026-10-15 record addendum corrects AR-2's original
     text, which mislabeled this the dead-row check)."""
+
     def mutate(document: Any) -> None:
         w1_map = document["w1_map"]
         victim = sorted(w1_map)[0]
@@ -398,6 +373,7 @@ def test_teeth_added_fake_w1_map_row_refuses(tmp_path: Path) -> None:
     added row with no live win32/msvcrt probe hit must refuse with the
     drift exit (1), naming the dead row, not merely any nonzero exit.
     """
+
     def mutate(document: Any) -> None:
         document["w1_map"]["src/benchweave/no_such_dead_module.py"] = []
 
@@ -442,10 +418,7 @@ def test_spaced_filename_collect_row_refuses_fail_closed(tmp_path: Path) -> None
     )
     manifest = tree / "win_core_manifest.json"
     manifest.write_text(
-        json.dumps(
-            {"schema": "benchweave.win-core-manifest/1", "w1_map": {}, "files": {}}
-        )
-        + "\n",
+        json.dumps({"schema": "benchweave.win-core-manifest/1", "w1_map": {}, "files": {}}) + "\n",
         encoding="utf-8",
     )
     with _serial():
@@ -471,8 +444,7 @@ def test_spaced_filename_collect_row_refuses_fail_closed(tmp_path: Path) -> None
         f"{proc.stdout}\n{proc.stderr}"
     )
     assert "test_wa probe.py" in proc.stderr, (
-        "the refusal does not name the offending line:\n"
-        f"{proc.stdout}\n{proc.stderr}"
+        f"the refusal does not name the offending line:\n{proc.stdout}\n{proc.stderr}"
     )
 
 
@@ -549,7 +521,7 @@ def test_workflow_weekly_full_lane_pins_the_complement_run() -> None:
     """
     text = WORKFLOW.read_text(encoding="utf-8")
     job = _windows_job_text_full(text)
-    assert 'if: github.event_name == \'schedule\'' in job, (
+    assert "if: github.event_name == 'schedule'" in job, (
         "windows-full is not schedule-gated — it would run on every PR"
     )
     assert '-m "not timing and not browser"' in job, (
@@ -558,9 +530,7 @@ def test_workflow_weekly_full_lane_pins_the_complement_run() -> None:
     assert "continue-on-error: true" in job, (
         "windows-full lost the evidence posture (continue-on-error)"
     )
-    assert "windows-evidence-full-junit" in job, (
-        "windows-full lost its junitxml artifact upload"
-    )
+    assert "windows-evidence-full-junit" in job, "windows-full lost its junitxml artifact upload"
     _assert_comparison_step_pin(job, "windows-evidence-full.xml")
     # The schedule trigger exists and every OTHER job guards itself out of
     # the weekly run: schedule must execute exactly one job. The guard may
@@ -570,9 +540,7 @@ def test_workflow_weekly_full_lane_pins_the_complement_run() -> None:
         "the weekly cron trigger is absent or changed"
     )
     for name in ("gates", "timing", "browser", "systemd", "windows", "sdk-drift"):
-        match = re.search(
-            rf"^  {re.escape(name)}:\n(.*?)(?=^  [\w-]+:|\Z)", text, re.S | re.M
-        )
+        match = re.search(rf"^  {re.escape(name)}:\n(.*?)(?=^  [\w-]+:|\Z)", text, re.S | re.M)
         assert match is not None, f"job {name} vanished from ci.yml"
         assert "if: github.event_name != 'schedule'" in match.group(1), (
             f"job {name} lost its schedule guard — the weekly cron would run it"
@@ -586,14 +554,8 @@ def test_comparison_step_pin_fires_on_a_forgiven_verdict(job_key: str) -> None:
     pins are blind to this — the pytest step legitimately keeps one)."""
     text = WORKFLOW.read_text(encoding="utf-8")
     doctored = _with_comparison_step_forgiven(text, job_key)
-    job = (
-        _windows_job_text(doctored)
-        if job_key == "windows"
-        else _windows_job_text_full(doctored)
-    )
-    artifact = (
-        "windows-evidence.xml" if job_key == "windows" else "windows-evidence-full.xml"
-    )
+    job = _windows_job_text(doctored) if job_key == "windows" else _windows_job_text_full(doctored)
+    artifact = "windows-evidence.xml" if job_key == "windows" else "windows-evidence-full.xml"
     with pytest.raises(AssertionError, match="must not be forgiven"):
         _assert_comparison_step_pin(job, artifact)
 
@@ -602,9 +564,7 @@ def test_comparison_step_pin_fires_on_a_deleted_step() -> None:
     """Deleting the comparison step reds the step-scoped pin at the
     extraction assert — a lane without its strict verdict is not green."""
     text = WORKFLOW.read_text(encoding="utf-8").replace(
-        f"      - name: {COMPARISON_STEP_NAME}\n", "      - name: \"DELETED\"\n"
+        f"      - name: {COMPARISON_STEP_NAME}\n", '      - name: "DELETED"\n'
     )
     with pytest.raises(AssertionError, match="strict expected-failures verdict"):
-        _assert_comparison_step_pin(
-            _windows_job_text(text), "windows-evidence.xml"
-        )
+        _assert_comparison_step_pin(_windows_job_text(text), "windows-evidence.xml")

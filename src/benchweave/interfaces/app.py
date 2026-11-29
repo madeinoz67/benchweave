@@ -236,9 +236,7 @@ def _spool_documents(
         descriptor_paths[device_id] = spool_one(
             str(device["descriptor"]["sha256"]), f"descriptor-{device_id}.json"
         )
-        _spool_provider_document(
-            content, fixtures_dir, spool, str(device["descriptor"]["sha256"])
-        )
+        _spool_provider_document(content, fixtures_dir, spool, str(device["descriptor"]["sha256"]))
     (spool / "package-lock.json").write_bytes((fixtures_dir / "package-lock.json").read_bytes())
     settings_path = fixtures_dir / TRANSPORT_SETTINGS_FILENAME
     connections_path = fixtures_dir / PROVIDER_CONNECTIONS_FILENAME
@@ -255,9 +253,7 @@ def _spool_documents(
     # POST refusal. The startup lane's loader failure is the startup
     # refusal; the two lanes' failure shapes are disclosed, not shared.
     ack_path = fixtures_dir / "operator-acknowledgements.json"
-    acknowledgements = (
-        load_operator_acknowledgements(ack_path) if ack_path.is_file() else None
-    )
+    acknowledgements = load_operator_acknowledgements(ack_path) if ack_path.is_file() else None
     return {
         "procedure_path": spool_one(str(binding["procedure"]["sha256"]), "procedure.json"),
         "policy_path": spool_one(str(binding["policy"]["sha256"]), "policy.json"),
@@ -268,9 +264,7 @@ def _spool_documents(
         ),
         "descriptor_paths": descriptor_paths,
         "provider_settings": settings_path if settings_path.is_file() else None,
-        "provider_connections": (
-            connections_path if connections_path.is_file() else None
-        ),
+        "provider_connections": (connections_path if connections_path.is_file() else None),
         "operator_acknowledgements": acknowledgements,
     }
 
@@ -362,9 +356,7 @@ def _recover_interrupted_runs(
         # its own writer; no quota envelope is needed to only reclaim).
         CaptureStagingStore(store).reclaim_orphans(now_iso())
         return []
-    coordinator = RunCoordinator(
-        store, {}, SystemClock(), SystemClock(), docs, contracts=contracts
-    )
+    coordinator = RunCoordinator(store, {}, SystemClock(), SystemClock(), docs, contracts=contracts)
     sweep = coordinator.recover_interrupted()
     recovered = sweep.recovered
     # D13 crash-window reconciliation rides the same startup path: a §9
@@ -391,13 +383,12 @@ def _recover_interrupted_runs(
         record = run["terminal"] if run is not None else None
         outcome = str(record.get("body_outcome")) if record is not None else ""
         reason = (
-            RECOVERY_RUN_CHANGED_REASON
-            if outcome == "interrupted"
-            else RECOVERY_PROJECTION_REASON
+            RECOVERY_RUN_CHANGED_REASON if outcome == "interrupted" else RECOVERY_PROJECTION_REASON
         )
         _LOG.info(
             "run_changed (recovery) run_id=%s reason=%s",
-            run_id, reason,
+            run_id,
+            reason,
         )
         append_bench_event(
             store,
@@ -418,7 +409,8 @@ def _recover_interrupted_runs(
         store.put_run_state(run_id, bench_id, "terminal", now_iso())
         _LOG.info(
             "run_changed (recovery-contained) run_id=%s reason=%s",
-            run_id, RECOVERY_CONTAINED_REASON,
+            run_id,
+            RECOVERY_CONTAINED_REASON,
         )
         append_bench_event(
             store,
@@ -508,9 +500,7 @@ class _RetainingCoordinator(RunCoordinator):
             # drifted bench.
             prepared.monitor.on_violation = lambda fresh, _now: (
                 prepared.monitor.cause_reasons.extend(
-                    reason
-                    for reason in fresh
-                    if reason not in prepared.monitor.cause_reasons
+                    reason for reason in fresh if reason not in prepared.monitor.cause_reasons
                 )
             )
             try:
@@ -660,8 +650,7 @@ def _require_registry_session(session: RegistrySession | None) -> RegistrySessio
     """
     if session is None:
         raise RuntimeError(
-            "run activation invariant violated: bridge plan without a "
-            "registry session"
+            "run activation invariant violated: bridge plan without a registry session"
         )
     return session
 
@@ -692,9 +681,7 @@ def _provider_window_approvals(
             continue  # admission's provider_not_admitted: row owns this fact
         approval = entry.document.get("approval")
         expires = approval.get("expires_at") if isinstance(approval, dict) else None
-        approvals.append(
-            (f"descriptor[{device['id']}]", str(provider_id), expires)
-        )
+        approvals.append((f"descriptor[{device['id']}]", str(provider_id), expires))
     return approvals
 
 
@@ -731,9 +718,7 @@ def _device_plans(
         descriptor = document["content"]
         integration = descriptor.get("integration") or {}
         if integration.get("mode") == "adapter":
-            closure = commissioned_device_closure(
-                registry_session, bench_id, device, descriptor
-            )
+            closure = commissioned_device_closure(registry_session, bench_id, device, descriptor)
             if closure is not None:
                 plans[device_id] = _BridgePlan(closure, descriptor, digest)
                 continue
@@ -756,7 +741,9 @@ def _device_plans(
                 "adapter-mode descriptor has no commissioned closure for its "
                 "declared generation; the simulation-declared bench runs the "
                 "committed sim plugin",
-                device_id, run_id, bench_id,
+                device_id,
+                run_id,
+                bench_id,
             )
             fallback = _SimPlan(sim_names[device_id])
             fallback.disclosure = (
@@ -842,8 +829,7 @@ def _build_run_factory(
             docs.procedure,
             docs.commissioning,
             now_wall=now_iso(),
-            lease_present=bool(run_row)
-            and str((run_row or {}).get("authority")) == "lease",
+            lease_present=bool(run_row) and str((run_row or {}).get("authority")) == "lease",
         )
         # The provider-grant window gate's WORKER layer (issue #568, CTL-12)
         # — the authoritative call beside the unattended grant's, over the
@@ -940,6 +926,7 @@ def _build_run_factory(
                         context_key=context_key,
                         reading_sinks=sinks,
                     )
+
                     def dataset_factory(
                         controller: Any,
                         *,
@@ -1123,9 +1110,7 @@ def create_app(
         contracts=contracts,
     )
 
-    mcp_server = build_mcp(
-        operations, secret=secret, now_epoch=now_epoch, limits=limits, gate=gate
-    )
+    mcp_server = build_mcp(operations, secret=secret, now_epoch=now_epoch, limits=limits, gate=gate)
     mcp_app = mcp_server.http_app(path="/mcp")
 
     # Issue #422 inc3: the supervision surface exists ONLY on an armed
@@ -1166,11 +1151,7 @@ def create_app(
         # stop path's label-first hold cross-check (§2.4, F6 fold) reads
         # exactly this field.
         db_file = _store_db_path(store)
-        effective_label = (
-            hold_label
-            if hold_label is not None
-            else f"gateway {gateway_id}"
-        )
+        effective_label = hold_label if hold_label is not None else f"gateway {gateway_id}"
         hold = StoreHold(db_file, label=effective_label) if db_file else None
         if hold is not None:
             hold.acquire()
@@ -1272,9 +1253,7 @@ def create_app(
                 store=store,
                 write_gate=gate,
                 streams_closing=(
-                    supervision_surface.streams_closing
-                    if supervision_surface is not None
-                    else None
+                    supervision_surface.streams_closing if supervision_surface is not None else None
                 ),
             ),
         )

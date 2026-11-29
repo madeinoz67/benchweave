@@ -232,9 +232,7 @@ def test_known_uncertainty_requirement_refuses_derived_samples(tmp_path: Path) -
 
     def mutate(graph: dict[str, Any]) -> None:
         _derived_procedure(graph)
-        sample = next(
-            step for step in graph["procedure"]["steps"] if step["id"] == "rail"
-        )
+        sample = next(step for step in graph["procedure"]["steps"] if step["id"] == "rail")
         sample["require_known_uncertainty"] = True
 
     body, _docs, _ledger = _run(tmp_path, mutate)
@@ -266,9 +264,7 @@ class _HugeIntPlugin:
 
     def dispatch(self, request: Any, *, deadline_ns: int) -> Any:
         if request.arguments.get("action_id") != "otdp.dc_psu.measure/1.0.0":
-            return OperationResult.ok(
-                request.operation_id, request.verb, {"result": {"ok": True}}
-            )
+            return OperationResult.ok(request.operation_id, request.verb, {"result": {"ok": True}})
         dataset = {
             "dataset_id": "dataset-huge-int",
             "kind": "scalar_set",
@@ -312,9 +308,7 @@ class _HugeIntPlugin:
             "status": "complete",
             "context": {},
         }
-        return OperationResult.ok(
-            request.operation_id, request.verb, {"result": dataset}
-        )
+        return OperationResult.ok(request.operation_id, request.verb, {"result": dataset})
 
 
 def test_huge_int_element_ends_the_step_typed_not_an_escape(tmp_path: Path) -> None:
@@ -404,9 +398,7 @@ class _MarkerPoisonPlugin:
 
     def dispatch(self, request: Any, *, deadline_ns: int) -> Any:
         if request.arguments.get("action_id") != "otdp.dc_psu.measure/1.0.0":
-            return OperationResult.ok(
-                request.operation_id, request.verb, {"result": {"ok": True}}
-            )
+            return OperationResult.ok(request.operation_id, request.verb, {"result": {"ok": True}})
         dataset = {
             "dataset_id": "dataset-marker-poison",
             "kind": "scalar_set",
@@ -436,9 +428,7 @@ class _MarkerPoisonPlugin:
             "status": "complete",
             "context": {},
         }
-        return OperationResult.ok(
-            request.operation_id, request.verb, {"result": dataset}
-        )
+        return OperationResult.ok(request.operation_id, request.verb, {"result": dataset})
 
 
 def test_marker_poison_is_contained_as_derivation_invalid(tmp_path: Path) -> None:
@@ -482,9 +472,7 @@ def test_marker_poison_is_contained_as_derivation_invalid(tmp_path: Path) -> Non
     assert "DerivationRefused" in body.reasons[-1], body.reasons
 
 
-def test_unexpected_derivation_exception_is_contained(
-    tmp_path: Path, monkeypatch: Any
-) -> None:
+def test_unexpected_derivation_exception_is_contained(tmp_path: Path, monkeypatch: Any) -> None:
     """RB2 containment ruling: ANY exception at the seam ends the body.
 
     An unexpected exception (not a typed refusal) escaping _apply_derivation

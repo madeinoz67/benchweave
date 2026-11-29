@@ -27,7 +27,12 @@ from _harness import ROOT, Graph, readmit_mutated
 from benchweave.control.documents import AdmissionRejected
 
 SIM_SCOPE_DESCRIPTOR = (
-    ROOT / "plugins" / "benchweave" / "sim_scope" / "src" / "benchweave_sim_scope"
+    ROOT
+    / "plugins"
+    / "benchweave"
+    / "sim_scope"
+    / "src"
+    / "benchweave_sim_scope"
     / "descriptor.json"
 )
 
@@ -41,9 +46,7 @@ def _swap_in_sim_scope(graph: dict[str, Any]) -> None:
     device["descriptor"]["version"] = scope["descriptor_version"]
 
 
-def _mutated_scope(
-    mutate: Callable[[dict[str, Any]], None]
-) -> Callable[[Graph], None]:
+def _mutated_scope(mutate: Callable[[dict[str, Any]], None]) -> Callable[[Graph], None]:
     def mutate_graph(graph: Graph) -> None:
         _swap_in_sim_scope(graph)
         mutate(graph["descriptors"]["psu"])
@@ -91,25 +94,17 @@ def test_issued_map_names_declared_action(tmp_path: Path) -> None:
 
 def test_issued_map_unknown_action_refused(tmp_path: Path) -> None:
     def mutate(descriptor: dict[str, Any]) -> None:
-        descriptor["x-stg-issued-inputs"] = {
-            "otdp.dc_psu.configure/1.0.0": ["configuration_id"]
-        }
+        descriptor["x-stg-issued-inputs"] = {"otdp.dc_psu.configure/1.0.0": ["configuration_id"]}
 
-    with pytest.raises(
-        AdmissionRejected, match=r"schema: descriptor\[psu\] issued_map:"
-    ):
+    with pytest.raises(AdmissionRejected, match=r"schema: descriptor\[psu\] issued_map:"):
         readmit_mutated(tmp_path, _mutated_scope(mutate))
 
 
 def test_issued_map_fields_must_be_strings(tmp_path: Path) -> None:
     def mutate(descriptor: dict[str, Any]) -> None:
-        descriptor["x-stg-issued-inputs"] = {
-            "otdp.oscilloscope.configure/1.0.0": [123]
-        }
+        descriptor["x-stg-issued-inputs"] = {"otdp.oscilloscope.configure/1.0.0": [123]}
 
-    with pytest.raises(
-        AdmissionRejected, match=r"schema: descriptor\[psu\] issued_map:"
-    ):
+    with pytest.raises(AdmissionRejected, match=r"schema: descriptor\[psu\] issued_map:"):
         readmit_mutated(tmp_path, _mutated_scope(mutate))
 
 
@@ -141,13 +136,9 @@ def test_issued_map_on_action_without_input_surface_refused(tmp_path: Path) -> N
     no inputs, so no field may be marked issued for it."""
 
     def mutate(descriptor: dict[str, Any]) -> None:
-        descriptor["x-stg-issued-inputs"] = {
-            "otdp.oscilloscope.arm/1.0.0": ["anything"]
-        }
+        descriptor["x-stg-issued-inputs"] = {"otdp.oscilloscope.arm/1.0.0": ["anything"]}
 
-    with pytest.raises(
-        AdmissionRejected, match=r"schema: descriptor\[psu\] issued_map:"
-    ):
+    with pytest.raises(AdmissionRejected, match=r"schema: descriptor\[psu\] issued_map:"):
         readmit_mutated(tmp_path, _mutated_scope(mutate))
 
 
@@ -157,9 +148,7 @@ def test_duplicate_parameter_name_refused(tmp_path: Path) -> None:
     def mutate(descriptor: dict[str, Any]) -> None:
         descriptor["parameters"].append(copy.deepcopy(descriptor["parameters"][0]))
 
-    with pytest.raises(
-        AdmissionRejected, match=r"schema: descriptor\[psu\] S01: parameter names"
-    ):
+    with pytest.raises(AdmissionRejected, match=r"schema: descriptor\[psu\] S01: parameter names"):
         readmit_mutated(tmp_path, _mutated_scope(mutate))
 
 
@@ -175,9 +164,7 @@ def test_reversed_range_refused(tmp_path: Path) -> None:
             if parameter["name"] == "ch1_offset_v":
                 parameter["range"] = [10.0, -10.0]
 
-    with pytest.raises(
-        AdmissionRejected, match=r"schema: descriptor\[psu\] S02: parameter bounds"
-    ):
+    with pytest.raises(AdmissionRejected, match=r"schema: descriptor\[psu\] S02: parameter bounds"):
         readmit_mutated(tmp_path, _mutated_scope(mutate))
 
 
@@ -192,9 +179,7 @@ def test_stale_otdp_version_refused(tmp_path: Path) -> None:
     def mutate(descriptor: dict[str, Any]) -> None:
         descriptor["otdp_version"] = "0.1.0"
 
-    with pytest.raises(
-        AdmissionRejected, match=r"^operator_ack_required: standard_nonconforming:"
-    ):
+    with pytest.raises(AdmissionRejected, match=r"^operator_ack_required: standard_nonconforming:"):
         readmit_mutated(tmp_path, _mutated_scope(mutate))
 
 

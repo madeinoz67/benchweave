@@ -7,6 +7,7 @@ and dispatches the same configure vector the contract suite pins. The
 admission clock is fixed (fixtures expire 2027-09-11); loader clock defaults
 are real time observed only through deadlines generous by construction.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -267,9 +268,7 @@ def test_load_plugin_from_cache(tmp_path: Path) -> None:
 
     plugin.plugin_open(_NullServices())
     try:
-        configured = plugin.dispatch(
-            _invoke(CONFIGURE_ACTION, CONFIGURE_INPUT), deadline_ns=10**12
-        )
+        configured = plugin.dispatch(_invoke(CONFIGURE_ACTION, CONFIGURE_INPUT), deadline_ns=10**12)
         assert configured.status.value == "ok"
         assert configured.data["result"]["configuration_id"] == "cfg-1"
         reading = plugin.dispatch(
@@ -345,9 +344,7 @@ def test_load_refuses_module_without_factory(tmp_path: Path) -> None:
     assert exc.value.reason == "unsupported_plugin_module"
 
 
-def test_load_rejects_tampered_cache_entry(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_load_rejects_tampered_cache_entry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Final-fix wave 2: exec-time integrity — the entry file's on-disk bytes
     are re-hashed against the manifest inventory's pinned digest BEFORE
     importlib executes anything; a cache tampered after admission is refused

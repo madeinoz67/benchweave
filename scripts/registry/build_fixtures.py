@@ -11,6 +11,7 @@ The keyless builders (canonical JSON, reproducible payloads, manifest/status
 documents, common members) live in ``registry_common`` so the keyless dev
 publisher can share them without importing this module's signing stack.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -252,8 +253,11 @@ def main() -> None:
         provides={"profile_ids": [], "descriptor_ids": ["benchweave:sim-psu:1.0.0"]},
         device_targets=[_device_target("sim-psu-clone", "benchweave:sim-psu:1.0.0")],
         deps=[
-            _dep("origin-main", "benchweave/sim-psu-descriptor",
-                 sha_of("origin-main", "benchweave/sim-psu-descriptor"))
+            _dep(
+                "origin-main",
+                "benchweave/sim-psu-descriptor",
+                sha_of("origin-main", "benchweave/sim-psu-descriptor"),
+            )
         ],
         members=_common_members() + _impl_extras() + _plugin_members("sim_psu"),
     )

@@ -163,9 +163,7 @@ def test_n1b_mixed_listing_names_only_the_gateway_tag(
 
 
 @pytest.mark.parametrize("tag", ["v0.9.0rc1", "v1.0.0b2"])
-def test_n2_pre_release_suffixed_tags_pass(
-    monkeypatch: pytest.MonkeyPatch, tag: str
-) -> None:
+def test_n2_pre_release_suffixed_tags_pass(monkeypatch: pytest.MonkeyPatch, tag: str) -> None:
     assert _release_tags_with_listing(monkeypatch, [tag]) == []
 
 
@@ -449,9 +447,7 @@ def test_f1_active_otdp_schema_follows_the_current_corpus_into_dev(tmp_path: Pat
 
 
 def test_f3_registration_without_a_dev_entry_refuses() -> None:
-    yml_no_dev = YML_WITH_V040.replace(
-        "  - tag: dev\n    label: dev\n    prerelease: true\n", ""
-    )
+    yml_no_dev = YML_WITH_V040.replace("  - tag: dev\n    label: dev\n    prerelease: true\n", "")
     assert "dev" not in _asm.yml_version_tags(yml_no_dev)
     with pytest.raises(SystemExit, match=r"dev"):
         _asm.check_registration(["v0.4.0"], yml_no_dev, {"v0.4.0": YML_WITH_V040})

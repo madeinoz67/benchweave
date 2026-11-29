@@ -67,7 +67,7 @@ def _declares_model_pin(frontmatter: list[str]) -> bool:
         if hash_at != -1:
             rest = rest[:hash_at]
         value = rest.strip()
-        if value in ("", "''", '\"\"'):
+        if value in ("", "''", '""'):
             continue
         if value.lower() in _NULL_SENTINELS:
             continue
@@ -94,7 +94,7 @@ def test_every_agent_definition_declares_a_model_pin() -> None:
     "line",
     [
         "model:",
-        "model: \"\"",
+        'model: ""',
         "model: ''",
         "model: null",
         "model: ~",

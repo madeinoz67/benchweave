@@ -62,9 +62,9 @@ def test_low6_the_embedded_policy_block_is_the_validated_bytes(
     monkeypatch.setattr(export_module, "_policy_document", tampering_embed)
     manifest_path = export_bundle(root, out)
     embedded = json.loads(manifest_path.read_bytes())["dependency_policy"]
-    assert (
-        embedded["standards"]["otdp"].get("note") != "tampered between validate and embed"
-    ), "the bundle embedded bytes the loader never validated"
+    assert embedded["standards"]["otdp"].get("note") != "tampered between validate and embed", (
+        "the bundle embedded bytes the loader never validated"
+    )
 
 
 def test_canonical_json_is_sorted_compact_and_lf_terminated() -> None:
@@ -98,9 +98,7 @@ def test_bundle_carries_one_entry_per_carried_version(tmp_path: Path) -> None:
     dependency_policy block travels verbatim (PKG-1)."""
     manifest_path = export_bundle(ROOT, tmp_path)
     bundle = json.loads(manifest_path.read_bytes())
-    served = {
-        (str(row["id"]), str(row["version"])): row for row in bundle["standards"]
-    }
+    served = {(str(row["id"]), str(row["version"])): row for row in bundle["standards"]}
     assert set(served) == {
         ("otdp", "0.2.0"),
         ("otdp", "0.2.1"),
@@ -129,9 +127,7 @@ def test_bundle_carries_one_entry_per_carried_version(tmp_path: Path) -> None:
     assert served[("otdp", "0.2.0")]["yanked"] is False
     assert served[("otdp", "0.2.2")]["yanked"] is False
     active_rows = {
-        (str(row["id"]), str(row["version"]))
-        for row in bundle["standards"]
-        if row.get("active")
+        (str(row["id"]), str(row["version"])) for row in bundle["standards"] if row.get("active")
     }
     manifest = json.loads((ROOT / "standards/standards-manifest.json").read_bytes())
     assert active_rows == {
@@ -192,9 +188,7 @@ def test_bundle_covers_every_normative_file(tmp_path: Path) -> None:
         expected |= _bundle_paths(entry)
     assert expected <= listed
     corpus = json.loads((ROOT / "standards/corpus-manifest.json").read_bytes())
-    served = {
-        (str(row["id"]), str(row["version"])) for row in bundle["standards"]
-    }
+    served = {(str(row["id"]), str(row["version"])) for row in bundle["standards"]}
     from benchweave.standards.manifest import carried_versions, load_dependency_policy
 
     policy = load_dependency_policy(ROOT)
@@ -230,8 +224,7 @@ def test_export_carries_no_dev_head_bytes(tmp_path: Path) -> None:
     document = json.loads((ROOT / "standards/standards-manifest.json").read_bytes())
     entry = next(e for e in document["standards"] if e["id"] == "otdp")
     descriptor = next(
-        p for p in entry["normative"]
-        if Path(p).name == "otdp-device-descriptor.schema.json"
+        p for p in entry["normative"] if Path(p).name == "otdp-device-descriptor.schema.json"
     )
     # The head targets one patch above whatever the live tree carries, so
     # the pin holds on both headless and headed checkouts.
@@ -250,9 +243,7 @@ def test_export_carries_no_dev_head_bytes(tmp_path: Path) -> None:
     # validates policy rows against the manifest's ids, issue #203 slice 1).
     document["dependency_policy"] = {
         "policy_version": 1,
-        "standards": {
-            entry["id"]: {"range": ">=0.1.0,<1.0.0", "yanked": {}, "retired": []}
-        },
+        "standards": {entry["id"]: {"range": ">=0.1.0,<1.0.0", "yanked": {}, "retired": []}},
     }
     for relative in (descriptor, dev_descriptor):
         target = root / relative
@@ -260,9 +251,7 @@ def test_export_carries_no_dev_head_bytes(tmp_path: Path) -> None:
         shutil.copyfile(ROOT / descriptor, target)
     corpus = json.loads((ROOT / "standards/corpus-manifest.json").read_bytes())
     active_row = next(
-        row
-        for row in corpus["files"]
-        if row["path"] == descriptor.removeprefix("standards/")
+        row for row in corpus["files"] if row["path"] == descriptor.removeprefix("standards/")
     )
     dev_row = dict(active_row)
     dev_row["path"] = dev_descriptor.removeprefix("standards/")
@@ -280,9 +269,7 @@ def test_export_carries_no_dev_head_bytes(tmp_path: Path) -> None:
     listed = {f["path"] for s in bundle["standards"] for f in s["files"]}
     assert listed == {descriptor.removeprefix("standards/")}, listed
     # Segment-level, not substring: "otdp-device-descriptor" contains "-dev".
-    assert not any(
-        part.endswith("-dev") for path in listed for part in path.split("/")
-    )
+    assert not any(part.endswith("-dev") for path in listed for part in path.split("/"))
     exported_files = {
         # Bundle listing rows are '/'-separated (#138, #207).
         p.relative_to(tmp_path / "out" / "files").as_posix()
@@ -308,9 +295,7 @@ def test_export_refuses_normative_paths_that_collide_in_the_bundle(tmp_path: Pat
     # descriptor stays named (and pinned) so identity validation passes and the
     # collision is the defect that fires.
     descriptor = next(
-        p
-        for p in entry["normative"]
-        if Path(p).name == "otdp-device-descriptor.schema.json"
+        p for p in entry["normative"] if Path(p).name == "otdp-device-descriptor.schema.json"
     )
     entry["normative"] = [
         descriptor,
@@ -320,9 +305,7 @@ def test_export_refuses_normative_paths_that_collide_in_the_bundle(tmp_path: Pat
     document["standards"] = [entry]
     document["dependency_policy"] = {
         "policy_version": 1,
-        "standards": {
-            entry["id"]: {"range": ">=0.1.0,<1.0.0", "yanked": {}, "retired": []}
-        },
+        "standards": {entry["id"]: {"range": ">=0.1.0,<1.0.0", "yanked": {}, "retired": []}},
     }
     shutil.copy(
         ROOT / "src/benchweave/presentation/contracts.py",
@@ -500,9 +483,7 @@ def test_two_carried_plugin_ui_versions_dedupe_the_parity_code_row(
         root / "src/benchweave/presentation/contracts.py",
     )
     corpus = json.loads((root / "standards/corpus-manifest.json").read_bytes())
-    template_rows = [
-        row for row in corpus["files"] if row["path"].startswith("plugin-ui/0.4.0/")
-    ]
+    template_rows = [row for row in corpus["files"] if row["path"].startswith("plugin-ui/0.4.0/")]
     assert template_rows, "the seed corpus carries plugin-ui/0.4.0 rows"
     for row in template_rows:
         relative = row["path"].replace("plugin-ui/0.4.0/", "plugin-ui/0.4.1/")
@@ -523,18 +504,17 @@ def test_two_carried_plugin_ui_versions_dedupe_the_parity_code_row(
     export_bundle(root, out)  # dedupe, not a collision: the export succeeds
 
     document = json.loads((out / "bundle-manifest.json").read_bytes())
-    plugin_rows = {
-        row["version"]: row for row in document["standards"] if row["id"] == "plugin-ui"
-    }
+    plugin_rows = {row["version"]: row for row in document["standards"] if row["id"] == "plugin-ui"}
     assert set(plugin_rows) == {"0.4.0", "0.4.1"}  # both carried versions ride
     for version, row in plugin_rows.items():
         assert row["active"] is (version == "0.4.0")
         paths = {file["path"] for file in row["files"]}
         assert "plugin-ui/contracts.py" in paths, f"the {version} row's set is complete"
     code = out / "files/plugin-ui/contracts.py"
-    assert code.is_file() and code.read_bytes() == (
-        root / "src/benchweave/presentation/contracts.py"
-    ).read_bytes()
+    assert (
+        code.is_file()
+        and code.read_bytes() == (root / "src/benchweave/presentation/contracts.py").read_bytes()
+    )
 
 
 @pytest.mark.wincore

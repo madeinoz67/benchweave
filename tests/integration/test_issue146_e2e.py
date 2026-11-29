@@ -323,17 +323,14 @@ def _publish_evidence_rows(store: Any, run_id: str) -> int:
     every run's rows (one state.db per harness)."""
     return int(
         store.connection.execute(
-            "SELECT COUNT(*) FROM evidence WHERE kind = 'dataset'"
-            " AND content_ref_json LIKE ?",
-            (f'%ds:op:{run_id}:%',),
+            "SELECT COUNT(*) FROM evidence WHERE kind = 'dataset' AND content_ref_json LIKE ?",
+            (f"%ds:op:{run_id}:%",),
         ).fetchone()[0]
     )
 
 
 def _published_artifacts(store: Any) -> int:
-    return int(
-        store.connection.execute("SELECT COUNT(*) FROM artifacts").fetchone()[0]
-    )
+    return int(store.connection.execute("SELECT COUNT(*) FROM artifacts").fetchone()[0])
 
 
 def test_issue146_e2e_thirty_runs_through_the_real_activation_path(
@@ -361,12 +358,13 @@ def test_issue146_e2e_thirty_runs_through_the_real_activation_path(
             assert record["body_outcome"] == "completed", (index, record)
             assert _publish_evidence_rows(store, run_id) == 1, index
             assert _published_artifacts(store) >= 2, index  # payload + manifest rows
-            assert len(adapter.published) == 1 and adapter.published[0].startswith(
-                "ds:op:"
-            ), (index, adapter.published)
+            assert len(adapter.published) == 1 and adapter.published[0].startswith("ds:op:"), (
+                index,
+                adapter.published,
+            )
             # The sample assertion resolved: an invalid sample fails its
             # step (and the body), so outcome==passed already proves it —
-# and the step's durable event carries the sample verdict.
+            # and the step's durable event carries the sample verdict.
             sample_events = store.connection.execute(
                 "SELECT COUNT(*) FROM events WHERE event_json LIKE"
                 " '%assert-voltage%' AND event_json LIKE '%sample%'"
@@ -379,6 +377,7 @@ def test_issue146_e2e_thirty_runs_through_the_real_activation_path(
                 steady_ms.append(wall_ms)
         finally:
             store.close()
+
     # Disclosure measurements (§7: reported, no gate): whole-run wall time
     # first-use vs steady-state (the I5 constraints-validator compile and
     # the first-bridge warm path live in the first-use number).
@@ -422,7 +421,7 @@ def test_issue146_e2e_mutation_battery(tmp_path: Path, mode: str) -> None:
         "        started = _time.perf_counter()\n"
         "        admitted = await self.services.dataset_publish(manifest, context)\n"
         "        self.publish_timings_ms.append((_time.perf_counter() - started) * 1000)\n"
-        "        self.published.append(admitted[\"dataset_id\"])\n"
+        '        self.published.append(admitted["dataset_id"])\n'
         "        return admitted"
     )
     source = DATASET_ADAPTER_SOURCE.replace(anchor, _MUTATIONS[mode])
@@ -456,26 +455,25 @@ _MUTATIONS: dict[str, str] = {
     # R2's unpublished arm: the adapter returns a dataset it never
     # published through dataset_publish.
     "unpublished-dataset": (
-        "        self.published.append(manifest[\"dataset_id\"])\n"
-        "        return manifest"
+        '        self.published.append(manifest["dataset_id"])\n        return manifest'
     ),
     # R8's divergent arm: publish once, then return a mutated manifest.
     "divergent-republish": (
         "        admitted = await self.services.dataset_publish(manifest, context)\n"
-        "        self.published.append(admitted[\"dataset_id\"])\n"
-        "        admitted[\"status\"] = \"partial\"\n"
+        '        self.published.append(admitted["dataset_id"])\n'
+        '        admitted["status"] = "partial"\n'
         "        return admitted"
     ),
     # R2's identity arm: the manifest carries a foreign dataset id.
     "wrong-dataset-id": (
-        "        manifest[\"dataset_id\"] = \"ds:somewhere-else\"\n"
-        "        self.published.append(manifest[\"dataset_id\"])\n"
+        '        manifest["dataset_id"] = "ds:somewhere-else"\n'
+        '        self.published.append(manifest["dataset_id"])\n'
         "        return manifest"
     ),
     # R6's envelope arm: an extra key in the invoke data envelope.
     "malformed-envelope": (
         "        admitted = await self.services.dataset_publish(manifest, context)\n"
-        "        self.published.append(admitted[\"dataset_id\"])\n"
-        "        return {\"extra\": True, **admitted}"
+        '        self.published.append(admitted["dataset_id"])\n'
+        '        return {"extra": True, **admitted}'
     ),
 }

@@ -68,9 +68,11 @@ def test_the_ten_behaviour_rows_are_registered_and_green() -> None:
 
     registry.REGISTRY.clear()
     artifacts.ensure_registered()
-    rows = {row.row_id: row for table in
-            parse_contract(CONTRACT.read_text(encoding="utf-8"), MANIFEST).tables
-            for row in table.body}
+    rows = {
+        row.row_id: row
+        for table in parse_contract(CONTRACT.read_text(encoding="utf-8"), MANIFEST).tables
+        for row in table.body
+    }
     behaviour_slugs = {"b-2-state-rules", "b-4-staleness", "c-1-safety-rules"}
     behaviour = {row_id for row_id in rows if row_id.split("::")[0] in behaviour_slugs}
     assert len(behaviour) == 10, sorted(behaviour)

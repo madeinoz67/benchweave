@@ -44,14 +44,16 @@ def test_split_items_over_plain_unwrapped_cells() -> None:
         ("data-variant", "data-variant", "present", None),
         ("type=number", "type", "equals", "number"),
         ("aria-label=Traces", "aria-label", "equals", "Traces"),
-        ("aria-label~=(hidden by presentation preference)", "aria-label", "contains",
-         "(hidden by presentation preference)"),
+        (
+            "aria-label~=(hidden by presentation preference)",
+            "aria-label",
+            "contains",
+            "(hidden by presentation preference)",
+        ),
         ("aria-valuetext~=staged", "aria-valuetext", "contains", "staged"),
     ],
 )
-def test_parse_attribute_item_forms(
-    item: str, name: str, match: str, value: str | None
-) -> None:
+def test_parse_attribute_item_forms(item: str, name: str, match: str, value: str | None) -> None:
     parsed = parse_attribute_item(item)
     assert parsed.name == name
     assert parsed.match == match

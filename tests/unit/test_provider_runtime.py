@@ -196,9 +196,7 @@ def _ftdi_contract(
                     "tested_at": "2026-10-28T00:00:00Z",
                     "scope": "Test-authored grammar of the FTDI common control surface.",
                     "result": "partial",
-                    "limitations": [
-                        "A test-authored instance: no hardware session backs it"
-                    ],
+                    "limitations": ["A test-authored instance: no hardware session backs it"],
                 }
             ],
         },
@@ -380,9 +378,7 @@ def _admitted_package(tmp_path: Path, contract: dict[str, Any]) -> tuple[Path, A
                 "document": "ftdi-control.json",
             }
         ],
-        "connections": [
-            {"connection_key": "fpga_prog", "provider_id": contract["id"]}
-        ],
+        "connections": [{"connection_key": "fpga_prog", "provider_id": contract["id"]}],
     }
     (tmp_path / "transport-settings.json").write_text(json.dumps(settings, indent=2))
     (tmp_path / "provider-connections.json").write_text(
@@ -405,9 +401,7 @@ def _admitted_package(tmp_path: Path, contract: dict[str, Any]) -> tuple[Path, A
         )
     )
     registry = load_transport_settings(tmp_path / "transport-settings.json")
-    endpoints = load_provider_connections(
-        tmp_path / "provider-connections.json", registry
-    )
+    endpoints = load_provider_connections(tmp_path / "provider-connections.json", registry)
     return tmp_path, registry, endpoints
 
 
@@ -430,9 +424,7 @@ def _provider_descriptor(
     }
 
 
-def _grant_inputs(
-    tmp_path: Path, contract: dict[str, Any]
-) -> tuple[dict[str, Any], Any, Any]:
+def _grant_inputs(tmp_path: Path, contract: dict[str, Any]) -> tuple[dict[str, Any], Any, Any]:
     package, registry, endpoints = _admitted_package(tmp_path, contract)
     raw = (package / "ftdi-control.json").read_bytes()
     descriptor = _provider_descriptor(contract, raw)
@@ -473,9 +465,7 @@ def test_the_table_covers_the_admitted_grammar_and_opens(
     )
     assert identity.interface == 1
     transport.attach_runtime_evidence(_noop_evidence)
-    _drive(
-        transport.transfer({"kind": "ftdi_control", "op": "reset_device"}, _Context())
-    )
+    _drive(transport.transfer({"kind": "ftdi_control", "op": "reset_device"}, _Context()))
     assert driver.ops() == [("reset_device", ())]
 
 
@@ -514,9 +504,7 @@ def test_an_endpointless_key_refuses_the_grant(tmp_path: Path) -> None:
     package, registry, endpoints = _admitted_package(tmp_path, contract)
     # a second bound key with NO endpoint in the connections document
     settings = json.loads((package / "transport-settings.json").read_text())
-    settings["connections"].append(
-        {"connection_key": "spare_key", "provider_id": contract["id"]}
-    )
+    settings["connections"].append({"connection_key": "spare_key", "provider_id": contract["id"]})
     (package / "transport-settings.json").write_text(json.dumps(settings, indent=2))
     registry = load_transport_settings(package / "transport-settings.json")
     raw = (package / "ftdi-control.json").read_bytes()
@@ -545,9 +533,7 @@ def test_no_runtime_factory_is_todays_posture_notImplementedError(
     assert not isinstance(transport, transport_mod._TransportRefusal)
 
     async def drive() -> None:
-        await transport.transfer(
-            {"kind": "ftdi_control", "op": "reset_device"}, _Context()
-        )
+        await transport.transfer({"kind": "ftdi_control", "op": "reset_device"}, _Context())
 
     with pytest.raises(NotImplementedError, match="no provider runtime"):
         asyncio.run(drive())
@@ -606,9 +592,7 @@ def test_the_recorded_conversation_replays_over_the_double(
 
 def test_read_pins_answers_the_document_form(tmp_path: Path) -> None:
     transport = _granted_runtime(tmp_path, ScriptedDriver(answers={"read_pins": 0x5A}))
-    result = _drive(
-        transport.transfer({"kind": "ftdi_control", "op": "read_pins"}, _Context())
-    )
+    result = _drive(transport.transfer({"kind": "ftdi_control", "op": "read_pins"}, _Context()))
     # the guard validated the document form (base64 text) on the way out
     assert result == {"data": base64.b64encode(bytes([0x5A])).decode("ascii")}
 
@@ -656,9 +640,7 @@ def test_non_energising_ops_land_no_intent_rows(tmp_path: Path) -> None:
         raise AssertionError("no energising op ran; no row may land")
 
     transport = _granted_runtime(tmp_path, ScriptedDriver(), evidence=evidence)
-    _drive(
-        transport.transfer({"kind": "ftdi_control", "op": "set_baud", "baud": 9600}, _Context())
-    )
+    _drive(transport.transfer({"kind": "ftdi_control", "op": "set_baud", "baud": 9600}, _Context()))
 
 
 def test_an_evidence_failure_refuses_the_energising_op(
@@ -747,9 +729,7 @@ def test_stream_send_rides_the_data_pipe(tmp_path: Path) -> None:
     driver = ScriptedDriver()
     transport = _granted_runtime(tmp_path, driver)
     result = _drive(
-        transport.transfer(
-            {"kind": "stream_send", "data": bytes.fromhex("2a420a")}, _Context()
-        )
+        transport.transfer({"kind": "stream_send", "data": bytes.fromhex("2a420a")}, _Context())
     )
     assert result == {}
     assert driver.ops() == [("write_data", (bytes.fromhex("2a420a"),))]
@@ -857,17 +837,17 @@ def test_stream_field_sets_are_strict(tmp_path: Path) -> None:
 # --- the backend probe ---------------------------------------------------------
 
 
-def test_a_missing_backend_refuses_typed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_missing_backend_refuses_typed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     runtime_mod = _runtime_module()
     monkeypatch.setattr(
-        runtime_mod, "_require_backend", lambda: (_ for _ in ()).throw(
+        runtime_mod,
+        "_require_backend",
+        lambda: (_ for _ in ()).throw(
             ValueError(
                 "provider_runtime_backend_missing: install 'benchweave[provider]' "
                 "for FTDI provider transport support (pyftdi rides the provider extra)"
             )
-        )
+        ),
     )
     with pytest.raises(ValueError, match="provider_runtime_backend_missing:"):
         runtime_mod.require_backend()
@@ -891,13 +871,9 @@ def test_the_connections_load_probes_the_backend(
         )
 
     monkeypatch.setattr(settings_module, "_provider_backend_probe", refuse)
-    registry = settings_module.load_transport_settings(
-        package / "transport-settings.json"
-    )
+    registry = settings_module.load_transport_settings(package / "transport-settings.json")
     with pytest.raises(ValueError, match="provider_runtime_backend_missing:"):
-        settings_module.load_provider_connections(
-            package / "provider-connections.json", registry
-        )
+        settings_module.load_provider_connections(package / "provider-connections.json", registry)
 
 
 # --- the spelling pins (C2's family, runtime side) ----------------------------

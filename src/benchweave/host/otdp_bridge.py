@@ -350,8 +350,7 @@ class OTDPBridge:
             if expected is None:
                 return reject(
                     ErrorCode.UNSUPPORTED,
-                    "Bridge supports identify, read, write, capture, stream and "
-                    "invoke verbs",
+                    "Bridge supports identify, read, write, capture, stream and invoke verbs",
                 )
             if set(request.arguments) != expected:
                 return reject(ErrorCode.UNSUPPORTED, "Unsupported arguments for bridge operation")
@@ -365,8 +364,7 @@ class OTDPBridge:
                 # guard keeps it structurally unreachable as an escape.
                 return reject(
                     ErrorCode.INTERNAL_ERROR,
-                    f"operation deadline {deadline_ns} ns is not representable "
-                    "as seconds",
+                    f"operation deadline {deadline_ns} ns is not representable as seconds",
                 )
             if not math.isfinite(deadline) or self._services.monotonic() >= deadline:
                 return reject(ErrorCode.TIMEOUT, "Operation deadline expired")
@@ -553,9 +551,7 @@ class OTDPBridge:
                             # a reclaim failure never replaces the refusal.
                             with suppress(Exception), self._dataset.epilogue_floor():
                                 self._dataset.abort_open(request.operation_id)
-                        refusal_message = (
-                            f"invoke resource condition ({lane}): {exc}"
-                        )
+                        refusal_message = f"invoke resource condition ({lane}): {exc}"
                     else:
                         refusal_message = f"Capture resource condition: {exc}"
                     return OperationResult.failure(
@@ -609,9 +605,7 @@ class OTDPBridge:
                 dispatch_state=DispatchState.NOT_DISPATCHED,
             )
         capture_id = arguments.get("capture_id")
-        if not isinstance(capture_id, str) or not self._CAPTURE_ID_PATTERN.fullmatch(
-            capture_id
-        ):
+        if not isinstance(capture_id, str) or not self._CAPTURE_ID_PATTERN.fullmatch(capture_id):
             return self._invalid(request, "capture_id must match the contract id shape")
         # A5: exact-type ints (bool rejected — the _reading precedent) and
         # the spec §4 interoperable bound, which keeps the sqlite bind
@@ -774,8 +768,7 @@ class OTDPBridge:
         if action is None:
             return self._invalid(
                 request,
-                f"action {action_id!r} does not resolve in the pinned profile "
-                "catalog (M14)",
+                f"action {action_id!r} does not resolve in the pinned profile catalog (M14)",
             )
         value = arguments.get("input")
         if not isinstance(value, dict):
@@ -798,9 +791,7 @@ class OTDPBridge:
                 )
         return None
 
-    def _invoke_constraints_validator(
-        self, action_id: str, declaration: Any
-    ) -> Any | None:
+    def _invoke_constraints_validator(self, action_id: str, declaration: Any) -> Any | None:
         """The descriptor action's ``input_constraints`` validator, compiled
         once per bridge and cached (I5)."""
         if not isinstance(declaration, dict):
@@ -1031,9 +1022,7 @@ class OTDPBridge:
             context = _Context(str(uuid4()), deadline, self._services)
             sequence: int | None = None
             try:
-                event = self._run(
-                    self._adapter.next_event(subscription_id, context), context
-                )
+                event = self._run(self._adapter.next_event(subscription_id, context), context)
                 if event is None:
                     # A healthy quiet stream produced no data — no error
                     # (spec §8), no landing, no state change.
@@ -1191,12 +1180,7 @@ class OTDPBridge:
         else:
             code = event.get("code")
             message = event.get("message")
-            if (
-                not isinstance(code, str)
-                or not code
-                or not isinstance(message, str)
-                or not message
-            ):
+            if not isinstance(code, str) or not code or not isinstance(message, str) or not message:
                 raise InvalidEvent(f"{kind} event requires code and message strings")
         # ...and VALUE unconditionally: the corpus declares reading and
         # code/message with their shapes on every kind (G1, Forge wave) —
@@ -1267,9 +1251,9 @@ class OTDPBridge:
         alone proves nothing; a genuine saved instance replayed on another
         dispatch keeps the poison posture."""
         if isinstance(exc, EvidenceQuotaExceeded):
-            return evidence_originated(
+            return evidence_originated(exc, request.operation_id) or dataset_evidence_originated(
                 exc, request.operation_id
-            ) or dataset_evidence_originated(exc, request.operation_id)
+            )
         if capture_id is not None and writer_originated(exc, capture_id):
             return True
         return self._dataset is not None and self._dataset.payload_stamp_originated(
@@ -1305,13 +1289,9 @@ class OTDPBridge:
         if capture_id is None or self._capture is None:
             return
         with suppress(Exception), self._capture.epilogue_floor():
-            self._capture.abort(
-                capture_id, reason="dispatch failed", operation_id=operation_id
-            )
+            self._capture.abort(capture_id, reason="dispatch failed", operation_id=operation_id)
 
-    def _capture_manifest(
-        self, request: OperationRequest, data: dict[str, Any]
-    ) -> dict[str, Any]:
+    def _capture_manifest(self, request: OperationRequest, data: dict[str, Any]) -> dict[str, Any]:
         """The two-sided manifest contract (G4): per-key echo checks against
         the dispatch request, host-computed fields from the writer's
         published record — adapter-supplied digest/length/artifact id are
@@ -1454,9 +1434,7 @@ class OTDPBridge:
             # InvalidInvokeResult (the honest invalid-result class, R6) so
             # the specific refusal reaches the record.
             if set(data) != {"action_id", "result"}:
-                raise InvalidInvokeResult(
-                    "invoke result data must be exactly {action_id, result}"
-                )
+                raise InvalidInvokeResult("invoke result data must be exactly {action_id, result}")
             if data.get("action_id") != request.arguments["action_id"]:
                 raise InvalidInvokeResult("uncorrelated invoke action_id")
             payload = data["result"]
@@ -1489,8 +1467,7 @@ class OTDPBridge:
                     self._dataset_admission.admit(payload, request.operation_id)
                 except DatasetServiceRejected as exc:
                     raise InvalidInvokeResult(
-                        "invoke returned a dataset-shaped result the host "
-                        f"refused to admit: {exc}"
+                        f"invoke returned a dataset-shaped result the host refused to admit: {exc}"
                     ) from exc
             value = {"action_id": request.arguments["action_id"], "result": payload}
         else:

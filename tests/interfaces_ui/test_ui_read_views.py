@@ -41,9 +41,7 @@ def gateway(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespac
     content store — the same surface a real run writes through)."""
     data_dir = tmp_path_factory.mktemp("ui-read")
     app = build_ui_gateway(data_dir, name="read-views")
-    store = Store.open(
-        str(data_dir / "state-read-views.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(data_dir / "state-read-views.sqlite"), check_same_thread=False)
     content = ContentStore(store)
     session = live_session(app)
     control_record = app.state.ui_sessions.exchange(
@@ -147,8 +145,8 @@ def test_run_page_renders_state_exactly_as_reported(
     # control itself (form, button) stays absent, and a run this
     # session never cancelled carries no marker.
     assert "data-bw-run-outcome" in page
-    assert 'data-bw-terminal-note' in page
-    assert 'data-bw-cancel-requested' not in page
+    assert "data-bw-terminal-note" in page
+    assert "data-bw-cancel-requested" not in page
     assert "<form" not in page and "<button" not in page
 
 
@@ -178,7 +176,7 @@ def test_run_find_view_refuses_observe_and_resolves_for_control(
         cookies={"bw_session": gateway.control.session_id},
     )
     assert resolved.status_code == 200
-    assert 'data-bw-request-run' in resolved.text
+    assert "data-bw-request-run" in resolved.text
     assert started["run_id"] in resolved.text
 
 
@@ -256,9 +254,7 @@ def test_document_page_shows_digest_and_content(
 ) -> None:
     raw = json.dumps({"hello": "document"}).encode()
     digest = hashlib.sha256(raw).hexdigest()
-    gateway.content.put_document(
-        raw, digest, json.loads(raw), "urn:stg:admitted", NOW_ISO
-    )
+    gateway.content.put_document(raw, digest, json.loads(raw), "urn:stg:admitted", NOW_ISO)
     response = gateway.client.get(
         f"/ui/documents/{digest}", cookies={"bw_session": gateway.session.session_id}
     )

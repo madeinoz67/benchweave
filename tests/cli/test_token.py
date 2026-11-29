@@ -45,6 +45,8 @@ def _no_process_secret(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     monkeypatch.delenv("BENCHWEAVE_SECRET", raising=False)
     monkeypatch.delenv("BENCHWEAVE_ENV", raising=False)
+
+
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "execution"
 
 
@@ -184,9 +186,7 @@ def test_a3_the_secret_never_appears_in_either_output_mode(tmp_path: Path) -> No
 def test_a3_control_the_detector_can_see_a_printed_secret(tmp_path: Path) -> None:
     """The positive control: the same assertion applied to setup --show-secret RAISES."""
     data = tmp_path / "control-data"
-    result = CliRunner().invoke(
-        cli, ["setup", "--data-dir", str(data), "--show-secret"]
-    )
+    result = CliRunner().invoke(cli, ["setup", "--data-dir", str(data), "--show-secret"])
     assert result.exit_code == 0, _combined(result)
     secret = atrest.read_secret(data)
     assert secret in result.output, "the detector must be able to see a printed secret"
@@ -414,9 +414,7 @@ def test_f2_secret_source_is_pinned_and_the_note_is_honest(
     secret = atrest.read_secret(data)
     runner = CliRunner()
 
-    from_file = json.loads(
-        runner.invoke(cli, ["token", "--data-dir", str(data), "--json"]).stdout
-    )
+    from_file = json.loads(runner.invoke(cli, ["token", "--data-dir", str(data), "--json"]).stdout)
     assert from_file["secret_source"] == "env-file"
 
     monkeypatch.setenv("BENCHWEAVE_SECRET", secret)
@@ -425,13 +423,9 @@ def test_f2_secret_source_is_pinned_and_the_note_is_honest(
     payload = json.loads(shadowed.stdout)
     assert payload["secret_source"] == "process-environment"
     # The claim the note now makes: the token is valid either way when the values agree.
-    validate(
-        secret.encode(), payload["token"], audience=AUDIENCE, now=int(time.time())
-    )
+    validate(secret.encode(), payload["token"], audience=AUDIENCE, now=int(time.time()))
     # The note is a PLAIN-mode stderr line; --json returns before it is written.
-    plain = _combined(
-        CliRunner().invoke(cli, ["token", "--data-dir", str(data)])
-    )
+    plain = _combined(CliRunner().invoke(cli, ["token", "--data-dir", str(data)]))
     assert "if they are equal the token is valid either way" in plain, plain
 
 

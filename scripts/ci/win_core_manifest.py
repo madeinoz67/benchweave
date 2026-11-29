@@ -61,9 +61,7 @@ def probe_set(root: Path = REPO_ROOT) -> set[str]:
     return hits
 
 
-def collect_counts(
-    root: Path, marker: str | None
-) -> dict[str, int]:
+def collect_counts(root: Path, marker: str | None) -> dict[str, int]:
     """Per-file collected test counts for a marker expression (or all tests).
 
     Parses pytest's ``--collect-only -q`` per-file summary lines
@@ -132,10 +130,7 @@ def build_rows(
     """Fresh per-file ``(total, core)`` rows plus the raw per-file core counts."""
     totals = collect_counts(root, None)
     cores = collect_counts(root, "wincore")
-    rows = {
-        path: {"total": totals[path], "core": cores.get(path, 0)}
-        for path in sorted(totals)
-    }
+    rows = {path: {"total": totals[path], "core": cores.get(path, 0)} for path in sorted(totals)}
     return rows, cores
 
 
@@ -179,13 +174,11 @@ def check(root: Path, manifest_path: Path) -> int:
         want, have = rows[key], committed[key]
         if want["total"] != have.get("total"):
             problems.append(
-                f"total drift: {key} collected {want['total']}, "
-                f"manifest {have.get('total')}"
+                f"total drift: {key} collected {want['total']}, manifest {have.get('total')}"
             )
         if want["core"] != have.get("core"):
             problems.append(
-                f"core drift: {key} collected {want['core']}, "
-                f"manifest {have.get('core')}"
+                f"core drift: {key} collected {want['core']}, manifest {have.get('core')}"
             )
 
     w1_map = manifest.get("w1_map", {})
@@ -201,16 +194,14 @@ def check(root: Path, manifest_path: Path) -> int:
         )
     for key in sorted(map_keys - live_probe):
         problems.append(
-            f"w1_map row without a live win32/msvcrt probe hit: {key} "
-            "(dead row — remove it)"
+            f"w1_map row without a live win32/msvcrt probe hit: {key} (dead row — remove it)"
         )
     for src_key in sorted(live_probe & map_keys):
         for test_file in w1_map[src_key]:
             row = committed.get(test_file)
             if row is None:
                 problems.append(
-                    f"w1_map row names a test file with no manifest row: "
-                    f"{src_key} -> {test_file}"
+                    f"w1_map row names a test file with no manifest row: {src_key} -> {test_file}"
                 )
             elif row.get("core") != row.get("total"):
                 problems.append(
@@ -268,9 +259,7 @@ def main(argv: list[str] | None = None) -> int:
     action.add_argument(
         "--check", action="store_true", help="refuse on any drift from the manifest"
     )
-    action.add_argument(
-        "--refresh", action="store_true", help="rewrite the count rows"
-    )
+    action.add_argument("--refresh", action="store_true", help="rewrite the count rows")
     parser.add_argument(
         "--manifest",
         type=Path,

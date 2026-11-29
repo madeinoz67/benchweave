@@ -333,9 +333,7 @@ def bridge_adapter_pin(
 
 def bridge_services_members(source: str) -> set[str]:
     """Every ``self._services`` member the bridge touches (its exercised subset)."""
-    return {
-        node.attr for node in ast.walk(ast.parse(source)) if _is_self_member(node, "_services")
-    }
+    return {node.attr for node in ast.walk(ast.parse(source)) if _is_self_member(node, "_services")}
 
 
 def _enforced_set_literals(tree: ast.Module) -> set[frozenset[str]]:
@@ -356,9 +354,7 @@ def _enforced_set_literals(tree: ast.Module) -> set[frozenset[str]]:
         for side in (compare.left, *compare.comparators):
             if not isinstance(side, ast.Set):
                 continue
-            values = [
-                element.value for element in side.elts if isinstance(element, ast.Constant)
-            ]
+            values = [element.value for element in side.elts if isinstance(element, ast.Constant)]
             if values and all(isinstance(value, str) for value in values):
                 enforced.add(frozenset(value for value in values if isinstance(value, str)))
 
@@ -455,9 +451,9 @@ def _signature_shape(func: Any) -> tuple[tuple[str, ...], int, int, bool]:
 def check_context_agreement(sdk: ModuleType) -> None:
     """expected literals <-> SDK OperationContext <-> gateway _Context."""
     protocol = sdk.OperationContext
-    assert (
-        set(getattr(protocol, "__annotations__", {})) == EXPECTED_CONTEXT_DATA
-    ), "SDK OperationContext data members drifted"
+    assert set(getattr(protocol, "__annotations__", {})) == EXPECTED_CONTEXT_DATA, (
+        "SDK OperationContext data members drifted"
+    )
     sdk_methods = _protocol_methods(protocol)
     assert set(sdk_methods) == set(CONTEXT_METHODS), "SDK OperationContext methods drifted"
 
@@ -792,8 +788,7 @@ def test_adapter_pin_rejects_a_helper_argument_pass_through() -> None:
         (
             (
                 EXECUTE_CALL,
-                "self._dispatch_via(self._adapter, context)\n"
-                f"                    {EXECUTE_CALL}",
+                f"self._dispatch_via(self._adapter, context)\n                    {EXECUTE_CALL}",
             ),
         )
     )

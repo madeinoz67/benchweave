@@ -103,9 +103,7 @@ def test_takeover_with_active_lease_accepted_run_proceeds_authority_changed(
     (nothing holds the bench — the exact precondition the worker's
     ``reserve`` reads), and one contract-shaped ``authority_changed``
     before the ``run_changed`` announcement."""
-    lease = seam_control.ops.lease_create(
-        _control("p1"), BENCH_ID, "lease-take-1", 1, 600_000
-    )
+    lease = seam_control.ops.lease_create(_control("p1"), BENCH_ID, "lease-take-1", 1, 600_000)
     variant = _variant_binding(seam_control, "req-take-1")
     run = seam_control.ops.run_start(
         _control("p1"), BENCH_ID, "req-take-1", variant, 1, str(lease["lease_id"])
@@ -119,7 +117,8 @@ def test_takeover_with_active_lease_accepted_run_proceeds_authority_changed(
     # precondition), and the lease row itself is closed out.
     assert seam_control.store.get_active_lease(BENCH_ID) is None
     rows = [
-        item for item in seam_control.store.list_leases(BENCH_ID)
+        item
+        for item in seam_control.store.list_leases(BENCH_ID)
         if item.lease_id == str(lease["lease_id"])
     ]
     assert rows and all(item.state == "released" for item in rows)
@@ -162,9 +161,7 @@ def test_unknown_lease_fails_not_found_nothing_persisted(
         )
     assert ei.value.failure.code == "not_found"
     assert seam_control.worker.submitted == 0
-    key = scoped_request_key(
-        "p1", "run_start", str(seam_control.binding_ref["id"])
-    )
+    key = scoped_request_key("p1", "run_start", str(seam_control.binding_ref["id"]))
     assert seam_control.store.find_request(key) is None
 
 
@@ -216,9 +213,7 @@ def test_non_holder_takeover_forbidden_admin_allowed(seam_control: SeamControl) 
     """A control-tier principal who is not the holder is ``forbidden``
     (§6 owner-or-admin — the SAME predicate run_cancel's scoping uses);
     an admin-tier principal may take over on the holder's lease."""
-    lease = seam_control.ops.lease_create(
-        _control("p1"), BENCH_ID, "lease-hold-1", 1, 600_000
-    )
+    lease = seam_control.ops.lease_create(_control("p1"), BENCH_ID, "lease-hold-1", 1, 600_000)
     variant = _variant_binding(seam_control, "req-take-admin")
 
     with pytest.raises(errors.OperationFailure) as ei:
@@ -251,9 +246,7 @@ def test_takeover_on_bench_with_live_run_still_conflicts(
     acceptance), never another live run; and a refused attempt leaves the
     lease untouched."""
     variant = _variant_binding(seam_control, "req-take-b")
-    lease = seam_control.ops.lease_create(
-        _control("p1"), BENCH_ID, "lease-busy-1", 1, 600_000
-    )
+    lease = seam_control.ops.lease_create(_control("p1"), BENCH_ID, "lease-busy-1", 1, 600_000)
     _live_run(seam_control, seam_control.binding_ref, str(seam_control.binding_ref["id"]))
     with pytest.raises(errors.OperationFailure) as ei:
         seam_control.ops.run_start(
@@ -277,9 +270,7 @@ def test_unrelated_lease_create_in_takeover_window_is_refused(
     Pre-fix this mint succeeded and the worker's ``reserve`` then found
     the bench busy (bench_busy → poison guard ⇒ an outcome_unknown death
     for a valid takeover); the refusal keeps the takeover's path clear."""
-    lease = seam_control.ops.lease_create(
-        _control("p1"), BENCH_ID, "lease-window-1", 1, 600_000
-    )
+    lease = seam_control.ops.lease_create(_control("p1"), BENCH_ID, "lease-window-1", 1, 600_000)
     variant = _variant_binding(seam_control, "req-window-1")
     run = seam_control.ops.run_start(
         _control("p1"), BENCH_ID, "req-window-1", variant, 1, str(lease["lease_id"])
@@ -287,9 +278,7 @@ def test_unrelated_lease_create_in_takeover_window_is_refused(
     assert run["state"] in ("accepted", "running")
     _await_coordinator(seam_control.coordinators)
     with pytest.raises(errors.OperationFailure) as exc:
-        seam_control.ops.lease_create(
-            _control("p2"), BENCH_ID, "lease-window-2", 1, 1000
-        )
+        seam_control.ops.lease_create(_control("p2"), BENCH_ID, "lease-window-2", 1, 1000)
     assert exc.value.failure.code == "conflict"
     assert "run" in exc.value.failure.message
 
@@ -304,9 +293,7 @@ def test_consumed_lease_replay_returns_run_reuse_fails(
     existing run (never re-validates the now-consumed lease, never
     re-enqueues); a NEW request re-presenting the consumed lease fails
     closed ``not_found``."""
-    lease = seam_control.ops.lease_create(
-        _control("p1"), BENCH_ID, "lease-once-1", 1, 600_000
-    )
+    lease = seam_control.ops.lease_create(_control("p1"), BENCH_ID, "lease-once-1", 1, 600_000)
     first = seam_control.ops.run_start(
         _control("p1"),
         BENCH_ID,
@@ -346,9 +333,7 @@ def test_lease_release_emits_authority_changed(seam_control: SeamControl) -> Non
     carries ``lease_changed`` (the fact) then ``authority_changed`` (the
     return), the latter contract-shaped with the commissioned bench
     configuration as its closed evidence ref and no run attached."""
-    lease = seam_control.ops.lease_create(
-        _control("p1"), BENCH_ID, "lease-rel-1", 1, 600_000
-    )
+    lease = seam_control.ops.lease_create(_control("p1"), BENCH_ID, "lease-rel-1", 1, 600_000)
     seam_control.ops.lease_release(
         _control("p1"), str(lease["lease_id"]), "lease-rel-1", "manual work done"
     )

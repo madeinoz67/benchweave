@@ -67,27 +67,42 @@ def _seed(tmp_path: Path, captures: int = 4) -> Path:
         shutil.rmtree(data_dir)
     setup(data_dir)
     data_dir.joinpath("retention-policy.json").write_text(
-        json.dumps({
-            "config_version": "1",
-            "default": {"duration_s": 3600, "retain_after": "landing",
-                        "on_disposition": "review"},
-            "classes": [
-                {"selector": "capture:waveform_f64le", "duration_s": 3600,
-                 "retain_after": "landing", "on_disposition": "delete"},
-            ],
-            "benches": {},
-        }),
+        json.dumps(
+            {
+                "config_version": "1",
+                "default": {
+                    "duration_s": 3600,
+                    "retain_after": "landing",
+                    "on_disposition": "review",
+                },
+                "classes": [
+                    {
+                        "selector": "capture:waveform_f64le",
+                        "duration_s": 3600,
+                        "retain_after": "landing",
+                        "on_disposition": "delete",
+                    },
+                ],
+                "benches": {},
+            }
+        ),
         encoding="utf-8",
     )
     store = Store.open(db_path(data_dir))
     try:
-        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000,
-                                     max_dataset_bytes=10_000_000)
+        writer = CaptureStagingStore(
+            store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
+        )
         for i in range(captures):
             cid = f"fault-cap-{i}"
-            writer.open_capture(capture_id=cid, context_key="run:fault-run",
-                                fmt="waveform_f64le", sample_count=None,
-                                max_bytes=1000, now=T0)
+            writer.open_capture(
+                capture_id=cid,
+                context_key="run:fault-run",
+                fmt="waveform_f64le",
+                sample_count=None,
+                max_bytes=1000,
+                now=T0,
+            )
             writer.append(cid, bytes([i + 1]) * 32, "run:fault-run")
             writer.finalise(cid, T0, "run:fault-run")
     finally:
@@ -105,17 +120,15 @@ def _counts(data_dir: Path) -> tuple[int, int, int]:
         )
         remaining = int(
             conn.execute(
-                "SELECT COUNT(*) FROM capture_staging"
-                " WHERE capture_id LIKE 'fault-cap-%'").fetchone()[0]
+                "SELECT COUNT(*) FROM capture_staging WHERE capture_id LIKE 'fault-cap-%'"
+            ).fetchone()[0]
         )
         return audit, invocations, remaining
     finally:
         conn.close()
 
 
-def _spawn(
-    data_dir: Path, mode: str, target: Path | None = None
-) -> subprocess.Popen[bytes]:
+def _spawn(data_dir: Path, mode: str, target: Path | None = None) -> subprocess.Popen[bytes]:
     argv = [sys.executable, str(CHILD), mode, str(data_dir)]
     if target is not None:
         argv.append(str(target))
@@ -148,8 +161,9 @@ def test_kill_mid_disposition_leaves_neither_audit_nor_deletion(
     assert remaining == 4, "an uncommitted deletion leaked through the kill"
     store = Store.open(db_path(data_dir))  # the db is still usable after the kill
     try:
-        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000,
-                                     max_dataset_bytes=10_000_000)
+        writer = CaptureStagingStore(
+            store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
+        )
         assert writer.used_bytes("run:fault-run") == 4 * 32, (
             "the ledger must be untouched by the killed invocation"
         )
@@ -198,16 +212,25 @@ def _seed_archive(tmp_path: Path, rows: int = 3) -> Path:
         shutil.rmtree(data_dir)
     setup(data_dir)
     data_dir.joinpath("retention-policy.json").write_text(
-        json.dumps({
-            "config_version": "1",
-            "default": {"duration_s": 3600, "retain_after": "landing",
-                        "on_disposition": "review"},
-            "classes": [
-                {"selector": "evidence:event_log", "duration_s": 3600,
-                 "retain_after": "landing", "on_disposition": "archive"},
-            ],
-            "benches": {},
-        }),
+        json.dumps(
+            {
+                "config_version": "1",
+                "default": {
+                    "duration_s": 3600,
+                    "retain_after": "landing",
+                    "on_disposition": "review",
+                },
+                "classes": [
+                    {
+                        "selector": "evidence:event_log",
+                        "duration_s": 3600,
+                        "retain_after": "landing",
+                        "on_disposition": "archive",
+                    },
+                ],
+                "benches": {},
+            }
+        ),
         encoding="utf-8",
     )
     store = Store.open(db_path(data_dir))
@@ -217,10 +240,14 @@ def _seed_archive(tmp_path: Path, rows: int = 3) -> Path:
             payload = json.dumps({"fault-arch": i}).encode()
             content.put_evidence(
                 "event_log",
-                {"id": f"ref-fault-arch-{i}", "version": "1",
-                 "sha256": hashlib.sha256(payload).hexdigest()},
+                {
+                    "id": f"ref-fault-arch-{i}",
+                    "version": "1",
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                },
                 content.put_artifact(payload, T0),
-                "run:fault-arch-run", T0,
+                "run:fault-arch-run",
+                T0,
             )
     finally:
         store.close()
@@ -231,18 +258,12 @@ def _archive_counts(data_dir: Path) -> tuple[int, int, int]:
     uri = f"{db_path(data_dir).resolve().as_uri()}?mode=ro"
     conn = sqlite3.connect(uri, uri=True)
     try:
-        audit = int(
-            conn.execute("SELECT COUNT(*) FROM dispositions").fetchone()[0]
-        )
+        audit = int(conn.execute("SELECT COUNT(*) FROM dispositions").fetchone()[0])
         invocations = int(
-            conn.execute(
-                "SELECT COUNT(*) FROM disposition_invocations"
-            ).fetchone()[0]
+            conn.execute("SELECT COUNT(*) FROM disposition_invocations").fetchone()[0]
         )
         remaining = int(
-            conn.execute(
-                "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'"
-            ).fetchone()[0]
+            conn.execute("SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'").fetchone()[0]
         )
         return audit, invocations, remaining
     finally:
@@ -257,8 +278,7 @@ def _whole_objects(target: Path) -> list[Path]:
     objects_dir = target / "objects"
     if not objects_dir.is_dir():
         return []
-    return [p for p in sorted(objects_dir.iterdir())
-            if p.is_file() and not p.name.startswith(".")]
+    return [p for p in sorted(objects_dir.iterdir()) if p.is_file() and not p.name.startswith(".")]
 
 
 @pytest.mark.wincore
@@ -288,15 +308,13 @@ def test_ar5a_kill_mid_phase_a_leaves_store_untouched_whole_objects_only(
     objects = _whole_objects(target)
     assert objects, "the first staged object landed before the kill"
     for obj in objects:
-        assert hashlib.sha256(obj.read_bytes()).hexdigest() == (
-            obj.name.removeprefix("art-")
-        ), f"{obj.name}: only whole, verified objects may be present"
+        assert hashlib.sha256(obj.read_bytes()).hexdigest() == (obj.name.removeprefix("art-")), (
+            f"{obj.name}: only whole, verified objects may be present"
+        )
 
     from benchweave.cli.dispose import dispose_from_data_dir
 
-    model = dispose_from_data_dir(
-        data_dir, now=NOW, execute=True, archive_target=target
-    )
+    model = dispose_from_data_dir(data_dir, now=NOW, execute=True, archive_target=target)
     assert model["counts"]["archived"] == 3
     assert model["archive_objects_deduped"] >= 1, (
         "the kill's whole objects verify-and-skip on the re-run"
@@ -325,23 +343,15 @@ def test_ar5b_kill_inside_phase_b_rolls_back_store_keeps_destination(
         child.kill()
         child.wait(timeout=10)
 
-    assert _archive_counts(data_dir) == (0, 0, 3), (
-        "the kill must roll the whole invocation back"
-    )
+    assert _archive_counts(data_dir) == (0, 0, 3), "the kill must roll the whole invocation back"
     objects = _whole_objects(target)
-    assert len(objects) == 3, (
-        "the destination retains every object Phase A verified"
-    )
+    assert len(objects) == 3, "the destination retains every object Phase A verified"
     for obj in objects:
-        assert hashlib.sha256(obj.read_bytes()).hexdigest() == (
-            obj.name.removeprefix("art-")
-        )
+        assert hashlib.sha256(obj.read_bytes()).hexdigest() == (obj.name.removeprefix("art-"))
 
     from benchweave.cli.dispose import dispose_from_data_dir
 
-    model = dispose_from_data_dir(
-        data_dir, now=NOW, execute=True, archive_target=target
-    )
+    model = dispose_from_data_dir(data_dir, now=NOW, execute=True, archive_target=target)
     assert model["counts"]["archived"] == 3
     assert model["archive_objects_placed"] == 0, "nothing left to place"
     assert model["archive_objects_deduped"] == 3
@@ -360,15 +370,11 @@ def test_ar5c_kill_after_commit_verifies_clean(tmp_path: Path) -> None:
     finally:
         child.kill()
         child.wait(timeout=10)
-    assert _archive_counts(data_dir) == (3, 1, 0), (
-        "committed archival must survive SIGKILL"
-    )
+    assert _archive_counts(data_dir) == (3, 1, 0), "committed archival must survive SIGKILL"
 
     from benchweave.cli.dispose import dispose_from_data_dir
 
-    model = dispose_from_data_dir(
-        data_dir, now=NOW, archive_target=target, verify_archive=True
-    )
+    model = dispose_from_data_dir(data_dir, now=NOW, archive_target=target, verify_archive=True)
     assert model["clean"] is True
     assert model["verified"] == 3
     assert model["orphans"] == []

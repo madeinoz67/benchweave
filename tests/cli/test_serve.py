@@ -168,9 +168,7 @@ def test_app_entry_build_refuses_the_env_example_placeholder_in_production(
     from benchweave.interfaces import app_entry
 
     db = _production_env(monkeypatch, tmp_path)
-    monkeypatch.setenv(
-        "BENCHWEAVE_SECRET", "__GENERATE_AND_STORE_A_REAL_RANDOM_SECRET__"
-    )
+    monkeypatch.setenv("BENCHWEAVE_SECRET", "__GENERATE_AND_STORE_A_REAL_RANDOM_SECRET__")
     with pytest.raises(RuntimeError) as raised:
         app_entry.build()
     assert "BENCHWEAVE_SECRET" in str(raised.value)
@@ -374,11 +372,7 @@ def test_serve_live_boots_and_serves_with_a_real_secret_in_production(
     live_secret = secrets.token_urlsafe(32)
     db = tmp_path / "state.sqlite"
     stderr_path = tmp_path / "serve.stderr.log"
-    env = {
-        key: value
-        for key, value in os.environ.items()
-        if not key.startswith("BENCHWEAVE_")
-    }
+    env = {key: value for key, value in os.environ.items() if not key.startswith("BENCHWEAVE_")}
     env.update(
         {
             "BENCHWEAVE_ENV": "production",
@@ -412,21 +406,16 @@ def test_serve_live_boots_and_serves_with_a_real_secret_in_production(
         )
         last_error = "serve subprocess never became ready"
         try:
-            with httpx.Client(
-                base_url=f"http://127.0.0.1:{port}", timeout=5.0
-            ) as client:
+            with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=5.0) as client:
                 deadline = time.monotonic() + 30.0
                 while time.monotonic() < deadline:
                     if proc.poll() is not None:
                         tail = stderr_path.read_text(errors="replace")[-2000:]
                         raise AssertionError(
-                            f"serve exited early (rc={proc.returncode})"
-                            f"\nstderr tail:\n{tail}"
+                            f"serve exited early (rc={proc.returncode})\nstderr tail:\n{tail}"
                         )
                     try:
-                        resp = client.get(
-                            "/v1", headers={"Authorization": f"Bearer {token}"}
-                        )
+                        resp = client.get("/v1", headers={"Authorization": f"Bearer {token}"})
                         if resp.status_code == 200:
                             body = resp.json()
                             break
@@ -543,14 +532,11 @@ def test_deploy_tree_carries_no_secret_looking_content() -> None:
     files = sorted(path for path in DEPLOY.rglob("*") if path.is_file())
     assert files, "the deploy surface must exist"
     for path in files:
-        for number, line in enumerate(
-            path.read_text(encoding="utf-8").splitlines(), start=1
-        ):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             if _SECRETISH_KEY.match(line):
                 value = line.split("=", 1)[1].strip()
                 assert _PLACEHOLDER.fullmatch(value), (
-                    f"{path}:{number} sets a secret-shaped key to a "
-                    f"non-placeholder value"
+                    f"{path}:{number} sets a secret-shaped key to a non-placeholder value"
                 )
             remainder = _ABS_PATH.sub("", _PLACEHOLDER.sub("", line))
             match = _HIGH_ENTROPY.search(remainder)
@@ -569,9 +555,7 @@ def clean_benchweave_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     INCLUDING keys serve derives into ``os.environ`` with a bare write (the
     locator's ``BENCHWEAVE_DB`` derivation), which monkeypatch cannot
     track."""
-    original = {
-        key: value for key, value in os.environ.items() if key.startswith("BENCHWEAVE_")
-    }
+    original = {key: value for key, value in os.environ.items() if key.startswith("BENCHWEAVE_")}
     for key in original:
         monkeypatch.delenv(key, raising=False)
     yield
@@ -636,9 +620,7 @@ def test_a1_serve_data_dir_autoloads_credential_file_and_derives_db(
     from benchweave.cli import atrest
 
     data_dir, file_secret = _setup_data_dir_with_env_file(tmp_path)
-    result, env = _serve_with_build_snapshot(
-        monkeypatch, ["serve", "--data-dir", str(data_dir)]
-    )
+    result, env = _serve_with_build_snapshot(monkeypatch, ["serve", "--data-dir", str(data_dir)])
     assert result.exit_code == 0, _combined(result)
     assert env is not None, "build must be called"
     assert env["BENCHWEAVE_SECRET"] == file_secret
@@ -654,9 +636,7 @@ def test_a2_process_env_secret_beats_the_file(
     data_dir, file_secret = _setup_data_dir_with_env_file(tmp_path)
     process_secret = secrets.token_urlsafe(32)
     monkeypatch.setenv("BENCHWEAVE_SECRET", process_secret)
-    result, env = _serve_with_build_snapshot(
-        monkeypatch, ["serve", "--data-dir", str(data_dir)]
-    )
+    result, env = _serve_with_build_snapshot(monkeypatch, ["serve", "--data-dir", str(data_dir)])
     assert result.exit_code == 0, _combined(result)
     assert env is not None
     assert env["BENCHWEAVE_SECRET"] == process_secret
@@ -723,11 +703,7 @@ def test_serve_live_data_dir_env_file_boots_production_on_the_file_secret(
     port = _free_port()
     data_dir, file_secret = _setup_data_dir_with_env_file(tmp_path)
     stderr_path = tmp_path / "serve.stderr.log"
-    env = {
-        key: value
-        for key, value in os.environ.items()
-        if not key.startswith("BENCHWEAVE_")
-    }
+    env = {key: value for key, value in os.environ.items() if not key.startswith("BENCHWEAVE_")}
     env.update(
         {
             "BENCHWEAVE_ENV": "production",
@@ -759,21 +735,16 @@ def test_serve_live_data_dir_env_file_boots_production_on_the_file_secret(
             expires_at=int(time.time()) + 3600,
         )
         try:
-            with httpx.Client(
-                base_url=f"http://127.0.0.1:{port}", timeout=5.0
-            ) as client:
+            with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=5.0) as client:
                 deadline = time.monotonic() + 30.0
                 while time.monotonic() < deadline:
                     if proc.poll() is not None:
                         tail = stderr_path.read_text(errors="replace")[-2000:]
                         raise AssertionError(
-                            f"serve exited early (rc={proc.returncode})"
-                            f"\nstderr tail:\n{tail}"
+                            f"serve exited early (rc={proc.returncode})\nstderr tail:\n{tail}"
                         )
                     try:
-                        resp = client.get(
-                            "/v1", headers={"Authorization": f"Bearer {token}"}
-                        )
+                        resp = client.get("/v1", headers={"Authorization": f"Bearer {token}"})
                         if resp.status_code == 200:
                             body = resp.json()
                             break

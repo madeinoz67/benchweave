@@ -46,9 +46,7 @@ def _run_gate(*args: str, timeout: int = 300) -> subprocess.CompletedProcess[str
 
 def _planted_failing_test(tmp_path: Path) -> Path:
     planted = tmp_path / "test_planted_failure.py"
-    planted.write_text(
-        "def test_planted_failure() -> None:\n    assert False\n", encoding="utf-8"
-    )
+    planted.write_text("def test_planted_failure() -> None:\n    assert False\n", encoding="utf-8")
     return planted
 
 
@@ -229,9 +227,7 @@ def test_every_planted_failure_reachable_in_stdout_or_retained_log(
     proc = _run_gate("--fast", "--only", "pytest", str(planted))
     assert proc.returncode == 1, proc.stdout + proc.stderr
     log_path = _failure_log_path(proc.stdout)
-    reachable = proc.stdout + (
-        log_path.read_text(errors="replace") if log_path.exists() else ""
-    )
+    reachable = proc.stdout + (log_path.read_text(errors="replace") if log_path.exists() else "")
     for i in range(8):
         assert f"PLANTED-F1-{i}" in reachable, f"planted failure {i} unreachable"
 
@@ -258,12 +254,8 @@ def test_collect_only_is_not_gate_evidence_reads_fail(tmp_path: Path) -> None:
     wrapper). No tests ran; a pass verdict here is the exact green-shaped
     no-op the #247 doctrine calls a FAILED check."""
     planted = tmp_path / "test_probe_passing.py"
-    planted.write_text(
-        "def test_probe_passing() -> None:\n    assert True\n", encoding="utf-8"
-    )
-    proc = _run_gate(
-        "--fast", "--only", "pytest", str(planted), "--", "--collect-only", "-q"
-    )
+    planted.write_text("def test_probe_passing() -> None:\n    assert True\n", encoding="utf-8")
+    proc = _run_gate("--fast", "--only", "pytest", str(planted), "--", "--collect-only", "-q")
     assert proc.returncode == 1, proc.stdout + proc.stderr
     assert "GATE pytest 0 0 0 0 FAIL" in proc.stdout, proc.stdout
 

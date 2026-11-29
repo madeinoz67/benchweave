@@ -186,8 +186,7 @@ class Store:
         # v5 makes downgrade reachable for the first time and the family
         # has paid for silent downgrade twice.
         on_disk = int(
-            self._conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]
-            or 0
+            self._conn.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] or 0
         )
         if on_disk > MIGRATIONS[-1].version:
             raise RuntimeError(
@@ -298,9 +297,7 @@ class Store:
             ).fetchall()
             keys = [str(row[0]) for row in rows]
             for key in keys:
-                self._conn.execute(
-                    "DELETE FROM requests WHERE idempotency_key = ?", (key,)
-                )
+                self._conn.execute("DELETE FROM requests WHERE idempotency_key = ?", (key,))
         except BaseException:
             self._conn.execute("ROLLBACK")
             raise
@@ -324,8 +321,7 @@ class Store:
             raise ValueError(f"run {run_id!r} already exists")
         self._conn.execute("BEGIN IMMEDIATE")
         self._conn.execute(
-            "INSERT INTO runs (run_id, binding_json, principal_id, started_at)"
-            " VALUES (?, ?, ?, ?)",
+            "INSERT INTO runs (run_id, binding_json, principal_id, started_at) VALUES (?, ?, ?, ?)",
             (run_id, json.dumps(binding, sort_keys=True), principal_id, now),
         )
         self._conn.execute("COMMIT")
@@ -467,8 +463,12 @@ class Store:
         if row is None:
             return None
         return Lease(
-            lease_id=row[0], bench_id=row[1], sequence=row[2], holder=row[3],
-            expires_at=row[4], state=row[5],
+            lease_id=row[0],
+            bench_id=row[1],
+            sequence=row[2],
+            holder=row[3],
+            expires_at=row[4],
+            state=row[5],
         )
 
     def list_leases(self, bench_id: str) -> list[Lease]:
@@ -481,8 +481,12 @@ class Store:
         ).fetchall()
         return [
             Lease(
-                lease_id=row[0], bench_id=row[1], sequence=row[2], holder=row[3],
-                expires_at=row[4], state=row[5],
+                lease_id=row[0],
+                bench_id=row[1],
+                sequence=row[2],
+                holder=row[3],
+                expires_at=row[4],
+                state=row[5],
             )
             for row in rows
         ]
@@ -816,9 +820,7 @@ class Store:
         scan is honest and un-cached (a cache would serve a stale origin
         kind after an in-process admission)."""
         rows = self._conn.execute("SELECT descriptor_json FROM devices").fetchall()
-        return frozenset(
-            hashlib.sha256(str(row[0]).encode()).hexdigest() for row in rows
-        )
+        return frozenset(hashlib.sha256(str(row[0]).encode()).hexdigest() for row in rows)
 
     # --- run-state projection (WP07) ---------------------------------------------
 
@@ -844,8 +846,7 @@ class Store:
     def get_run_state(self, run_id: str) -> dict[str, Any] | None:
         """The run's queue-state row, or None when never projected."""
         row = self._conn.execute(
-            "SELECT run_id, bench_id, state, revision, updated_at FROM run_states"
-            " WHERE run_id = ?",
+            "SELECT run_id, bench_id, state, revision, updated_at FROM run_states WHERE run_id = ?",
             (run_id,),
         ).fetchone()
         if row is None:
@@ -902,8 +903,7 @@ class Store:
                 "INSERT INTO changes (change_id, bench_id, kind, target_ref_json,"
                 " expected_generation, reason, state, reasons_json, created_at, updated_at)"
                 " VALUES (?, ?, ?, ?, ?, ?, 'proposed', '[]', ?, ?)",
-                (change_id, bench_id, kind, target_ref_json, expected_generation, reason,
-                 now, now),
+                (change_id, bench_id, kind, target_ref_json, expected_generation, reason, now, now),
             )
         except BaseException:
             self._conn.execute("ROLLBACK")

@@ -243,9 +243,7 @@ def _terminal_ended_at(store: Store) -> dict[str, str | None]:
     worker's post-finalize terminal put, the recovery stale-projection
     close), so it is the projection's freshness, never the run's end."""
     ended: dict[str, str | None] = {}
-    for run_id, terminal_json in store.connection.execute(
-        "SELECT run_id, terminal_json FROM runs"
-    ):
+    for run_id, terminal_json in store.connection.execute("SELECT run_id, terminal_json FROM runs"):
         ended_at: str | None = None
         if isinstance(terminal_json, str):
             try:
@@ -450,9 +448,7 @@ def build_retention_report(
         is_payload = str(cap_id).startswith("pay:")
         if is_payload:
             row_kind = "dataset"
-            data_class = (
-                f"dataset:{fmt}" if isinstance(fmt, str) else "dataset:unknown"
-            )
+            data_class = f"dataset:{fmt}" if isinstance(fmt, str) else "dataset:unknown"
         else:
             row_kind = "capture"
             data_class = (
@@ -461,9 +457,7 @@ def build_retention_report(
                 else "capture:unknown"
             )
         rule_after = (
-            policy.resolve(
-                bench=_bench_of(context, run_states), data_class=data_class
-            ).retain_after
+            policy.resolve(bench=_bench_of(context, run_states), data_class=data_class).retain_after
             if policy is not None
             else None
         )
@@ -492,9 +486,7 @@ def build_retention_report(
             continue
         data_class = f"evidence:{kind}" if isinstance(kind, str) else "evidence:unknown"
         rule_after = (
-            policy.resolve(
-                bench=_bench_of(context, run_states), data_class=data_class
-            ).retain_after
+            policy.resolve(bench=_bench_of(context, run_states), data_class=data_class).retain_after
             if policy is not None
             else None
         )
@@ -523,8 +515,7 @@ def build_retention_report(
     disclosures: list[str] = []
     if policy is None:
         disclosures.append(
-            "no retention policy file: every row is ungoverned — disposition "
-            "is not projected"
+            "no retention policy file: every row is ungoverned — disposition is not projected"
         )
     if non_finalised:
         disclosures.append(
@@ -561,9 +552,9 @@ def build_retention_report(
             )
 
     stored_total = int(
-        store.connection.execute(
-            "SELECT COALESCE(SUM(LENGTH(data)), 0) FROM artifacts"
-        ).fetchone()[0]
+        store.connection.execute("SELECT COALESCE(SUM(LENGTH(data)), 0) FROM artifacts").fetchone()[
+            0
+        ]
     )
 
     # --- growth projection (issue #184 fork B: per-stream rate × horizon) ----
@@ -661,9 +652,14 @@ def build_retention_report(
         lane = captures_lane.setdefault(
             str(context),
             {
-                "context_key": str(context), "opens": [], "closes": [],
-                "bytes": 0, "rows": 0, "total": 0,
-                "governs": 0, "holds": 0,
+                "context_key": str(context),
+                "opens": [],
+                "closes": [],
+                "bytes": 0,
+                "rows": 0,
+                "total": 0,
+                "governs": 0,
+                "holds": 0,
             },
         )
         # The capture lane's observed span runs open→finalise: the key's
@@ -687,9 +683,7 @@ def build_retention_report(
             # row is dataset:<encoding> here too, never capture:unknown —
             # the report must not disagree with itself about one row.
             if str(cap_id).startswith("pay:"):
-                fmt_class = (
-                    f"dataset:{fmt}" if isinstance(fmt, str) else "dataset:unknown"
-                )
+                fmt_class = f"dataset:{fmt}" if isinstance(fmt, str) else "dataset:unknown"
             else:
                 fmt_class = (
                     f"capture:{fmt}"
@@ -697,9 +691,7 @@ def build_retention_report(
                     else "capture:unknown"
                 )
             lane["governs"] += 1
-            if policy.resolve(
-                bench=_bench_of(context, run_states), data_class=fmt_class
-            ).hold:
+            if policy.resolve(bench=_bench_of(context, run_states), data_class=fmt_class).hold:
                 lane["holds"] += 1
     capture_growth: list[dict[str, Any]] = []
     lane_rates: dict[str, dict[str, Any]] = {}
@@ -825,9 +817,7 @@ def build_retention_report(
         if key.startswith(_RUN_CONTEXT_PREFIX):
             state_row = run_states.get(key.removeprefix(_RUN_CONTEXT_PREFIX))
             if state_row is not None:
-                run_state = (
-                    "live" if state_row["state"] in LIVE_RUN_STATES else "closed"
-                )
+                run_state = "live" if state_row["state"] in LIVE_RUN_STATES else "closed"
         if ceiling is None:
             state, over_by = "ceiling_unknown", None
         elif used > ceiling:
@@ -971,9 +961,7 @@ def render_markdown(report: dict[str, Any]) -> str:
     byte method label, the growth lanes, the wedge, every disclosure."""
     lines = ["# BenchWeave retention report", f"generated_at: {report['generated_at']}"]
     policy = report["policy"]
-    lines.append(
-        "policy: loaded" if policy["loaded"] else "policy: absent — every row ungoverned"
-    )
+    lines.append("policy: loaded" if policy["loaded"] else "policy: absent — every row ungoverned")
     lines.append("")
     lines.append("## Disposal schedule")
     for row in report["rows"]:
@@ -1056,13 +1044,10 @@ def render_markdown(report: dict[str, Any]) -> str:
             tail = "at ceiling — G3 refuses new captures"
         elif state == "unestimable_rate":
             tail = (
-                "rate unestimable — key excluded from the growth projection "
-                "(see growth exclusions)"
+                "rate unestimable — key excluded from the growth projection (see growth exclusions)"
             )
         elif state == "zero_growth":
-            tail = (
-                f"measured zero growth (n={ctx['n']}, span={ctx['observed_span_s']}s)"
-            )
+            tail = f"measured zero growth (n={ctx['n']}, span={ctx['observed_span_s']}s)"
         else:
             at = ctx["exhaustion_at"]
             when = (
@@ -1134,15 +1119,10 @@ def refuse_schema_mismatch(db: Path) -> None:
     try:
         conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     except sqlite3.Error as error:
-        raise RetentionStoreRefused(
-            f"retention_store: cannot inspect {db}: {error}"
-        ) from error
+        raise RetentionStoreRefused(f"retention_store: cannot inspect {db}: {error}") from error
     try:
         try:
-            applied = {
-                int(row[0])
-                for row in conn.execute("SELECT version FROM schema_migrations")
-            }
+            applied = {int(row[0]) for row in conn.execute("SELECT version FROM schema_migrations")}
         except sqlite3.Error as error:
             raise RetentionStoreRefused(
                 "retention_store: no schema_migrations table — not a "
@@ -1166,8 +1146,7 @@ def refuse_schema_mismatch(db: Path) -> None:
     if unknown:
         newest = unknown[-1]
         direction = (
-            f"on-disk schema version {newest} is newer than the gateway's "
-            f"{expected}"
+            f"on-disk schema version {newest} is newer than the gateway's {expected}"
             if newest > expected
             else (
                 "on-disk schema_migrations carries version(s) this gateway "
@@ -1176,8 +1155,7 @@ def refuse_schema_mismatch(db: Path) -> None:
             )
         )
         hole = (
-            f"; also missing versions: "
-            f"{', '.join(str(version) for version in missing)}"
+            f"; also missing versions: {', '.join(str(version) for version in missing)}"
             if missing
             else ""
         )

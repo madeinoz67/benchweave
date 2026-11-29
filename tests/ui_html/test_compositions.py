@@ -49,8 +49,7 @@ def control_button(rendered: RenderedComponent, label: str) -> Element:
     matches = [
         element
         for element in rendered.elements
-        if element.tag == "button"
-        and label in element_text(rendered, element)
+        if element.tag == "button" and label in element_text(rendered, element)
     ]
     assert matches, f"no button carries the label {label!r}"
     return matches[0]
@@ -387,8 +386,7 @@ def test_warning_message_is_anchored_in_its_panel_across_rerender() -> None:
     # Persistence across an unrelated re-render.
     rerendered = RenderedComponent(compositions.render_workbench(reduce(scene, Unrelated())))
     assert any(
-        warning.text in text
-        for text in rerendered.texts_of_elements(class_hook="bw-panel__body")
+        warning.text in text for text in rerendered.texts_of_elements(class_hook="bw-panel__body")
     )
 
 
@@ -444,8 +442,7 @@ def test_abnormal_states_carry_icon_label_border_and_text(severity: str) -> None
     tile = next(
         element
         for element in rendered.elements
-        if "bw-reading" in element.class_tokens
-        and element.attrs.get("data-severity") == severity
+        if "bw-reading" in element.class_tokens and element.attrs.get("data-severity") == severity
     )
     # border hook: the tile root carries data-severity (the CSS border/glow
     # selector derives from it).
@@ -454,9 +451,7 @@ def test_abnormal_states_carry_icon_label_border_and_text(severity: str) -> None
     # (the span's subtree text carries no svg, so assert an svg inside the
     # tile's element range right after the span — presence is the pin).
     severity_span = next(
-        element
-        for element in rendered.elements
-        if "bw-reading__severity" in element.class_tokens
+        element for element in rendered.elements if "bw-reading__severity" in element.class_tokens
     )
     span_seen = False
     icons_after_span = False
@@ -597,9 +592,7 @@ def test_table_row_carries_the_stale_arm() -> None:
     assert stale_rows
     assert all("bw-table-row--stale" in e.class_tokens for e in stale_rows)
     assert "stale" in element_text(rendered, stale_rows[0])
-    fresh_rows = [
-        e for e in rendered.elements if e.tag == "tr" and "data-bw-stale" not in e.attrs
-    ]
+    fresh_rows = [e for e in rendered.elements if e.tag == "tr" and "data-bw-stale" not in e.attrs]
     for row in fresh_rows:
         assert "stale" not in element_text(rendered, row)
 

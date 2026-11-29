@@ -173,9 +173,7 @@ def _ftdi_contract(extra_op: dict[str, Any] | None = None) -> dict[str, Any]:
                     "tested_at": "2026-10-28T00:00:00Z",
                     "scope": "Test-authored grammar of the FTDI common control surface.",
                     "result": "partial",
-                    "limitations": [
-                        "A test-authored instance: no hardware session backs it"
-                    ],
+                    "limitations": ["A test-authored instance: no hardware session backs it"],
                 }
             ],
         },
@@ -422,15 +420,11 @@ class _Harness:
         contract = _ftdi_contract(extra_op)
         contract_raw = (json.dumps(contract, indent=2) + "\n").encode()
         (lattice / "ftdi-control.json").write_bytes(contract_raw)
-        descriptor = json.loads(
-            (lattice / "descriptor-demo-supply.json").read_text()
-        )
+        descriptor = json.loads((lattice / "descriptor-demo-supply.json").read_text())
         descriptor["transport"] = {
             "type": "custom",
             "connection_key": "fpga_prog",
-            "settings": {
-                "protocol_reference": "Test-authored FTDI common control grammar"
-            },
+            "settings": {"protocol_reference": "Test-authored FTDI common control grammar"},
             "provider": {
                 "feature_id": contract["feature_id"],
                 "id": contract["id"],
@@ -459,15 +453,11 @@ class _Harness:
                     "document": "ftdi-control.json",
                 }
             ],
-            "connections": [
-                {"connection_key": "fpga_prog", "provider_id": contract["id"]}
-            ],
+            "connections": [{"connection_key": "fpga_prog", "provider_id": contract["id"]}],
         }
         if mutate_settings is not None:
             mutate_settings(settings)
-        (lattice / "transport-settings.json").write_text(
-            json.dumps(settings, indent=2) + "\n"
-        )
+        (lattice / "transport-settings.json").write_text(json.dumps(settings, indent=2) + "\n")
         connections = {
             "config_version": "1",
             "connections": [
@@ -484,25 +474,19 @@ class _Harness:
         }
         if mutate_connections is not None:
             mutate_connections(connections)
-        (lattice / "provider-connections.json").write_text(
-            json.dumps(connections, indent=2) + "\n"
-        )
+        (lattice / "provider-connections.json").write_text(json.dumps(connections, indent=2) + "\n")
         # The digest cascade: the descriptor pin moved, so the bench pins
         # move, so the commissioning and binding pins move.
         bench = json.loads((lattice / "bench.json").read_text())
         descriptor_raw = (lattice / "descriptor-demo-supply.json").read_bytes()
         for device in bench["devices"]:
             if str(device["id"]) == "psu":
-                device["descriptor"]["sha256"] = hashlib.sha256(
-                    descriptor_raw
-                ).hexdigest()
+                device["descriptor"]["sha256"] = hashlib.sha256(descriptor_raw).hexdigest()
         (lattice / "bench.json").write_text(json.dumps(bench, indent=2) + "\n")
         bench_sha = hashlib.sha256((lattice / "bench.json").read_bytes()).hexdigest()
         commissioning = json.loads((lattice / "commissioning.json").read_text())
         commissioning["bench"]["sha256"] = bench_sha
-        (lattice / "commissioning.json").write_text(
-            json.dumps(commissioning, indent=2) + "\n"
-        )
+        (lattice / "commissioning.json").write_text(json.dumps(commissioning, indent=2) + "\n")
         commissioning_sha = hashlib.sha256(
             (lattice / "commissioning.json").read_bytes()
         ).hexdigest()
@@ -511,13 +495,9 @@ class _Harness:
         binding["commissioning"]["sha256"] = commissioning_sha
         (lattice / "run-binding.json").write_text(json.dumps(binding, indent=2) + "\n")
 
-        plugin_dir = activation._write_plugin_source(
-            tmp_path / "pluginroot", ADAPTER_SOURCE
-        )
+        plugin_dir = activation._write_plugin_source(tmp_path / "pluginroot", ADAPTER_SOURCE)
         registry_root = tmp_path / "dev-registry"
-        activation._publish(
-            plugin_dir, lattice / "descriptor-demo-supply.json", registry_root
-        )
+        activation._publish(plugin_dir, lattice / "descriptor-demo-supply.json", registry_root)
         self.registry_root = registry_root
         self._wire_session()
         self.lattice = lattice
@@ -559,9 +539,7 @@ class _Harness:
             activation.ORIGIN_MAIN: OriginConfig(
                 registry_id=activation.ORIGIN_MAIN,
                 root=activation._main_root(),
-                source=LocalDirectorySource(
-                    activation.REGISTRY_FIXTURES / activation.ORIGIN_MAIN
-                ),
+                source=LocalDirectorySource(activation.REGISTRY_FIXTURES / activation.ORIGIN_MAIN),
                 namespaces=("benchweave",),
             ),
         }
@@ -618,9 +596,7 @@ class _Harness:
             activated_at=NOW_ISO,
         )
 
-    def build_run(
-        self, driver: ScriptedGatewayDriver, store: Store
-    ) -> Any:
+    def build_run(self, driver: ScriptedGatewayDriver, store: Store) -> Any:
         """The worker factory with the double at the driver boundary (the
         production factory is monkeypatched — the worker's own call site
         is the injection point, no production seam is added for the test)."""
@@ -629,9 +605,7 @@ class _Harness:
         original = app_module.make_ftdi_runtime_factory
 
         def factory_of_driver() -> Any:
-            return make_ftdi_runtime_factory(
-                driver_factory=lambda identity: driver
-            )
+            return make_ftdi_runtime_factory(driver_factory=lambda identity: driver)
 
         setattr(  # noqa: B010 - the deliberate monkeypatch target; direct assignment fights the imported callable's type
             app_module, "make_ftdi_runtime_factory", factory_of_driver
@@ -696,9 +670,10 @@ def test_metric_a_the_commissioned_run_over_the_double(tmp_path: Path) -> None:
         facts = grant["devices"]["psu"]
         assert facts["id"] == "urn:otdp:transport-provider:ftdi-control:1.0.0"
         assert facts["version"] == "1.0.0"
-        assert facts["sha256"] == hashlib.sha256(
-            (harness.lattice / "ftdi-control.json").read_bytes()
-        ).hexdigest()
+        assert (
+            facts["sha256"]
+            == hashlib.sha256((harness.lattice / "ftdi-control.json").read_bytes()).hexdigest()
+        )
         assert facts["connection_key"] == "fpga_prog"
         assert facts["usb"] == {
             "vendor_id": 1027,
@@ -758,6 +733,7 @@ def test_b1_an_unadmitted_triple_never_starts_a_run(tmp_path: Path) -> None:
     ``provider_not_admitted:`` at admission; the run never starts (the
     design's digest-flip mutation refuses earlier at the pin checks — a
     different arm's vocabulary, named in the lane report)."""
+
     def admit_a_different_triple(settings: dict[str, Any]) -> None:
         # The settings admit a triple no declaration names (every byte
         # internally consistent — the admission row, not a pin check, owns

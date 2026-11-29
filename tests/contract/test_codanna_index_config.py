@@ -66,7 +66,7 @@ _INDEXED_PATHS = re.compile(r"(indexed_paths = \[.*?)(\n\])", re.DOTALL)
 _VALUE_OPTIONS = frozenset({"-c", "--config", "-t", "--threads", "--max-files"})
 _QUOTES = ("`", "'", '"')
 
-_SOURCE = '''\
+_SOURCE = """\
 def alpha():
     return 1
 
@@ -78,7 +78,7 @@ def beta():
 class Gamma:
     def delta(self):
         return beta()
-'''
+"""
 _CLI_TIMEOUT_S = 120
 
 

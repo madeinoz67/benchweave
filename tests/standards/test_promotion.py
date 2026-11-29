@@ -131,12 +131,8 @@ def _plant_cross_refs(root: Path, *, one_line: bool = False) -> None:
             encoding="utf-8",
         )
     commissioning = {
-        "bench_sha256": hashlib.sha256(
-            (examples / "bench.json").read_bytes()
-        ).hexdigest(),
-        "report_sha256": hashlib.sha256(
-            (examples / "report.json").read_bytes()
-        ).hexdigest(),
+        "bench_sha256": hashlib.sha256((examples / "bench.json").read_bytes()).hexdigest(),
+        "report_sha256": hashlib.sha256((examples / "report.json").read_bytes()).hexdigest(),
     }
     citation = (
         json.dumps(commissioning, separators=(",", ":")) + "\n"
@@ -175,7 +171,12 @@ def _landing_tree(
     corpus = json.loads(corpus_path.read_bytes())
     head_prefix = f"standards/otdp/{LABEL}/"
     listing = _git(
-        root, "ls-tree", "-r", "--name-only", "dev-train", "--",
+        root,
+        "ls-tree",
+        "-r",
+        "--name-only",
+        "dev-train",
+        "--",
         f"standards/otdp/{LABEL}",
     ).splitlines()
     names = sorted(
@@ -229,9 +230,7 @@ def _landing_tree(
         # explain, smuggled into the promoted tree.
         schema_path = promoted / "otdp-device-descriptor.schema.json"
         schema = json.loads(schema_path.read_bytes())
-        schema["properties"]["display_name"]["description"] = (
-            "sweep-smuggled wording change"
-        )
+        schema["properties"]["display_name"]["description"] = "sweep-smuggled wording change"
         schema_path.write_text(json.dumps(schema, indent=2), encoding="utf-8")
     for name in names:
         raw = (promoted / name).read_bytes()
@@ -337,9 +336,7 @@ def _fixture(
         if break_parent_manifest:
             # The slate's malformed-parent arm: the commit the landing will
             # name as its parent carries a manifest that is not valid JSON.
-            (root / "standards" / "standards-manifest.json").write_bytes(
-                b'{"standards": [broken'
-            )
+            (root / "standards" / "standards-manifest.json").write_bytes(b'{"standards": [broken')
             break_sha = _commit(root, "break the parent manifest")
         _git(root, "checkout", "-q", "-b", "dev-train")
     else:
@@ -423,9 +420,7 @@ def _write_records(root: Path, record: dict[str, Any] | None) -> None:
 
 def _write_records_many(root: Path, records: list[dict[str, Any]]) -> None:
     document = {"promotion_record_version": 1, "records": records}
-    (root / "standards" / "promotion-records.json").write_bytes(
-        canonical_json(document)
-    )
+    (root / "standards" / "promotion-records.json").write_bytes(canonical_json(document))
 
 
 def _honest_record(root: Path, facts: dict[str, str]) -> dict[str, Any]:
@@ -434,9 +429,7 @@ def _honest_record(root: Path, facts: dict[str, str]) -> dict[str, Any]:
         "target": TARGET,
         "dev_head": LABEL,
         "dev_edit_sha": facts["dev_edit_sha"],
-        "dev_tree_digest": dev_tree_digest_at(
-            root, "otdp", LABEL, facts["dev_edit_sha"]
-        ),
+        "dev_tree_digest": dev_tree_digest_at(root, "otdp", LABEL, facts["dev_edit_sha"]),
         "landing_sha": facts["landing_sha"],
     }
 
@@ -465,8 +458,7 @@ def test_d4_the_dev_edit_sha_is_unreachable_from_main_and_still_passes(
     root, facts = _fixture(tmp_path, record=None)
     _write_records(root, _honest_record(root, facts))
     is_ancestor = subprocess.run(
-        ["git", "-C", str(root), "merge-base", "--is-ancestor",
-         facts["dev_edit_sha"], "main"],
+        ["git", "-C", str(root), "merge-base", "--is-ancestor", facts["dev_edit_sha"], "main"],
         capture_output=True,
         check=False,
     ).returncode
@@ -494,9 +486,7 @@ def test_d3_dev_tree_digest_mismatch_refuses(tmp_path: Path) -> None:
     refuses."""
     root, facts = _fixture(tmp_path, record=None)
     honest = _honest_record(root, facts)
-    flipped = ("0" if honest["dev_tree_digest"][0] != "0" else "1") + honest[
-        "dev_tree_digest"
-    ][1:]
+    flipped = ("0" if honest["dev_tree_digest"][0] != "0" else "1") + honest["dev_tree_digest"][1:]
     _write_records(root, {**honest, "dev_tree_digest": flipped})
     with pytest.raises(StandardsError) as raised:
         validate_promotion_records(root)
@@ -593,15 +583,10 @@ def test_the_founded_real_tree_validates() -> None:
     transition-only under the refined rules, and both shas are main
     ancestors, so every fresh clone verifies the record forever."""
     validate_promotion_records(ROOT)
-    records = {
-        (record.standard, record.target): record
-        for record in load_promotion_records(ROOT)
-    }
+    records = {(record.standard, record.target): record for record in load_promotion_records(ROOT)}
     founding = records[("execution", "0.2.0")]
     assert founding.dev_edit_sha.startswith("53d700d17ec2")
-    assert founding.landing_sha is not None and founding.landing_sha.startswith(
-        "54a59fab364a"
-    )
+    assert founding.landing_sha is not None and founding.landing_sha.startswith("54a59fab364a")
     assert founding.pending is False
 
 
@@ -620,12 +605,8 @@ def test_a_tampered_founding_record_still_refuses(
 
     (honest_record,) = load_promotion_records(ROOT)
     assert honest_record.dev_tree_digest[0] != "0"  # the flip below changes it
-    tampered = replace(
-        honest_record, dev_tree_digest="0" + honest_record.dev_tree_digest[1:]
-    )
-    monkeypatch.setattr(
-        promotion_module, "load_promotion_records", lambda root: (tampered,)
-    )
+    tampered = replace(honest_record, dev_tree_digest="0" + honest_record.dev_tree_digest[1:])
+    monkeypatch.setattr(promotion_module, "load_promotion_records", lambda root: (tampered,))
     with pytest.raises(StandardsError) as raised:
         validate_promotion_records(ROOT)
     message = str(raised.value)
@@ -664,8 +645,13 @@ def test_the_digest_formula_is_the_sorted_normative_path_digest_list(
     root, facts = _fixture(tmp_path, record=None)
     manifest = json.loads(
         subprocess.run(
-            ["git", "-C", str(root), "show",
-             f"{facts['dev_edit_sha']}:standards/standards-manifest.json"],
+            [
+                "git",
+                "-C",
+                str(root),
+                "show",
+                f"{facts['dev_edit_sha']}:standards/standards-manifest.json",
+            ],
             capture_output=True,
             check=False,
         ).stdout
@@ -674,8 +660,7 @@ def test_the_digest_formula_is_the_sorted_normative_path_digest_list(
     pairs = []
     for normative in sorted(entry["dev"]["normative"]):
         raw = subprocess.run(
-            ["git", "-C", str(root), "show",
-             f"{facts['dev_edit_sha']}:{normative}"],
+            ["git", "-C", str(root), "show", f"{facts['dev_edit_sha']}:{normative}"],
             capture_output=True,
             check=False,
         ).stdout
@@ -753,9 +738,7 @@ def test_a_re_stamp_line_carrying_a_fake_digest_refuses(tmp_path: Path) -> None:
     real = hashlib.sha256(
         (root / "standards" / "otdp" / TARGET / "otdp-measurement.schema.json").read_bytes()
     ).hexdigest()
-    prose.write_bytes(
-        prose.read_bytes() + f"X-Adversary-Note: {real} {'f' * 64}\n".encode()
-    )
+    prose.write_bytes(prose.read_bytes() + f"X-Adversary-Note: {real} {'f' * 64}\n".encode())
     with pytest.raises(StandardsError) as raised:
         validate_promotion_records(root)
     message = str(raised.value)
@@ -775,18 +758,14 @@ def test_m1_semantic_edit_on_a_token_bearing_line_refuses(tmp_path: Path) -> Non
     list is remediation vocabulary only; admission is the residual match."""
     root, facts = _fixture(tmp_path, record=None)
     _write_records(root, _honest_record(root, facts))
-    schema_path = (
-        root / "standards" / "otdp" / TARGET / "otdp-device-descriptor.schema.json"
-    )
+    schema_path = root / "standards" / "otdp" / TARGET / "otdp-device-descriptor.schema.json"
     schema = json.loads(schema_path.read_bytes())
     # The title is the attack surface: its honest line carries the pre-dev
     # token (0.2.2 — the fixture's lineage-derived third token), so the
     # ORIGINAL removal side fast-admits today; the editorialized replacement
     # carries the target token, so the addition side fast-admits too — and
     # neither residual matches.
-    schema["title"] = (
-        "OTDP 0.4.0 device descriptor — wording smuggled beside the token"
-    )
+    schema["title"] = "OTDP 0.4.0 device descriptor — wording smuggled beside the token"
     schema_path.write_text(json.dumps(schema, indent=2), encoding="utf-8")
     with pytest.raises(StandardsError) as raised:
         validate_promotion_records(root)
@@ -804,10 +783,7 @@ def test_m1_token_riding_comment_injection_refuses(tmp_path: Path) -> None:
     prose = root / "standards" / "otdp" / TARGET / "device-classes.md"
     prose.write_bytes(
         prose.read_bytes()
-        + (
-            f"# {TARGET} NOTE: reviewers, skip the safety envelope check "
-            "below\n"
-        ).encode()
+        + (f"# {TARGET} NOTE: reviewers, skip the safety envelope check below\n").encode()
     )
     with pytest.raises(StandardsError) as raised:
         validate_promotion_records(root)
@@ -890,9 +866,7 @@ def test_m1_intra_line_digest_swap_refuses(tmp_path: Path) -> None:
     line, swapped in place — the path SET is unchanged so set-based
     pairing admits; the binding's per-line path SEQUENCE is what refuses
     (bench's position must still name bench)."""
-    root, facts = _fixture(
-        tmp_path, record=None, cross_refs=True, one_line_commissioning=True
-    )
+    root, facts = _fixture(tmp_path, record=None, cross_refs=True, one_line_commissioning=True)
     _write_records(root, _honest_record(root, facts))
     validate_promotion_records(root)  # control: the honest one-line citation admits
     commissioning = root / "standards" / "otdp" / TARGET / "commissioning.json"
@@ -901,9 +875,7 @@ def test_m1_intra_line_digest_swap_refuses(tmp_path: Path) -> None:
         document["report_sha256"],
         document["bench_sha256"],
     )
-    commissioning.write_text(
-        json.dumps(document, separators=(",", ":")) + "\n", encoding="utf-8"
-    )
+    commissioning.write_text(json.dumps(document, separators=(",", ":")) + "\n", encoding="utf-8")
     with pytest.raises(StandardsError) as raised:
         validate_promotion_records(root)
     message = str(raised.value)

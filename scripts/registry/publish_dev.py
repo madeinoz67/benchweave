@@ -30,6 +30,7 @@ builders: nothing in the dev loop transitively loads the signing stack
 until every release has been built in memory, so a bad input leaves no
 partial output tree.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -91,9 +92,7 @@ def _origin_main_pin(package_id: str) -> dict[str, Any]:
                 "version": row["version"],
                 "manifest_sha256": row["manifest_sha256"],
             }
-    raise PublishError(
-        f"no origin-main pin for {package_id!r} in fixtures/registry/catalogue.json"
-    )
+    raise PublishError(f"no origin-main pin for {package_id!r} in fixtures/registry/catalogue.json")
 
 
 def _build_release(
@@ -199,8 +198,7 @@ def publish(
             provides={"profile_ids": [], "descriptor_ids": [descriptor_id]},
             device_targets=[_device_target(dashed, descriptor_id)],
             deps=[profile_pin],
-            members=_common_members()
-            + [(descriptor_member, descriptor_path.read_bytes())],
+            members=_common_members() + [(descriptor_member, descriptor_path.read_bytes())],
             version=version,
         )
         releases.append((dev_desc_package, dev_desc))

@@ -58,8 +58,7 @@ def _feature_events(events: list[dict[str, Any]] | None) -> list[dict[str, Any]]
     featured = [
         event
         for event in events
-        if event.get("error_code") is not None
-        or str(event.get("status", "")) in _ERROR_STATUSES
+        if event.get("error_code") is not None or str(event.get("status", "")) in _ERROR_STATUSES
     ]
     if not featured:
         featured = events[-3:]

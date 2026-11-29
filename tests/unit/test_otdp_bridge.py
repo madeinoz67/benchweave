@@ -123,9 +123,7 @@ def test_adapter_bound_reads_the_injected_clock_seconds() -> None:
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(asyncio, "timeout", spy)
-        result = plugin.dispatch(
-            OperationRequest.identify("op"), deadline_ns=11_000_000_000
-        )
+        result = plugin.dispatch(OperationRequest.identify("op"), deadline_ns=11_000_000_000)
         assert result.status is OperationStatus.OK
     assert captured == [1.0]
     plugin.plugin_close()
@@ -365,9 +363,7 @@ class CaptureHarness:
         if busy_timeout_ms is not None:
             open_kwargs["busy_timeout_ms"] = busy_timeout_ms
         self.store = Store.open(pathlib.Path(tmp_path) / "bridge-capture.db", **open_kwargs)
-        self.db_path = str(
-            self.store.connection.execute("PRAGMA database_list").fetchone()[2]
-        )
+        self.db_path = str(self.store.connection.execute("PRAGMA database_list").fetchone()[2])
         self.content = ContentStore(self.store)
         raw_descriptor = {
             "id": "dev.local.capture-harness",
@@ -443,9 +439,7 @@ class CaptureHarness:
         )
 
     def artifact_count(self) -> int:
-        return int(
-            self.store.connection.execute("SELECT COUNT(*) FROM artifacts").fetchone()[0]
-        )
+        return int(self.store.connection.execute("SELECT COUNT(*) FROM artifacts").fetchone()[0])
 
 
 class CaptureAdapter(Adapter):
@@ -469,9 +463,7 @@ class CaptureAdapter(Adapter):
         arguments = request["arguments"]
         capture_id = arguments["capture_id"]
         for _ in range(self.chunks):
-            await self.services.artifact_append(
-                capture_id, b"\x01" * self.chunk_bytes, context
-            )
+            await self.services.artifact_append(capture_id, b"\x01" * self.chunk_bytes, context)
         manifest = await self.services.artifact_finalise(
             capture_id, dict(_WAVEFORM_METADATA), context
         )
@@ -549,8 +541,7 @@ def test_capture_g1_gate_names_the_shortfall_and_never_opens_capture(
         assert result.error.code is ErrorCode.INVALID_ARGUMENT
         assert result.error.dispatch_state is DispatchState.NOT_DISPATCHED
         assert (
-            "waveform_f64le sample_count 256 needs 2048 bytes, above the declared "
-            "max_bytes 1024"
+            "waveform_f64le sample_count 256 needs 2048 bytes, above the declared max_bytes 1024"
         ) in result.error.message
         assert open_calls == [], "the G1 arithmetic refusal precedes open_capture"
         assert harness.staged_count() == 0  # no reservation row was ever written
@@ -573,9 +564,7 @@ def test_capture_g2_descriptor_limit_refusals(
 ) -> None:
     harness = CaptureHarness(tmp_path)
     try:
-        plugin, result = a_capture_dispatch(
-            harness, Adapter(), a_capture_request(**overrides)
-        )
+        plugin, result = a_capture_dispatch(harness, Adapter(), a_capture_request(**overrides))
         assert result.error is not None
         assert result.error.code is ErrorCode.INVALID_ARGUMENT, label
         assert harness.adapter.calls == 0, label
@@ -613,15 +602,11 @@ def test_capture_malformed_descriptor_limits_refuse_cleanly(
             capture=harness.controller,  # real: the limits are the variable
         )
         plugin.plugin_open(object())
-        result = plugin.dispatch(
-            a_capture_request(), deadline_ns=10_000_000_000
-        )
+        result = plugin.dispatch(a_capture_request(), deadline_ns=10_000_000_000)
         if label == "limits ok":
             # The limits gate passed: the outcome is a capture outcome,
             # not a limits refusal.
-            assert result.error is None or (
-                result.error.code is not ErrorCode.INVALID_ARGUMENT
-            )
+            assert result.error is None or (result.error.code is not ErrorCode.INVALID_ARGUMENT)
         else:
             assert result.error is not None
             assert result.error.code is ErrorCode.INVALID_ARGUMENT, label
@@ -642,9 +627,7 @@ def test_capture_g3_quota_refusal_is_resource_limit_not_dispatched(tmp_path: Pat
             sample_count=None,
             max_bytes=8128,
         )
-        plugin, result = a_capture_dispatch(
-            harness, Adapter(), a_capture_request(max_bytes=65)
-        )
+        plugin, result = a_capture_dispatch(harness, Adapter(), a_capture_request(max_bytes=65))
         assert result.error is not None
         assert result.error.code is ErrorCode.RESOURCE_LIMIT
         assert result.error.dispatch_state is DispatchState.NOT_DISPATCHED
@@ -672,9 +655,7 @@ def test_capture_typing_is_exact_and_bounded(
 ) -> None:
     harness = CaptureHarness(tmp_path)
     try:
-        plugin, result = a_capture_dispatch(
-            harness, Adapter(), a_capture_request(**overrides)
-        )
+        plugin, result = a_capture_dispatch(harness, Adapter(), a_capture_request(**overrides))
         assert result.error is not None
         assert result.error.code is ErrorCode.INVALID_ARGUMENT, label
         assert harness.adapter.calls == 0, label
@@ -766,9 +747,9 @@ def test_capture_without_the_controller_is_unsupported_not_dispatched(tmp_path: 
         assert result.error.dispatch_state is DispatchState.NOT_DISPATCHED
         assert "artifact_writer" in result.error.message
         # Zero writer rows ever created.
-        rows = harness.store.connection.execute(
-            "SELECT COUNT(*) FROM capture_staging"
-        ).fetchone()[0]
+        rows = harness.store.connection.execute("SELECT COUNT(*) FROM capture_staging").fetchone()[
+            0
+        ]
         assert rows == 0
         plugin.plugin_close()
     finally:
@@ -810,6 +791,7 @@ def test_capture_round_trip_returns_the_host_constructed_manifest(tmp_path: Path
 def test_adapter_supplied_integrity_fields_are_ignored_not_trusted(tmp_path: Path) -> None:
     harness = CaptureHarness(tmp_path)
     try:
+
         class Lying(CaptureAdapter):
             async def execute(self, request: Any, context: Any) -> dict[str, Any]:
                 result = await super().execute(request, context)
@@ -847,9 +829,7 @@ def test_a_short_capture_is_refused_at_finalise_and_poisons(tmp_path: Path) -> N
         assert harness.artifact_count() == harness.forensic_count("cap-1")
         assert harness.staged_count() == 0  # the epilogue reclaimed
         assert harness.forensic_count("cap-1") == 1
-        second = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=10_000_000_000
-        )
+        second = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=10_000_000_000)
         assert second.error is not None  # poisoned: a fresh bridge is required
         plugin.plugin_close()
     finally:
@@ -871,9 +851,7 @@ def test_append_then_raise_publishes_nothing_with_one_forensic_row(tmp_path: Pat
                 midflight["chunks"] = harness.staged_count()
                 raise RuntimeError("device failed mid-capture")
 
-        plugin, result = a_capture_dispatch(
-            harness, AppendThenRaise(), a_capture_request()
-        )
+        plugin, result = a_capture_dispatch(harness, AppendThenRaise(), a_capture_request())
         assert midflight["chunks"] == 1  # positive precondition (C6)
         assert result.status is OperationStatus.UNKNOWN
         assert result.error is not None
@@ -896,6 +874,7 @@ def test_append_then_raise_publishes_nothing_with_one_forensic_row(tmp_path: Pat
 def test_deadline_expiry_mid_capture_reclaims_without_adapter_cooperation(tmp_path: Path) -> None:
     harness = CaptureHarness(tmp_path)
     try:
+
         class OverstayingAppend(CaptureAdapter):
             async def execute(self, request: Any, context: Any) -> dict[str, Any]:
                 self.calls += 1
@@ -924,6 +903,7 @@ def test_cooperative_overstaying_cleanup_is_cut_and_close_completes(tmp_path: Pa
     residual is disclosed (deferral row 11), NOT asserted here."""
     harness = CaptureHarness(tmp_path)
     try:
+
         class Cooperative(CaptureAdapter):
             async def execute(self, request: Any, context: Any) -> dict[str, Any]:
                 self.calls += 1
@@ -954,6 +934,7 @@ def test_mid_append_quota_is_resource_limit_and_the_session_survives(tmp_path: P
     poisoned, zero staging rows, exactly one forensic row."""
     harness = CaptureHarness(tmp_path)
     try:
+
         class OverAppend(CaptureAdapter):
             async def execute(self, request: Any, context: Any) -> dict[str, Any]:
                 self.calls += 1
@@ -974,9 +955,7 @@ def test_mid_append_quota_is_resource_limit_and_the_session_survives(tmp_path: P
         assert harness.staged_count() == 0
         assert harness.forensic_count("cap-1") == 1
         # The session survives: a fresh dispatch still executes.
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=10_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=10_000_000_000)
         assert follow.status is OperationStatus.OK
         plugin.plugin_close()
     finally:
@@ -988,6 +967,7 @@ def test_a_bare_unstamped_quota_raise_keeps_the_poison_posture(tmp_path: Path) -
     CaptureQuotaExceeded from adapter code lacks the writer's stamp."""
     harness = CaptureHarness(tmp_path)
     try:
+
         class Bare(CaptureAdapter):
             async def execute(self, request: Any, context: Any) -> dict[str, Any]:
                 self.calls += 1
@@ -999,9 +979,7 @@ def test_a_bare_unstamped_quota_raise_keeps_the_poison_posture(tmp_path: Path) -
         assert result.status is OperationStatus.UNKNOWN
         assert result.error is not None
         assert result.error.code is ErrorCode.PROTOCOL_ERROR
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=10_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=10_000_000_000)
         assert follow.error is not None  # poisoned
         plugin.plugin_close()
     finally:
@@ -1014,6 +992,7 @@ def test_evidence_quota_is_resource_limit_and_the_session_survives(tmp_path: Pat
     a protocol lie, so the session survives."""
     harness = CaptureHarness(tmp_path, evidence_quota=1)
     try:
+
         class Evidence(CaptureAdapter):
             async def execute(self, request: Any, context: Any) -> dict[str, Any]:
                 self.calls += 1
@@ -1033,9 +1012,7 @@ def test_evidence_quota_is_resource_limit_and_the_session_survives(tmp_path: Pat
         assert result.error is not None
         assert result.error.code is ErrorCode.RESOURCE_LIMIT
         assert result.error.dispatch_state is DispatchState.DISPATCHED
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=10_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=10_000_000_000)
         assert follow.status is OperationStatus.OK
         plugin.plugin_close()
     finally:
@@ -1079,9 +1056,7 @@ def test_writer_originated_lock_contention_is_resource_limit(tmp_path: Path) -> 
         assert result.error.code is ErrorCode.RESOURCE_LIMIT
         assert result.error.dispatch_state is DispatchState.DISPATCHED
         assert harness.staged_count() == 0  # epilogue reclaimed post-release
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=10_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=10_000_000_000)
         assert follow.status is OperationStatus.OK  # session survives
         plugin.plugin_close()
     finally:
@@ -1101,9 +1076,7 @@ def test_non_expansion_verbs_remain_unsupported(tmp_path: Path, verb: Any) -> No
     try:
         plugin = harness.bridge(Adapter())
         plugin.plugin_open(object())
-        result = plugin.dispatch(
-            OperationRequest("op-x", verb, {}), deadline_ns=10_000_000_000
-        )
+        result = plugin.dispatch(OperationRequest("op-x", verb, {}), deadline_ns=10_000_000_000)
         assert result.error is not None
         assert result.error.code is ErrorCode.UNSUPPORTED
         assert harness.adapter.calls == 0
@@ -1175,9 +1148,7 @@ def test_a_forged_stamp_attribute_keeps_the_poison_posture(tmp_path: Path) -> No
         assert result.status is OperationStatus.UNKNOWN
         assert result.error is not None
         assert result.error.code is ErrorCode.PROTOCOL_ERROR
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=10_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=10_000_000_000)
         assert follow.error is not None  # poisoned
         plugin.plugin_close()
     finally:
@@ -1204,9 +1175,7 @@ def test_a_saved_stamped_exception_replayed_on_a_write_dispatch_keeps_poison(
                 if request["verb"] == "capture":
                     await self.services.artifact_append("cap-1", b"\x01" * 40, context)
                     try:
-                        await self.services.artifact_append(
-                            "cap-1", b"\x01" * 40, context
-                        )
+                        await self.services.artifact_append("cap-1", b"\x01" * 40, context)
                     except CaptureQuotaExceeded as exc:
                         saved["exc"] = exc  # keep the REAL stamped instance
                         raise
@@ -1225,9 +1194,7 @@ def test_a_saved_stamped_exception_replayed_on_a_write_dispatch_keeps_poison(
         assert follow.status is OperationStatus.UNKNOWN  # replay -> poison
         assert follow.error is not None
         assert follow.error.code is ErrorCode.PROTOCOL_ERROR
-        after = plugin.dispatch(
-            OperationRequest.identify("op-after"), deadline_ns=10_000_000_000
-        )
+        after = plugin.dispatch(OperationRequest.identify("op-after"), deadline_ns=10_000_000_000)
         assert after.error is not None  # the session did not survive
         plugin.plugin_close()
     finally:
@@ -1245,9 +1212,7 @@ def test_gate_region_lock_contention_is_resource_limit_not_dispatched(tmp_path: 
 
     harness = CaptureHarness(tmp_path, busy_timeout_ms=80)
     try:
-        db_path = str(
-            harness.store.connection.execute("PRAGMA database_list").fetchone()[2]
-        )
+        db_path = str(harness.store.connection.execute("PRAGMA database_list").fetchone()[2])
         holder_lock = threading.Event()
         release = threading.Event()
 
@@ -1311,9 +1276,7 @@ def test_a_non_quota_open_failure_is_internal_error_not_dispatched(tmp_path: Pat
         raw = {
             "id": "dev.local.capture-harness",
             "descriptor_version": "1.0.0",
-            "integration": {
-                "adapter": {"permissions": ["scoped_transport", "artifact_writer"]}
-            },
+            "integration": {"adapter": {"permissions": ["scoped_transport", "artifact_writer"]}},
         }
         blob = _json.dumps(raw, sort_keys=True).encode()
         digest = _hashlib.sha256(blob).hexdigest()
@@ -1324,9 +1287,7 @@ def test_a_non_quota_open_failure_is_internal_error_not_dispatched(tmp_path: Pat
             writer=CaptureStagingStore(store),  # NO quota envelope
             clock=lambda: 0.0,
             wall=lambda: "t",
-            quota=QuotaLimits(
-                max_dataset_bytes=8192, max_evidence_entries=50, max_event_batch=10
-            ),
+            quota=QuotaLimits(max_dataset_bytes=8192, max_evidence_entries=50, max_event_batch=10),
             context_key="envelope-less-session",
         )
         assert controller is not None
@@ -1356,9 +1317,9 @@ def test_develop_your_device_compatibility_sentence_covers_capture_and_streaming
     loader paragraph must not claim capture or streaming need further
     integration now that both lanes are mediated — only profile actions and
     third-party dependencies genuinely remain pending."""
-    doc = (
-        Path(__file__).resolve().parents[2] / "docs" / "develop-your-device.md"
-    ).read_text(encoding="utf-8")
+    doc = (Path(__file__).resolve().parents[2] / "docs" / "develop-your-device.md").read_text(
+        encoding="utf-8"
+    )
     assert "capture/streaming" not in doc
     assert "single-channel capture" in doc
     assert "streaming subscriptions" in doc
@@ -1484,9 +1445,7 @@ class StreamHarness:
         if reference is None:
             return parsed
         return [
-            row
-            for row in parsed
-            if all(row.get(key) == value for key, value in reference.items())
+            row for row in parsed if all(row.get(key) == value for key, value in reference.items())
         ]
 
 
@@ -1543,9 +1502,12 @@ def test_stream_subscribe_without_event_sink_is_unsupported_not_dispatched(
         assert result.error.code is ErrorCode.UNSUPPORTED
         assert result.error.dispatch_state is DispatchState.NOT_DISPATCHED
         assert "event_sink" in result.error.message
-        assert plugin.dispatch(
-            an_unsubscribe_request(mint_subscription_id()), deadline_ns=10_000_000_000
-        ).error is not None
+        assert (
+            plugin.dispatch(
+                an_unsubscribe_request(mint_subscription_id()), deadline_ns=10_000_000_000
+            ).error
+            is not None
+        )
         plugin.plugin_close()
     finally:
         harness.close()
@@ -1602,9 +1564,7 @@ def test_stream_malformed_descriptor_limits_refuse_cleanly(
     adapter = StreamAdapter()
     harness.adapter = adapter
     try:
-        plugin = harness.bridge(
-            adapter, descriptor=dict(STREAM_DESCRIPTOR, stream_limits=limits)
-        )
+        plugin = harness.bridge(adapter, descriptor=dict(STREAM_DESCRIPTOR, stream_limits=limits))
         plugin.plugin_open(object())
         result = plugin.dispatch(a_subscribe_request(), deadline_ns=10_000_000_000)
         assert result.error is not None
@@ -1624,9 +1584,7 @@ def test_a_requested_interval_below_the_descriptor_floor_is_refused(
     try:
         plugin = harness.bridge(StreamAdapter())
         plugin.plugin_open(object())
-        result = plugin.dispatch(
-            a_subscribe_request(min_interval_ms=5), deadline_ns=10_000_000_000
-        )
+        result = plugin.dispatch(a_subscribe_request(min_interval_ms=5), deadline_ns=10_000_000_000)
         assert result.error is not None
         assert result.error.code is ErrorCode.INVALID_ARGUMENT
         assert result.error.dispatch_state is DispatchState.NOT_DISPATCHED
@@ -1683,6 +1641,7 @@ def test_the_host_subscription_ceiling_is_a_resource_limit(tmp_path: Path) -> No
 def test_an_uncorrelated_subscription_echo_poisons(tmp_path: Path) -> None:
     harness = StreamHarness(tmp_path)
     try:
+
         class Lying(StreamAdapter):
             async def execute(self, request: dict[str, Any], context: Any) -> dict[str, Any]:
                 result = await super().execute(request, context)
@@ -1694,9 +1653,7 @@ def test_an_uncorrelated_subscription_echo_poisons(tmp_path: Path) -> None:
         plugin.plugin_open(object())
         result = plugin.dispatch(a_subscribe_request(), deadline_ns=10_000_000_000)
         assert result.status is OperationStatus.UNKNOWN
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=10_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=10_000_000_000)
         assert follow.error is not None  # poisoned
         plugin.plugin_close()
     finally:
@@ -1706,6 +1663,7 @@ def test_an_uncorrelated_subscription_echo_poisons(tmp_path: Path) -> None:
 def test_a_failed_subscribe_releases_the_reservation(tmp_path: Path) -> None:
     harness = StreamHarness(tmp_path)
     try:
+
         class Refused(StreamAdapter):
             async def execute(self, request: dict[str, Any], context: Any) -> dict[str, Any]:
                 self.calls += 1
@@ -1728,9 +1686,7 @@ def test_a_failed_subscribe_releases_the_reservation(tmp_path: Path) -> None:
         assert result.error is not None
         assert result.error.code is ErrorCode.DEVICE_REJECTED
         assert harness.controller.live_subscription_ids() == []  # released
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=10_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=10_000_000_000)
         assert follow.status is OperationStatus.OK  # session survived
         plugin.plugin_close()
     finally:
@@ -1768,12 +1724,8 @@ def test_unsubscribe_closes_and_is_idempotent_for_known_terminal_subscriptions(
         plugin.plugin_open(object())
         request = a_subscribe_request()
         subscription_id = str(request.arguments["subscription_id"])
-        assert plugin.dispatch(request, deadline_ns=10_000_000_000).status is (
-            OperationStatus.OK
-        )
-        first = plugin.dispatch(
-            an_unsubscribe_request(subscription_id), deadline_ns=10_000_000_000
-        )
+        assert plugin.dispatch(request, deadline_ns=10_000_000_000).status is (OperationStatus.OK)
+        first = plugin.dispatch(an_unsubscribe_request(subscription_id), deadline_ns=10_000_000_000)
         assert first.status is OperationStatus.OK
         assert first.data == {"subscription_id": subscription_id}
         assert not harness.controller.is_live(subscription_id)
@@ -1797,9 +1749,7 @@ def test_plugin_close_sweeps_live_subscriptions_with_ended_markers(
         plugin = harness.bridge(StreamAdapter())
         plugin.plugin_open(object())
         request = a_subscribe_request()
-        assert plugin.dispatch(request, deadline_ns=10_000_000_000).status is (
-            OperationStatus.OK
-        )
+        assert plugin.dispatch(request, deadline_ns=10_000_000_000).status is (OperationStatus.OK)
         plugin.plugin_close()
         assert harness.controller.live_subscription_ids() == []
         markers = harness.stream_rows({"marker": "host_ended"})
@@ -1818,6 +1768,7 @@ def test_poison_on_an_unrelated_dispatch_clears_live_subscriptions(
     subscriptions until close."""
     harness = StreamHarness(tmp_path)
     try:
+
         class Poisonous(StreamAdapter):
             async def execute(self, request: dict[str, Any], context: Any) -> dict[str, Any]:
                 if request["verb"] == "identify":
@@ -1828,12 +1779,8 @@ def test_poison_on_an_unrelated_dispatch_clears_live_subscriptions(
         plugin = harness.bridge(Poisonous())
         plugin.plugin_open(object())
         request = a_subscribe_request()
-        assert plugin.dispatch(request, deadline_ns=10_000_000_000).status is (
-            OperationStatus.OK
-        )
-        poisoned = plugin.dispatch(
-            OperationRequest.identify("op-x"), deadline_ns=10_000_000_000
-        )
+        assert plugin.dispatch(request, deadline_ns=10_000_000_000).status is (OperationStatus.OK)
+        poisoned = plugin.dispatch(OperationRequest.identify("op-x"), deadline_ns=10_000_000_000)
         assert poisoned.status is OperationStatus.UNKNOWN
         assert harness.controller.live_subscription_ids() == []
         markers = harness.stream_rows({"marker": "host_ended"})
@@ -1894,9 +1841,7 @@ def a_live_subscription(harness: StreamHarness, plugin: OTDPBridge) -> str:
     return str(request.arguments["subscription_id"])
 
 
-def correlate(
-    script: list[dict[str, Any] | None], subscription_id: str, *indices: int
-) -> None:
+def correlate(script: list[dict[str, Any] | None], subscription_id: str, *indices: int) -> None:
     """Point the scripted events at the real subscription id (mypy-narrowed)."""
     for index in indices or range(len(script)):
         event = script[index]
@@ -1939,9 +1884,10 @@ def test_a_validated_telemetry_event_lands_with_the_decision_4_row(tmp_path: Pat
         assert reference["sequence"] == 0
         assert reference["kind"] == "telemetry"
         assert reference["host_received_at"] == "2026-09-22T00:00:00Z"
-        assert reference["sha256"] == hashlib.sha256(
-            _json.dumps(outcome.event, sort_keys=True).encode()
-        ).hexdigest()
+        assert (
+            reference["sha256"]
+            == hashlib.sha256(_json.dumps(outcome.event, sort_keys=True).encode()).hexdigest()
+        )
         assert reference["capture_id"] is None
         assert reference["dataset_id"] is None
         plugin.plugin_close()
@@ -2008,9 +1954,7 @@ def test_protocol_lies_poison_the_session(
     a reading — all protocol lies, all poison."""
     harness = StreamHarness(tmp_path)
     try:
-        adapter = StreamingAdapter(
-            script=[an_event("placeholder", 0), an_event("placeholder", 1)]
-        )
+        adapter = StreamingAdapter(script=[an_event("placeholder", 0), an_event("placeholder", 1)])
         plugin = harness.bridge(adapter)
         plugin.plugin_open(object())
         subscription_id = a_live_subscription(harness, plugin)
@@ -2025,9 +1969,7 @@ def test_protocol_lies_poison_the_session(
         assert second.session_failed, label
         assert second.refusal is not None
         assert second.refusal.code is ErrorCode.PROTOCOL_ERROR, label
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=10_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=10_000_000_000)
         assert follow.error is not None  # poisoned
         plugin.plugin_close()
     finally:
@@ -2184,9 +2126,7 @@ def test_quota_exhaustion_at_landing_is_a_clean_refusal_with_teardown(
     try:
         # The event dimension holds one row: the first event lands, the
         # second refuses at the landing boundary.
-        adapter = StreamingAdapter(
-            script=[an_event("placeholder", 0), an_event("placeholder", 1)]
-        )
+        adapter = StreamingAdapter(script=[an_event("placeholder", 0), an_event("placeholder", 1)])
         plugin = harness.bridge(adapter)
         plugin.plugin_open(object())
         subscription_id = a_live_subscription(harness, plugin)
@@ -2204,9 +2144,7 @@ def test_quota_exhaustion_at_landing_is_a_clean_refusal_with_teardown(
         assert len(markers) == 1
         assert markers[0]["cause"] == "event quota exhausted"
         # Never poison: the session survives.
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=10_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=10_000_000_000)
         assert follow.status is OperationStatus.OK
         plugin.plugin_close()
     finally:
@@ -2253,6 +2191,7 @@ def test_an_ended_event_refused_at_the_quota_boundary_still_marks_teardown(
 def test_a_hanging_poll_poisons_as_a_timeout(tmp_path: Path) -> None:
     harness = StreamHarness(tmp_path)
     try:
+
         class Hanging(StreamingAdapter):
             async def next_event(self, subscription_id: str, context: Any) -> Any:
                 self.polls += 1
@@ -2301,6 +2240,7 @@ def test_a_bare_unstamped_evidence_quota_raise_from_a_poll_keeps_poison(
     poison sweep's markers are correct and stay)."""
     harness = StreamHarness(tmp_path)
     try:
+
         class Bare(StreamingAdapter):
             async def next_event(self, subscription_id: str, context: Any) -> Any:
                 self.polls += 1
@@ -2318,9 +2258,7 @@ def test_a_bare_unstamped_evidence_quota_raise_from_a_poll_keeps_poison(
         assert harness.stream_rows({"cause": "event quota exhausted"}) == []
         markers = harness.stream_rows({"marker": "host_ended"})
         assert all(marker["cause"] == "session poisoned" for marker in markers)
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=10_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=10_000_000_000)
         assert follow.error is not None  # poisoned
         plugin.plugin_close()
     finally:
@@ -2422,7 +2360,6 @@ def test_an_unserializable_x_extension_value_refuses_as_an_invalid_event(
         plugin.plugin_close()
     finally:
         harness.close()
-
 
 
 # --- issue #176 row B: the busy-timeout clamp, the epilogue floor ---------------------
@@ -2561,9 +2498,7 @@ def test_row_b_clamp_bounds_the_mid_capture_wait_by_the_step_deadline(
         first_landed = threading.Event()
         proceed = threading.Event()
         adapter = _GateWaitAdapter(first_landed, proceed)
-        plugin, worker, outcome = _row_b_dispatch(
-            harness, adapter, deadline_ms=200
-        )
+        plugin, worker, outcome = _row_b_dispatch(harness, adapter, deadline_ms=200)
         holder.arm()
         proceed.set()
         worker.join(30)
@@ -2598,9 +2533,7 @@ def test_row_b_clamp_bounds_the_mid_capture_wait_by_the_step_deadline(
 
         # B-R2: the pragma reads the open default again after the clamped,
         # failed dispatch.
-        live = int(
-            harness.store.connection.execute("PRAGMA busy_timeout").fetchone()[0]
-        )
+        live = int(harness.store.connection.execute("PRAGMA busy_timeout").fetchone()[0])
         assert live == harness.store.open_busy_timeout_ms == 5000
 
         follow = plugin.dispatch(
@@ -2638,9 +2571,7 @@ def test_row_b_both_clamp_orderings_classify_one_pair(
         first_landed = threading.Event()
         proceed = threading.Event()
         adapter = _GateWaitAdapter(first_landed, proceed)
-        plugin, worker, outcome = _row_b_dispatch(
-            harness, adapter, deadline_ms=deadline_ms
-        )
+        plugin, worker, outcome = _row_b_dispatch(harness, adapter, deadline_ms=deadline_ms)
         holder.arm()
         proceed.set()
         worker.join(30)
@@ -2703,9 +2634,7 @@ def test_row_b_clamp_is_entry_time_remaining_disclosed_overshoot(
         first_landed = threading.Event()
         proceed = threading.Event()
         adapter = _GateWaitAdapter(first_landed, proceed, idle_s=1.0)
-        plugin, worker, outcome = _row_b_dispatch(
-            harness, adapter, deadline_ms=1500
-        )
+        plugin, worker, outcome = _row_b_dispatch(harness, adapter, deadline_ms=1500)
         holder.arm()
         proceed.set()
         worker.join(30)
@@ -2728,9 +2657,7 @@ def test_row_b_clamp_is_entry_time_remaining_disclosed_overshoot(
         # FIRST entry being the entry-time clamp.
         from benchweave.control.semantics import CAPTURE_EPILOGUE_FLOOR_MS
 
-        floor = min(
-            CAPTURE_EPILOGUE_FLOOR_MS, harness.store.open_busy_timeout_ms
-        )
+        floor = min(CAPTURE_EPILOGUE_FLOOR_MS, harness.store.open_busy_timeout_ms)
         assert floor == 5000, floor
         assert windows[1:] == [floor], windows
 
@@ -2739,9 +2666,7 @@ def test_row_b_clamp_is_entry_time_remaining_disclosed_overshoot(
         assert adapter.append_failed_at is not None
         pre_begin_ms = (adapter.append_started_at - dispatch_start) * 1000
         fail_delta_ms = (adapter.append_failed_at - dispatch_start) * 1000
-        busy_wait_ms = (
-            adapter.append_failed_at - adapter.append_started_at
-        ) * 1000
+        busy_wait_ms = (adapter.append_failed_at - adapter.append_started_at) * 1000
         # The pre-BEGIN idle really consumed bracket budget.
         assert 900 <= pre_begin_ms <= 1400, pre_begin_ms
         # The disclosed overshoot EXISTS: the busy-wait ends past the
@@ -2780,15 +2705,10 @@ def test_row_b_sweep_and_startup_reclaim_never_enter_a_window(tmp_path: Path) ->
     harness.store.busy_timeout_window = recording_window  # type: ignore[method-assign]
     try:
         # A successful clamped capture: exactly ONE window (the clamp).
-        plugin, result = a_capture_dispatch(
-            harness, CaptureAdapter(), a_capture_request()
-        )
+        plugin, result = a_capture_dispatch(harness, CaptureAdapter(), a_capture_request())
         assert result.status is OperationStatus.OK
         assert windows == [5000]  # the frozen harness clock -> remaining huge -> the default cap
-        assert (
-            int(harness.store.connection.execute("PRAGMA busy_timeout").fetchone()[0])
-            == 5000
-        )
+        assert int(harness.store.connection.execute("PRAGMA busy_timeout").fetchone()[0]) == 5000
         plugin.plugin_close()
         assert windows == [5000]  # the close sweep added nothing
         # The startup reclaim path is equally window-free.
@@ -2814,9 +2734,7 @@ def test_row_b_gate_refusal_clamps_once_and_restores(tmp_path: Path) -> None:
 
     harness = CaptureHarness(tmp_path, busy_timeout_ms=80)
     try:
-        db_path = str(
-            harness.store.connection.execute("PRAGMA database_list").fetchone()[2]
-        )
+        db_path = str(harness.store.connection.execute("PRAGMA database_list").fetchone()[2])
         windows: list[int] = []
         original_window = harness.store.busy_timeout_window
 
@@ -2849,14 +2767,7 @@ def test_row_b_gate_refusal_clamps_once_and_restores(tmp_path: Path) -> None:
             # The gate ran inside the clamp window (once), and the
             # pragma is back at the commissioned default: no leak.
             assert windows == [80]
-            assert (
-                int(
-                    harness.store.connection.execute(
-                        "PRAGMA busy_timeout"
-                    ).fetchone()[0]
-                )
-                == 80
-            )
+            assert int(harness.store.connection.execute("PRAGMA busy_timeout").fetchone()[0]) == 80
         finally:
             release.set()
             holder_thread.join(10)
@@ -2876,9 +2787,7 @@ def test_row_b_clamp_reads_the_injected_clock_no_hidden_second_clock(
     remaining ≈ 150 ms and clamp to that. The +60 s arm mirrors it: the
     injected clock leaves 150 ms, and a hidden real clock would have
     capped at the default instead."""
-    harness = CaptureHarness(
-        tmp_path, clock=lambda: time.monotonic() - 60.0
-    )
+    harness = CaptureHarness(tmp_path, clock=lambda: time.monotonic() - 60.0)
     try:
         windows: list[int] = []
         original_window = harness.store.busy_timeout_window
@@ -2910,9 +2819,7 @@ def test_row_b_clamp_negative_injected_remaining_clamps_to_zero(
     """F6's second arm: a services clock +60 s ahead leaves only 150 ms
     of injected-clock remaining for a deadline 60.15 s out — the clamp is
     150 ms, not the default cap a hidden real clock would produce."""
-    harness = CaptureHarness(
-        tmp_path, clock=lambda: time.monotonic() + 60.0
-    )
+    harness = CaptureHarness(tmp_path, clock=lambda: time.monotonic() + 60.0)
     try:
         windows: list[int] = []
         original_window = harness.store.busy_timeout_window
@@ -3192,9 +3099,7 @@ class InvokeHarness:
             simulation=SimulationInfo(True, "Synthetic"),
             dataset=self.controller if dataset == "default" else dataset,
             dataset_admission=(
-                self.admission
-                if dataset_admission == "default"
-                else dataset_admission
+                self.admission if dataset_admission == "default" else dataset_admission
             ),
         )
 
@@ -3332,9 +3237,7 @@ def test_i6_invoke_mints_the_host_dataset_id_on_the_context(tmp_path: Path) -> N
         result = plugin.dispatch(a_invoke_request(), deadline_ns=11_000_000_000)
         assert result.status is OperationStatus.OK
         assert harness.adapter.context.dataset_id == "ds:op-i"
-        identify = plugin.dispatch(
-            OperationRequest.identify("op-id"), deadline_ns=11_000_000_000
-        )
+        identify = plugin.dispatch(OperationRequest.identify("op-id"), deadline_ns=11_000_000_000)
         assert identify.status is OperationStatus.OK
         assert harness.adapter.context.dataset_id is None
         # The strict cross-check did not fire for a plain configure result.
@@ -3477,9 +3380,7 @@ def test_invoke_dispatch_brackets_the_store_clamp(
         result = plugin.dispatch(a_invoke_request(), deadline_ns=11_000_000_000)
         assert result.status is OperationStatus.OK
         assert len(calls) == 1 and calls[0]["deadline_ns"] == 11_000_000_000
-        identify = plugin.dispatch(
-            OperationRequest.identify("op-id"), deadline_ns=11_000_000_000
-        )
+        identify = plugin.dispatch(OperationRequest.identify("op-id"), deadline_ns=11_000_000_000)
         assert identify.status is OperationStatus.OK
         assert len(calls) == 1  # a non-invoke dispatch does not clamp
         plugin.plugin_close()
@@ -3504,9 +3405,7 @@ def test_r17_invoke_classified_resource_refusal_names_no_capture_lane(
         assert "apture" not in result.error.message
         assert "invoke" in result.error.message
         # The session survives the classified refusal.
-        again = plugin.dispatch(
-            a_invoke_request(), deadline_ns=11_000_000_000
-        )
+        again = plugin.dispatch(a_invoke_request(), deadline_ns=11_000_000_000)
         assert again.error is not None
         assert again.error.code is ErrorCode.RESOURCE_LIMIT
         plugin.plugin_close()
@@ -3568,9 +3467,7 @@ def test_item8_self_contained_constraints_refs_resolve_at_dispatch(
         refused = plugin.dispatch(a_invoke_request(input={"x": 1}), deadline_ns=11_000_000_000)
         assert refused.error is not None
         assert refused.error.code is ErrorCode.INVALID_ARGUMENT
-        assert "input violates the descriptor action's input_constraints" in (
-            refused.error.message
-        )
+        assert "input violates the descriptor action's input_constraints" in (refused.error.message)
         assert harness.adapter.calls == 1  # only the passing dispatch executed
         plugin.plugin_close()
     finally:
@@ -3870,9 +3767,7 @@ def _A_PUBLISHABLE_MANIFEST() -> dict[str, Any]:
 def _manifest_artifact_id(manifest: dict[str, Any]) -> str:
     """The content-addressed id the staged writer mints for the manifest
     bytes (the admission core's own canonical form)."""
-    blob = _json.dumps(
-        manifest, sort_keys=True, separators=(",", ":"), allow_nan=False
-    ).encode()
+    blob = _json.dumps(manifest, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
     return "art-" + hashlib.sha256(blob).hexdigest()
 
 
@@ -3909,8 +3804,7 @@ def test_gw1_arm1_valid_unpublished_dataset_result_is_admitted(tmp_path: Path) -
         assert (
             _count(
                 harness,
-                "SELECT COUNT(*) FROM evidence"
-                " WHERE kind = 'dataset' AND context_key = ?",
+                "SELECT COUNT(*) FROM evidence WHERE kind = 'dataset' AND context_key = ?",
                 ("invoke-harness-session",),
             )
             == 1
@@ -4235,10 +4129,7 @@ def test_gw1_arm6_unarmed_admission_lane_refuses(tmp_path: Path) -> None:
             )
             == 0
         )
-        assert (
-            _count(harness, "SELECT COUNT(*) FROM evidence WHERE kind = 'dataset'")
-            == 0
-        )
+        assert _count(harness, "SELECT COUNT(*) FROM evidence WHERE kind = 'dataset'") == 0
         plugin.plugin_close()
     finally:
         harness.close()
@@ -4252,16 +4143,13 @@ def test_gw1_arm7_dataset_budget_exhaustion_is_classified(tmp_path: Path) -> Non
     own pin; this arm proves the classification and survival."""
     harness = InvokeHarness(tmp_path, max_dataset_bytes=64)
     try:
+
         class TwoPhase(InvokeAdapter):
-            async def execute(
-                self, request: dict[str, Any], context: Any
-            ) -> dict[str, Any]:
+            async def execute(self, request: dict[str, Any], context: Any) -> dict[str, Any]:
                 self.calls += 1
                 if request["verb"] != "invoke":
                     return await Adapter.execute(self, request, context)
-                result = (
-                    _A_PUBLISHABLE_MANIFEST() if self.calls == 1 else {"ok": True}
-                )
+                result = _A_PUBLISHABLE_MANIFEST() if self.calls == 1 else {"ok": True}
                 return {
                     "operation_id": request["operation_id"],
                     "verb": "invoke",
@@ -4307,10 +4195,7 @@ def test_gw1_arm8_plain_result_triggers_no_admission(tmp_path: Path) -> None:
             )
             == 0
         )
-        assert (
-            _count(harness, "SELECT COUNT(*) FROM evidence WHERE kind = 'dataset'")
-            == 0
-        )
+        assert _count(harness, "SELECT COUNT(*) FROM evidence WHERE kind = 'dataset'") == 0
         plugin.plugin_close()
     finally:
         harness.close()
@@ -4327,9 +4212,7 @@ def test_w2_abort_open_rides_the_epilogue_floor(tmp_path: Path) -> None:
     import time as _time
 
     harness = InvokeHarness(tmp_path)
-    db_path = str(
-        harness.store.connection.execute("PRAGMA database_list").fetchone()[2]
-    )
+    db_path = str(harness.store.connection.execute("PRAGMA database_list").fetchone()[2])
     try:
         from benchweave.content.dataset_services import DatasetPayloadBundle
 
@@ -4408,9 +4291,7 @@ def test_w2_abort_open_rides_the_epilogue_floor(tmp_path: Path) -> None:
             "the classified failure's payload reclaim inherited the clamp "
             "and leaked its staging row past the dispatch"
         )
-        follow = plugin.dispatch(
-            OperationRequest.identify("op-next"), deadline_ns=11_000_000_000
-        )
+        follow = plugin.dispatch(OperationRequest.identify("op-next"), deadline_ns=11_000_000_000)
         assert follow.status is OperationStatus.OK  # the session survives
         plugin.plugin_close()
     finally:

@@ -99,8 +99,7 @@ def specimen(
         "action_id": "otdp.logic_analyser.fetch/1.0.0",
         "profile_ids": descriptor["profiles"],
         "measurement_schema_id": "urn:otdp:measurement:0.2.0",
-        "variables": [time, *(_channel(i) for i in y_ids)]
-        + ([x_var] if x_var is not None else []),
+        "variables": [time, *(_channel(i) for i in y_ids)] + ([x_var] if x_var is not None else []),
     }
     events: JsonObject = {
         "id": "events",
@@ -212,9 +211,7 @@ VALID: tuple[tuple[str, Callable[[], Specimen]], ...] = (
         "group_hex_explicit",
         lambda: specimen(
             plot_extra={
-                "lane_groups": [
-                    {"id": "bus-a", "member_ids": ["ch1", "ch2"], "radix": "hex"}
-                ]
+                "lane_groups": [{"id": "bus-a", "member_ids": ["ch1", "ch2"], "radix": "hex"}]
             }
         ),
     ),
@@ -222,9 +219,7 @@ VALID: tuple[tuple[str, Callable[[], Specimen]], ...] = (
         "group_decimal",
         lambda: specimen(
             plot_extra={
-                "lane_groups": [
-                    {"id": "bus-a", "member_ids": ["ch1", "ch2"], "radix": "decimal"}
-                ]
+                "lane_groups": [{"id": "bus-a", "member_ids": ["ch1", "ch2"], "radix": "decimal"}]
             }
         ),
     ),
@@ -463,9 +458,7 @@ def test_valid_lanes_vector(name: str, build: Callable[[], Specimen]) -> None:
     assert report.valid, (name, report.findings)
 
 
-@pytest.mark.parametrize(
-    ("name", "build", "expected"), INVALID, ids=[row[0] for row in INVALID]
-)
+@pytest.mark.parametrize(("name", "build", "expected"), INVALID, ids=[row[0] for row in INVALID])
 def test_invalid_lanes_vector_names_its_code(
     name: str, build: Callable[[], Specimen], expected: str
 ) -> None:

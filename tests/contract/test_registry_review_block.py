@@ -134,9 +134,7 @@ def test_full_catalogue_admits_under_the_active_schema(tmp_path: Path) -> None:
     reg = REPO / "fixtures" / "registry"
     catalogue = json.loads((reg / "catalogue.json").read_bytes())
     published = [
-        row
-        for row in catalogue["releases"]
-        if row["origin"] in ("origin-main", "origin-b")
+        row for row in catalogue["releases"] if row["origin"] in ("origin-main", "origin-b")
     ]
     assert len(published) >= 5  # profile + 2 descriptors + 2 implementations
     now_ns = 1_800_000_000_000_000_000
@@ -144,6 +142,7 @@ def test_full_catalogue_admits_under_the_active_schema(tmp_path: Path) -> None:
         (row["origin"], row["package_id"], row["version"]): row["manifest_sha256"]
         for row in published
     }
+
     def public_key(origin: str) -> Path:
         name = "main" if origin == "origin-main" else "originb"
         return reg / "keys" / f"{name}.pub.pem"
@@ -197,8 +196,6 @@ def test_full_catalogue_admits_under_the_active_schema(tmp_path: Path) -> None:
                 )  # the served catalogue stays 0.1.1 manifests
                 assert (
                     release.manifest_sha256
-                    == expected_digests[
-                        (release.registry_id, release.package_id, release.version)
-                    ]
+                    == expected_digests[(release.registry_id, release.package_id, release.version)]
                 ), "byte-identical outcome: the admitted digest equals the catalogue pin"
             assert admitted.manifest_sha256s  # non-empty closure admitted

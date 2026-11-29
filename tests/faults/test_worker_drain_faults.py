@@ -106,9 +106,7 @@ def _terminal_states(store: Store) -> dict[str, str]:
     return {row["run_id"]: row["state"] for row in store.list_run_states(BENCH_ID)}
 
 
-def _poll_until(
-    deadline_s: float, probe: Callable[[], bool]
-) -> None:
+def _poll_until(deadline_s: float, probe: Callable[[], bool]) -> None:
     end = time.monotonic() + deadline_s
     while time.monotonic() < end:
         if probe():
@@ -160,17 +158,13 @@ def test_worker_contains_completion_emit_failure(
                 f"no document anchor for event on bench {bench_id!r}"
                 f" (run {run_id!r} has no row and the bench has no configuration)"
             )
-        real_emit(
-            emit_store, kind, bench_id, run_id, evidence, keep=keep, now_iso=now_iso
-        )
+        real_emit(emit_store, kind, bench_id, run_id, evidence, keep=keep, now_iso=now_iso)
         calls["completed"].append((kind, run_id))
 
     # The worker's module-level import binding is the seam both worker emit
     # paths call through — patch it there (string target: the binding is not
     # an explicit export of the worker module).
-    monkeypatch.setattr(
-        "benchweave.interfaces.worker.append_bench_event", faulting_emit
-    )
+    monkeypatch.setattr("benchweave.interfaces.worker.append_bench_event", faulting_emit)
 
     built: list[_NoopRun] = []
 
@@ -208,15 +202,19 @@ def test_worker_contains_completion_emit_failure(
             # 2. Exactly 5 of 6 emits completed; job 3's is honestly missing.
 
             def _all_emits_resolved() -> bool:
-                return len(calls["attempts"]) == len(run_ids) and len(
-                    calls["attempts"]
-                ) == len(calls["completed"]) + len(calls["raised"])
+                return len(calls["attempts"]) == len(run_ids) and len(calls["attempts"]) == len(
+                    calls["completed"]
+                ) + len(calls["raised"])
 
             _poll_until(10.0, _all_emits_resolved)
             completed_ids = sorted(str(run_id) for _kind, run_id in calls["completed"])
             raised_ids = [str(run_id) for _kind, run_id in calls["raised"]]
             expected_completed = [
-                "run-emit-1", "run-emit-2", "run-emit-4", "run-emit-5", "run-emit-6",
+                "run-emit-1",
+                "run-emit-2",
+                "run-emit-4",
+                "run-emit-5",
+                "run-emit-6",
             ]
             assert completed_ids == expected_completed, (
                 f"completion emits completed for {completed_ids};"
@@ -279,9 +277,7 @@ def test_join_surfaces_dead_worker_within_bound(tmp_path: Path) -> None:
     worker.submit("run-dead-2", "p1", {"id": "b2"}, BENCH_ID)
     try:
         returned, value = _join_bounded(worker, timeout=0.5)
-        assert returned, (
-            f"join did not return within the {WATCHDOG_S}s watchdog — it hangs"
-        )
+        assert returned, f"join did not return within the {WATCHDOG_S}s watchdog — it hangs"
         assert value is False, (
             f"a dead worker with outstanding work must surface False; got {value!r}"
         )
@@ -310,22 +306,16 @@ def test_join_bounded_while_worker_live_but_stuck(tmp_path: Path) -> None:
     try:
         assert stuck.entered.wait(timeout=10), "run never entered start_run"
         returned, value = _join_bounded(worker, timeout=0.5)
-        assert returned, (
-            f"join did not return within the {WATCHDOG_S}s watchdog — it hangs"
-        )
+        assert returned, f"join did not return within the {WATCHDOG_S}s watchdog — it hangs"
         assert value is False, (
             f"a live-but-stuck worker must surface False at the bound; got {value!r}"
         )
         # The deadline branch, not the death branch: release and watch the
         # run finish — the thread was alive the whole time.
         stuck.release.set()
-        _poll_until(
-            10.0, lambda: _terminal_states(store).get("run-stuck") == "terminal"
-        )
+        _poll_until(10.0, lambda: _terminal_states(store).get("run-stuck") == "terminal")
         state = _terminal_states(store).get("run-stuck", "absent")
-        assert state == "terminal", (
-            f"thread was not alive at the False return (state={state!r})"
-        )
+        assert state == "terminal", f"thread was not alive at the False return (state={state!r})"
     finally:
         stuck.release.set()
         worker.stop()

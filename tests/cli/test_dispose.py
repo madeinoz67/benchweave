@@ -55,19 +55,38 @@ def _write_policy(path: Path) -> Path:
     have no run (anchor unresolved)."""
     doc: dict[str, Any] = {
         "config_version": "1",
-        "default": {"duration_s": 3600, "retain_after": "landing",
-                    "on_disposition": "review"},
+        "default": {"duration_s": 3600, "retain_after": "landing", "on_disposition": "review"},
         "classes": [
-            {"selector": "capture:waveform_f64le", "duration_s": 3600,
-             "retain_after": "landing", "on_disposition": "delete"},
-            {"selector": "capture:raw_binary", "duration_s": 7200,
-             "retain_after": "landing", "on_disposition": "review"},
-            {"selector": "evidence:event_log", "duration_s": 86400,
-             "retain_after": "landing", "on_disposition": "archive"},
-            {"selector": "evidence:futurekind", "duration_s": 315_360_000,
-             "retain_after": "landing", "on_disposition": "delete"},
-            {"selector": "evidence:unreskind", "duration_s": 3600,
-             "retain_after": "run_end", "on_disposition": "delete"},
+            {
+                "selector": "capture:waveform_f64le",
+                "duration_s": 3600,
+                "retain_after": "landing",
+                "on_disposition": "delete",
+            },
+            {
+                "selector": "capture:raw_binary",
+                "duration_s": 7200,
+                "retain_after": "landing",
+                "on_disposition": "review",
+            },
+            {
+                "selector": "evidence:event_log",
+                "duration_s": 86400,
+                "retain_after": "landing",
+                "on_disposition": "archive",
+            },
+            {
+                "selector": "evidence:futurekind",
+                "duration_s": 315_360_000,
+                "retain_after": "landing",
+                "on_disposition": "delete",
+            },
+            {
+                "selector": "evidence:unreskind",
+                "duration_s": 3600,
+                "retain_after": "run_end",
+                "on_disposition": "delete",
+            },
         ],
         "benches": {},
     }
@@ -101,8 +120,7 @@ def _seed(tmp_path: Path) -> Path:
             store.create_run(run, {"procedure_id": "demo"}, "op", T0)
             store.put_run_state(run, bench, "running" if run == "run-c" else "terminal", T2)
             if run != "run-c":
-                store.finalize_run(run, {"run_id": run, "outcome": "passed",
-                                         "ended_at": T2})
+                store.finalize_run(run, {"run_id": run, "outcome": "passed", "ended_at": T2})
 
         writer = CaptureStagingStore(
             store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
@@ -114,26 +132,43 @@ def _seed(tmp_path: Path) -> Path:
             ("cap-dup-a", "run:run-a", "waveform_f64le", _CAP_DUP, T0),
             ("cap-dup-b", "run:run-a", "waveform_f64le", _CAP_DUP, T0),  # byte-identical
         ):
-            writer.open_capture(capture_id=cid, context_key=ctx, fmt=fmt,
-                                sample_count=None, max_bytes=1_000_000, now=T0)
+            writer.open_capture(
+                capture_id=cid,
+                context_key=ctx,
+                fmt=fmt,
+                sample_count=None,
+                max_bytes=1_000_000,
+                now=T0,
+            )
             writer.append(cid, payload, ctx)
             record = writer.finalise(cid, finalise_at, ctx)
             if cid == "cap-wave":
                 shared_wave_artifact.append(str(record["artifact_id"]))
         # one never-finalised capture: not governed, reclaimed by the sweep
-        writer.open_capture(capture_id="cap-open", context_key="run:run-c",
-                            fmt="raw_binary", sample_count=None, max_bytes=512,
-                            now=T0)
+        writer.open_capture(
+            capture_id="cap-open",
+            context_key="run:run-c",
+            fmt="raw_binary",
+            sample_count=None,
+            max_bytes=512,
+            now=T0,
+        )
         writer.append("cap-open", b"\x00" * 16, "run:run-c")
 
-        def _put_evidence(kind: str, ctx: str | None, payload: bytes,
-                          artifact: str | None = None) -> None:
+        def _put_evidence(
+            kind: str, ctx: str | None, payload: bytes, artifact: str | None = None
+        ) -> None:
             art = artifact if artifact is not None else content.put_artifact(payload, T0)
             content.put_evidence(
                 kind,
-                {"id": f"ref-{kind}", "version": "1",
-                 "sha256": hashlib.sha256(payload).hexdigest()},
-                art, ctx, T0,
+                {
+                    "id": f"ref-{kind}",
+                    "version": "1",
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                },
+                art,
+                ctx,
+                T0,
             )
 
         for i in range(3):  # three event_log events at run-a -> archive-tier
@@ -143,8 +178,7 @@ def _seed(tmp_path: Path) -> Path:
         _put_evidence("spectrummap", "manual-labbook", b"map-bytes")  # review (default)
         # RETAINS cap-wave's artifact: review-tier, never deleted, so the
         # shared artifact must survive the artifact GC (A5).
-        _put_evidence("keepkind", "run:run-a", b"keep-payload",
-                      artifact=shared_wave_artifact[0])
+        _put_evidence("keepkind", "run:run-a", b"keep-payload", artifact=shared_wave_artifact[0])
         _put_evidence("futurekind", "run:run-a", b"future-payload")  # not yet overdue
         _put_evidence("unreskind", "manual-labbook", b"unres-payload")  # no run -> unresolved
     finally:
@@ -163,9 +197,17 @@ def _dispose(data_dir: Path, **kw: Any) -> dict[str, Any]:
 #: cap-raw + dataset + spectrummap + keepkind; archive blocks the four
 #: event_log rows; futurekind is not yet overdue and unreskind is
 #: anchor-unresolved (the skip lanes, split by the report's vocabulary).
-_EXPECTED_COUNTS = {"deleted": 3, "archived": 0, "blocked_review": 4,
-                    "blocked_archive": 4, "held": 0, "anchor_unresolved": 1,
-                    "ungoverned": 0, "not_yet_overdue": 1, "skipped": 0}
+_EXPECTED_COUNTS = {
+    "deleted": 3,
+    "archived": 0,
+    "blocked_review": 4,
+    "blocked_archive": 4,
+    "held": 0,
+    "anchor_unresolved": 1,
+    "ungoverned": 0,
+    "not_yet_overdue": 1,
+    "skipped": 0,
+}
 _EXPECTED_BYTES = 100 + 64 + 64
 
 
@@ -175,9 +217,12 @@ def _snapshot_all(data_dir: Path) -> dict[str, tuple[int, str]]:
     uri = f"{db_path(data_dir).resolve().as_uri()}?mode=ro"
     conn = sqlite3.connect(uri, uri=True)
     try:
-        names = {r[0] for r in conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table'"
-            " AND name NOT LIKE 'sqlite_%'")}
+        names = {
+            r[0]
+            for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+            )
+        }
         snap: dict[str, tuple[int, str]] = {}
         for t in sorted(names):
             # t iterates sqlite_master's own name column, not user input
@@ -214,11 +259,16 @@ def _recomputed_digest(row: dict[str, Any]) -> str:
     (issue #199 §2.3): the four archive columns join the envelope IFF the
     row's outcome is 'archived' — delete-tier rows keep the exact v6
     19-field shape, so their blobs are byte-identical to v6's."""
-    envelope = {k: v for k, v in row.items()
-                if k not in ("decision_artifact_id", "decision_sha256")}
+    envelope = {
+        k: v for k, v in row.items() if k not in ("decision_artifact_id", "decision_sha256")
+    }
     if row.get("outcome") != "archived":
-        for field in ("archived_artifact_id", "archived_byte_length",
-                      "archive_destination", "archive_verified_at"):
+        for field in (
+            "archived_artifact_id",
+            "archived_byte_length",
+            "archive_destination",
+            "archive_verified_at",
+        ):
             envelope.pop(field, None)
     blob = json.dumps(envelope, sort_keys=True).encode()
     return hashlib.sha256(blob).hexdigest()
@@ -236,16 +286,18 @@ def test_a1_audit_rows_match_deleted_rows_exactly(tmp_path: Path) -> None:
     assert len(audit) == 3, f"expected 3 audit rows, got {len(audit)}"
     assert {r["target_id"] for r in audit} == {"cap-wave", "cap-dup-a", "cap-dup-b"}
     assert all(r["row_kind"] == "capture" for r in audit)
-    invocations = _rows(data_dir, "SELECT invocation_id, actor, counts_json,"
-                                  " policy_sha256 FROM disposition_invocations")
+    invocations = _rows(
+        data_dir,
+        "SELECT invocation_id, actor, counts_json, policy_sha256 FROM disposition_invocations",
+    )
     assert len(invocations) == 1, "exactly one invocation row per --execute"
     counts = json.loads(str(invocations[0][2]))
     assert counts["deleted"] == 3 and counts["bytes_reclaimed"] == _EXPECTED_BYTES
     # the invocation pins the governing policy digest (A1's triple check arm)
     import hashlib as _hl
+
     assert counts is not None
-    policy_digest = _hl.sha256(
-        (data_dir / "retention-policy.json").read_bytes()).hexdigest()
+    policy_digest = _hl.sha256((data_dir / "retention-policy.json").read_bytes()).hexdigest()
     assert str(invocations[0][3]) == policy_digest
 
 
@@ -255,12 +307,17 @@ def test_a1_every_deleted_target_is_gone_and_every_blocked_row_remains(
     data_dir = _seed(tmp_path)
     _write_policy(data_dir / "retention-policy.json")
     _dispose(data_dir, now=NOW, execute=True)
-    captures = {str(r[0]) for r in _rows(
-        data_dir, "SELECT capture_id FROM capture_staging")}
+    captures = {str(r[0]) for r in _rows(data_dir, "SELECT capture_id FROM capture_staging")}
     assert captures == {"cap-raw", "cap-open"}, captures
     evidence = {str(r[0]) for r in _rows(data_dir, "SELECT kind FROM evidence")}
-    assert evidence == {"event_log", "dataset", "spectrummap", "keepkind",
-                        "futurekind", "unreskind"}, evidence
+    assert evidence == {
+        "event_log",
+        "dataset",
+        "spectrummap",
+        "keepkind",
+        "futurekind",
+        "unreskind",
+    }, evidence
 
 
 # --- A2: review blocks ----------------------------------------------------------------
@@ -271,14 +328,17 @@ def test_a2_overdue_review_rows_survive_and_are_counted(tmp_path: Path) -> None:
     _write_policy(data_dir / "retention-policy.json")
     model = _dispose(data_dir, now=NOW, execute=True)
     assert model["counts"]["blocked_review"] == 4
-    kinds = {str(r[0]) for r in _rows(
-        data_dir, "SELECT kind FROM evidence WHERE kind IN ('dataset',"
-                  " 'spectrummap', 'keepkind')")}
+    kinds = {
+        str(r[0])
+        for r in _rows(
+            data_dir,
+            "SELECT kind FROM evidence WHERE kind IN ('dataset', 'spectrummap', 'keepkind')",
+        )
+    }
     assert kinds == {"dataset", "spectrummap", "keepkind"}, (
         "overdue review-tier evidence must remain after --execute"
     )
-    assert _rows(data_dir, "SELECT capture_id FROM capture_staging"
-                           " WHERE capture_id = 'cap-raw'"), (
+    assert _rows(data_dir, "SELECT capture_id FROM capture_staging WHERE capture_id = 'cap-raw'"), (
         "the overdue review-tier capture must remain after --execute"
     )
     assert any("review" in d for d in model["disclosures"])
@@ -294,8 +354,7 @@ def test_a3_overdue_archive_rows_survive_counted_and_disclosed(
     _write_policy(data_dir / "retention-policy.json")
     model = _dispose(data_dir, now=NOW, execute=True)
     assert model["counts"]["blocked_archive"] == 4
-    remaining = _rows(data_dir, "SELECT COUNT(*) FROM evidence"
-                                " WHERE kind = 'event_log'")
+    remaining = _rows(data_dir, "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'")
     assert int(remaining[0][0]) == 4, (
         "archive-tier rows are NEVER deleted — the archival tier is unbuilt"
     )
@@ -313,13 +372,17 @@ def test_a4_used_bytes_drop_by_exactly_the_deleted_charged_bytes(
     ceiling = 228  # run-a's charged total: 100 + 64 + 64
     store = Store.open(db_path(data_dir))
     try:
-        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000,
-                                     max_dataset_bytes=ceiling)
+        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000, max_dataset_bytes=ceiling)
         assert writer.used_bytes("run:run-a") == ceiling
         with pytest.raises(Exception, match="allowance"):
-            writer.open_capture(capture_id="cap-blocked", context_key="run:run-a",
-                                fmt="raw_binary", sample_count=None,
-                                max_bytes=1, now=NOW)  # at ceiling -> G3 refuses
+            writer.open_capture(
+                capture_id="cap-blocked",
+                context_key="run:run-a",
+                fmt="raw_binary",
+                sample_count=None,
+                max_bytes=1,
+                now=NOW,
+            )  # at ceiling -> G3 refuses
     finally:
         store.close()
 
@@ -327,16 +390,20 @@ def test_a4_used_bytes_drop_by_exactly_the_deleted_charged_bytes(
 
     store = Store.open(db_path(data_dir))
     try:
-        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000,
-                                     max_dataset_bytes=ceiling)
+        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000, max_dataset_bytes=ceiling)
         # denominator: the key's deleted finalised rows (all three of them)
         assert writer.used_bytes("run:run-a") == 0, (
             "used_bytes must drop by exactly the deleted rows' charged bytes"
         )
         # the G3 allowance formula recovered headroom: the same open now passes
-        writer.open_capture(capture_id="cap-after", context_key="run:run-a",
-                            fmt="raw_binary", sample_count=None,
-                            max_bytes=1, now=NOW)
+        writer.open_capture(
+            capture_id="cap-after",
+            context_key="run:run-a",
+            fmt="raw_binary",
+            sample_count=None,
+            max_bytes=1,
+            now=NOW,
+        )
         writer.abort("cap-after")
     finally:
         store.close()
@@ -351,11 +418,11 @@ def test_a5_shared_artifact_survives_unreferenced_collected_once_decisions_kept(
     data_dir = _seed(tmp_path)
     _write_policy(data_dir / "retention-policy.json")
     wave_artifact = _rows(
-        data_dir, "SELECT artifact_id FROM capture_staging"
-                  " WHERE capture_id = 'cap-wave'")[0][0]
+        data_dir, "SELECT artifact_id FROM capture_staging WHERE capture_id = 'cap-wave'"
+    )[0][0]
     dup_artifact = _rows(
-        data_dir, "SELECT artifact_id FROM capture_staging"
-                  " WHERE capture_id = 'cap-dup-a'")[0][0]
+        data_dir, "SELECT artifact_id FROM capture_staging WHERE capture_id = 'cap-dup-a'"
+    )[0][0]
     assert wave_artifact != dup_artifact
 
     model = _dispose(data_dir, now=NOW, execute=True)
@@ -364,14 +431,12 @@ def test_a5_shared_artifact_survives_unreferenced_collected_once_decisions_kept(
         "exactly one artifact collected: the byte-identical pair's shared "
         "artifact, once — cap-wave's artifact survives (keepkind retains it)"
     )
-    assert _rows(data_dir, "SELECT artifact_id FROM artifacts"
-                           " WHERE artifact_id = ?", (wave_artifact,)), (
-        "an artifact shared by a retained row must survive the GC"
-    )
-    assert not _rows(data_dir, "SELECT artifact_id FROM artifacts"
-                               " WHERE artifact_id = ?", (dup_artifact,)), (
-        "a fully unreferenced artifact must be collected"
-    )
+    assert _rows(
+        data_dir, "SELECT artifact_id FROM artifacts WHERE artifact_id = ?", (wave_artifact,)
+    ), "an artifact shared by a retained row must survive the GC"
+    assert not _rows(
+        data_dir, "SELECT artifact_id FROM artifacts WHERE artifact_id = ?", (dup_artifact,)
+    ), "a fully unreferenced artifact must be collected"
     orphans = _rows(
         data_dir,
         "SELECT d.disposition_id FROM dispositions d"
@@ -399,11 +464,12 @@ def test_fold2_corrupted_dropped_artifact_refuses_typed_and_rolls_back(
     data_dir = _seed(tmp_path)
     _write_policy(data_dir / "retention-policy.json")
     dup_artifact = _rows(
-        data_dir, "SELECT artifact_id FROM capture_staging"
-                  " WHERE capture_id = 'cap-dup-a'")[0][0]
+        data_dir, "SELECT artifact_id FROM capture_staging WHERE capture_id = 'cap-dup-a'"
+    )[0][0]
     conn = sqlite3.connect(str(db_path(data_dir)))
-    conn.execute("UPDATE artifacts SET data = ? WHERE artifact_id = ?",
-                 (b"corrupted-in-place", dup_artifact))
+    conn.execute(
+        "UPDATE artifacts SET data = ? WHERE artifact_id = ?", (b"corrupted-in-place", dup_artifact)
+    )
     conn.commit()
     conn.close()
 
@@ -411,18 +477,20 @@ def test_fold2_corrupted_dropped_artifact_refuses_typed_and_rolls_back(
         _dispose(data_dir, now=NOW, execute=True)
 
     audit, invocations = _rows(
-        data_dir, "SELECT (SELECT COUNT(*) FROM dispositions),"
-                  " (SELECT COUNT(*) FROM disposition_invocations)")[0]
+        data_dir,
+        "SELECT (SELECT COUNT(*) FROM dispositions),"
+        " (SELECT COUNT(*) FROM disposition_invocations)",
+    )[0]
     assert (int(audit), int(invocations)) == (0, 0), "the refusal must roll back whole"
-    captures = {str(r[0]) for r in _rows(
-        data_dir, "SELECT capture_id FROM capture_staging")}
+    captures = {str(r[0]) for r in _rows(data_dir, "SELECT capture_id FROM capture_staging")}
     assert captures == {"cap-wave", "cap-raw", "cap-dup-a", "cap-dup-b", "cap-open"}, (
         "no governed row may be deleted by a refused invocation"
     )
     store = Store.open(db_path(data_dir))
     try:
-        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000,
-                                     max_dataset_bytes=10_000_000)
+        writer = CaptureStagingStore(
+            store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
+        )
         assert writer.used_bytes("run:run-a") == 228, "the ledger must be untouched"
     finally:
         store.close()
@@ -432,7 +500,8 @@ def test_fold2_corrupted_dropped_artifact_refuses_typed_and_rolls_back(
 
 
 def _patched_plan(
-    monkeypatch: pytest.MonkeyPatch, doctor: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    doctor: Any,
 ) -> None:
     """Replace the plan builder at dispose's import site with a wrapper
     that calls the real builder then doctors one row — the deterministic
@@ -450,7 +519,9 @@ def _patched_plan(
 
 
 def _assert_clean_rollback(
-    data_dir: Path, captures: set[str], ledger_run_a: int = 228,
+    data_dir: Path,
+    captures: set[str],
+    ledger_run_a: int = 228,
 ) -> None:
     """The rollback shape: zero audit rows, zero invocation rows, exactly
     the given capture rows, and run:run-a's ledger at the given baseline —
@@ -458,17 +529,21 @@ def _assert_clean_rollback(
     removed a row (the vanished lane deletes cap-dup-b = 64 bytes outside
     the transaction; the refusal must change nothing FURTHER)."""
     audit, invocations = _rows(
-        data_dir, "SELECT (SELECT COUNT(*) FROM dispositions),"
-                  " (SELECT COUNT(*) FROM disposition_invocations)")[0]
+        data_dir,
+        "SELECT (SELECT COUNT(*) FROM dispositions),"
+        " (SELECT COUNT(*) FROM disposition_invocations)",
+    )[0]
     assert (int(audit), int(invocations)) == (0, 0), (
         "a refused invocation must roll back whole — no audit rows, no invocation row"
     )
-    assert {str(r[0]) for r in _rows(
-        data_dir, "SELECT capture_id FROM capture_staging")} == captures
+    assert {
+        str(r[0]) for r in _rows(data_dir, "SELECT capture_id FROM capture_staging")
+    } == captures
     store = Store.open(db_path(data_dir))
     try:
-        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000,
-                                     max_dataset_bytes=10_000_000)
+        writer = CaptureStagingStore(
+            store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
+        )
         assert writer.used_bytes("run:run-a") == ledger_run_a, (
             "the refusal must not move the ledger"
         )
@@ -477,7 +552,8 @@ def _assert_clean_rollback(
 
 
 def test_fold1_drifted_landing_stamp_refuses_typed_and_rolls_back(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Guard lane (three converged review lanes): a governed row whose
     landing stamp moved between plan and execution (here: the plan lies —
@@ -498,12 +574,12 @@ def test_fold1_drifted_landing_stamp_refuses_typed_and_rolls_back(
     _patched_plan(monkeypatch, drift)
     with pytest.raises(StoreChangedUnderPlan, match="landing stamp moved"):
         _dispose(data_dir, now=NOW, execute=True)
-    _assert_clean_rollback(
-        data_dir, {"cap-wave", "cap-raw", "cap-dup-a", "cap-dup-b", "cap-open"})
+    _assert_clean_rollback(data_dir, {"cap-wave", "cap-raw", "cap-dup-a", "cap-dup-b", "cap-open"})
 
 
 def test_fold1_vanished_row_refuses_typed_and_rolls_back(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Guard lane: a governed row deleted between plan and execution (a
     non-flock concurrent writer; the disclosed row-16 residual) refuses
@@ -516,15 +592,14 @@ def test_fold1_vanished_row_refuses_typed_and_rolls_back(
 
     def vanish(store: Any, model: dict[str, Any]) -> None:
         assert any(row["id"] == "cap-dup-b" for row in model["rows"])
-        store.connection.execute(
-            "DELETE FROM capture_staging WHERE capture_id = 'cap-dup-b'")
+        store.connection.execute("DELETE FROM capture_staging WHERE capture_id = 'cap-dup-b'")
 
     _patched_plan(monkeypatch, vanish)
     with pytest.raises(StoreChangedUnderPlan, match="vanished"):
         _dispose(data_dir, now=NOW, execute=True)
     _assert_clean_rollback(
-        data_dir, {"cap-wave", "cap-raw", "cap-dup-a", "cap-open"},
-        ledger_run_a=164)  # the doctor's own delete (cap-dup-b, 64 B) stands
+        data_dir, {"cap-wave", "cap-raw", "cap-dup-a", "cap-open"}, ledger_run_a=164
+    )  # the doctor's own delete (cap-dup-b, 64 B) stands
 
 
 # --- fold fix 3: the evidence-tier acceptance arm --------------------------------------------
@@ -542,16 +617,25 @@ def _seed_evidence_tier(tmp_path: Path) -> Path:
         shutil.rmtree(data_dir)
     setup(data_dir)
     data_dir.joinpath("retention-policy.json").write_text(
-        json.dumps({
-            "config_version": "1",
-            "default": {"duration_s": 3600, "retain_after": "landing",
-                        "on_disposition": "review"},
-            "classes": [
-                {"selector": "evidence:sharekind", "duration_s": 3600,
-                 "retain_after": "landing", "on_disposition": "delete"},
-            ],
-            "benches": {},
-        }),
+        json.dumps(
+            {
+                "config_version": "1",
+                "default": {
+                    "duration_s": 3600,
+                    "retain_after": "landing",
+                    "on_disposition": "review",
+                },
+                "classes": [
+                    {
+                        "selector": "evidence:sharekind",
+                        "duration_s": 3600,
+                        "retain_after": "landing",
+                        "on_disposition": "delete",
+                    },
+                ],
+                "benches": {},
+            }
+        ),
         encoding="utf-8",
     )
     store, content = _open(data_dir)
@@ -560,14 +644,22 @@ def _seed_evidence_tier(tmp_path: Path) -> Path:
         for i in range(2):
             content.put_evidence(
                 "sharekind",
-                {"id": f"share-{i}", "version": "1",
-                 "sha256": hashlib.sha256(b"shared-evidence-bytes").hexdigest()},
-                shared, "run:ev-run", T0)
+                {
+                    "id": f"share-{i}",
+                    "version": "1",
+                    "sha256": hashlib.sha256(b"shared-evidence-bytes").hexdigest(),
+                },
+                shared,
+                "run:ev-run",
+                T0,
+            )
         content.put_evidence(
             "otherkind",
-            {"id": "other", "version": "1",
-             "sha256": hashlib.sha256(b"other-bytes").hexdigest()},
-            content.put_artifact(b"other-bytes", T0), "run:ev-run", T0)
+            {"id": "other", "version": "1", "sha256": hashlib.sha256(b"other-bytes").hexdigest()},
+            content.put_artifact(b"other-bytes", T0),
+            "run:ev-run",
+            T0,
+        )
     finally:
         store.close()
     return data_dir
@@ -578,9 +670,9 @@ def test_fold3_overdue_evidence_delete_tier_disposes_audits_and_gcs(
 ) -> None:
     data_dir = _seed_evidence_tier(tmp_path)
     # the shared artifact is the one whose payload is b"shared-evidence-bytes"
-    shared_artifact = _rows(
-        data_dir, "SELECT artifact_id FROM artifacts"
-                  " WHERE LENGTH(data) = 21")[0][0]
+    shared_artifact = _rows(data_dir, "SELECT artifact_id FROM artifacts WHERE LENGTH(data) = 21")[
+        0
+    ][0]
 
     model = _dispose(data_dir, now=NOW, execute=True)
 
@@ -596,22 +688,25 @@ def test_fold3_overdue_evidence_delete_tier_disposes_audits_and_gcs(
     # evidence never enters the capture ledger: used_bytes is unchanged
     store = Store.open(db_path(data_dir))
     try:
-        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000,
-                                     max_dataset_bytes=10_000_000)
+        writer = CaptureStagingStore(
+            store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
+        )
         assert writer.used_bytes("run:ev-run") == 0
     finally:
         store.close()
     # the shared artifact is collected exactly once (both rows dropped it)
     assert model["artifacts_collected"] == 1
-    assert not _rows(data_dir, "SELECT artifact_id FROM artifacts"
-                               " WHERE artifact_id = ?", (shared_artifact,))
+    assert not _rows(
+        data_dir, "SELECT artifact_id FROM artifacts WHERE artifact_id = ?", (shared_artifact,)
+    )
     assert _rows(data_dir, "SELECT COUNT(*) FROM artifacts")[0][0] == 3, (
         "the retained row's artifact survives, plus the two decision artifacts"
     )
 
 
 def test_fold3_kind_drift_between_plan_and_execute_refuses(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The evidence kind-guard lane: the plan says ``evidence:flipped``
     while the store row still carries ``sharekind`` — the guarded delete's
@@ -630,8 +725,10 @@ def test_fold3_kind_drift_between_plan_and_execute_refuses(
     with pytest.raises(StoreChangedUnderPlan, match="kind drifted"):
         _dispose(data_dir, now=NOW, execute=True)
     audit, invocations = _rows(
-        data_dir, "SELECT (SELECT COUNT(*) FROM dispositions),"
-                  " (SELECT COUNT(*) FROM disposition_invocations)")[0]
+        data_dir,
+        "SELECT (SELECT COUNT(*) FROM dispositions),"
+        " (SELECT COUNT(*) FROM disposition_invocations)",
+    )[0]
     assert (int(audit), int(invocations)) == (0, 0)
     assert int(_rows(data_dir, "SELECT COUNT(*) FROM evidence")[0][0]) == 3, (
         "no evidence row may be deleted by a refused invocation"
@@ -664,12 +761,16 @@ def test_ar8_writer_archived_outcome_lands_two_shape_envelopes(
     try:
         report = build_retention_report(store, policy=policy, now=NOW)
         rows = report["rows"]
-        deletes = [dict(r) for r in rows
-                   if r["status"] == "scheduled" and r["overdue"]
-                   and r["on_disposition"] == "delete"]
-        archives = [dict(r) for r in rows
-                    if r["status"] == "scheduled" and r["overdue"]
-                    and r["on_disposition"] == "archive"]
+        deletes = [
+            dict(r)
+            for r in rows
+            if r["status"] == "scheduled" and r["overdue"] and r["on_disposition"] == "delete"
+        ]
+        archives = [
+            dict(r)
+            for r in rows
+            if r["status"] == "scheduled" and r["overdue"] and r["on_disposition"] == "archive"
+        ]
         assert (len(deletes), len(archives)) == (3, 4)
         # Attach the staged facts the Phase-A stager produces (§2.2): the
         # binding content address, its measured byte length, the resolved
@@ -695,9 +796,17 @@ def test_ar8_writer_archived_outcome_lands_two_shape_envelopes(
             policy_path=str(data_dir / "retention-policy.json"),
             policy_sha256="0" * 64,
             bench_filter=None,
-            counts={"deleted": 3, "blocked_review": 4, "blocked_archive": 0,
-                    "archived": 4, "held": 0, "anchor_unresolved": 1,
-                    "ungoverned": 0, "not_yet_overdue": 1, "skipped": 0},
+            counts={
+                "deleted": 3,
+                "blocked_review": 4,
+                "blocked_archive": 0,
+                "archived": 4,
+                "held": 0,
+                "anchor_unresolved": 1,
+                "ungoverned": 0,
+                "not_yet_overdue": 1,
+                "skipped": 0,
+            },
             now=NOW,
             archive_rows=archives,
             archive_figures={
@@ -734,16 +843,17 @@ def test_ar8_writer_archived_outcome_lands_two_shape_envelopes(
         assert _recomputed_digest(r) == r["decision_sha256"], (
             f"{r['disposition_id']}: both envelope shapes must recompute"
         )
-    counts = json.loads(str(_rows(
-        data_dir, "SELECT counts_json FROM disposition_invocations")[0][0]))
+    counts = json.loads(
+        str(_rows(data_dir, "SELECT counts_json FROM disposition_invocations")[0][0])
+    )
     assert counts["deleted"] == 3 and counts["archived"] == 4
     assert counts["archive_objects_placed"] == 4
     assert counts["archive_objects_deduped"] == 0
     assert counts["archive_bytes_copied"] == 0
     assert sorted(result["archived"]) == sorted(
-        str(r[0]) for r in _rows(
-            data_dir, "SELECT target_id FROM dispositions"
-                      " WHERE outcome = 'archived'"))
+        str(r[0])
+        for r in _rows(data_dir, "SELECT target_id FROM dispositions WHERE outcome = 'archived'")
+    )
 
 
 # --- issue #199: the archive tier end to end (AR1/AR2/AR3/AR6/AR9) ------------------
@@ -783,28 +893,26 @@ def test_ar1_archive_executes_through_the_trail(tmp_path: Path) -> None:
     assert model["counts"]["deleted"] == 3, "the delete tier still executes"
     audit = [r for r in _audit_rows(data_dir) if r["outcome"] == "archived"]
     assert len(audit) == 4
-    assert int(_rows(data_dir, "SELECT COUNT(*) FROM evidence"
-                              " WHERE kind = 'event_log'")[0][0]) == 0, (
-        "every governed archive row is gone (the same guarded delete)"
-    )
+    assert (
+        int(_rows(data_dir, "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'")[0][0]) == 0
+    ), "every governed archive row is gone (the same guarded delete)"
     for r in audit:
         obj = target / "objects" / str(r["archived_artifact_id"])
         assert obj.is_file(), f"object missing for {r['disposition_id']}"
         payload = obj.read_bytes()
-        assert hashlib.sha256(payload).hexdigest() == str(
-            r["archived_artifact_id"]).removeprefix("art-"), (
-            "destination bytes must re-hash to the content address"
-        )
+        assert hashlib.sha256(payload).hexdigest() == str(r["archived_artifact_id"]).removeprefix(
+            "art-"
+        ), "destination bytes must re-hash to the content address"
         assert len(payload) == r["archived_byte_length"]
-    assert int(_rows(data_dir, "SELECT COUNT(*) FROM"
-                               " disposition_invocations")[0][0]) == 1
+    assert int(_rows(data_dir, "SELECT COUNT(*) FROM disposition_invocations")[0][0]) == 1
     manifest = target / "manifests" / f"{model['invocation_id']}.json"
     assert manifest.is_file(), "one attempt-scoped manifest per invocation"
     doc = json.loads(manifest.read_text(encoding="utf-8"))
     assert doc["invocation_id"] == model["invocation_id"]
     assert doc["written_at"] == NOW  # STO-1: the caller-supplied now
     assert {o["artifact_id"] for o in doc["objects"]} == {
-        str(r["archived_artifact_id"]) for r in audit}
+        str(r["archived_artifact_id"]) for r in audit
+    }
 
 
 def test_ar2_no_target_still_blocks_archive_but_delete_tier_proceeds(
@@ -823,15 +931,13 @@ def test_ar2_no_target_still_blocks_archive_but_delete_tier_proceeds(
     assert model["counts"]["deleted"] == 3, (
         "a missing archive target never punishes the delete tier"
     )
-    assert int(_rows(data_dir, "SELECT COUNT(*) FROM evidence"
-                              " WHERE kind = 'event_log'")[0][0]) == 4, (
-        "archive-tier rows are NEVER deleted"
-    )
+    assert (
+        int(_rows(data_dir, "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'")[0][0]) == 4
+    ), "archive-tier rows are NEVER deleted"
     assert any("--archive-target" in d for d in model["disclosures"]), (
         "the disclosure must name the missing flag"
     )
-    captures = {str(r[0]) for r in _rows(
-        data_dir, "SELECT capture_id FROM capture_staging")}
+    captures = {str(r[0]) for r in _rows(data_dir, "SELECT capture_id FROM capture_staging")}
     assert captures == {"cap-raw", "cap-open"}, "the delete tier executed"
 
 
@@ -853,8 +959,7 @@ def test_ar3_corrupt_preexisting_destination_object_refuses_whole(
     (target / "objects").mkdir(parents=True)
     needed = _rows(
         data_dir,
-        "SELECT e.artifact_id FROM evidence e"
-        " WHERE e.kind = 'event_log' ORDER BY e.rowid",
+        "SELECT e.artifact_id FROM evidence e WHERE e.kind = 'event_log' ORDER BY e.rowid",
     )
     corrupt_id = str(needed[0][0])
     planted = b"wrong-bytes-under-a-needed-address"
@@ -863,11 +968,9 @@ def test_ar3_corrupt_preexisting_destination_object_refuses_whole(
     with pytest.raises(ArchiveTargetRefused, match="archive_target:"):
         _dispose(data_dir, now=NOW, execute=True, archive_target=target)
     assert _snapshot_all(data_dir) == before, (
-        "the refusal must leave the store byte-identical (nothing opened "
-        "a transaction)"
+        "the refusal must leave the store byte-identical (nothing opened a transaction)"
     )
-    assert int(_rows(data_dir, "SELECT COUNT(*) FROM evidence"
-                              " WHERE kind = 'event_log'")[0][0]) == 4
+    assert int(_rows(data_dir, "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'")[0][0]) == 4
     snapshot = _tree_snapshot(target)
     assert list(snapshot) == [f"objects/{corrupt_id}"], (
         "the destination is unmodified beyond the pre-existing file"
@@ -930,17 +1033,29 @@ def test_ar9_archive_plan_parity_with_the_report_builder(tmp_path: Path) -> None
     finally:
         store.close()
     expected = [
-        (r["id"], r["matched_selector"], r["matched_scope"], r["matched_rule"],
-         r["data_class"], r["bytes"])
+        (
+            r["id"],
+            r["matched_selector"],
+            r["matched_scope"],
+            r["matched_rule"],
+            r["data_class"],
+            r["bytes"],
+        )
         for r in report["rows"]
-        if r["status"] == "scheduled" and r["overdue"]
-        and r["on_disposition"] == "archive"
+        if r["status"] == "scheduled" and r["overdue"] and r["on_disposition"] == "archive"
     ]
     model = _dispose(data_dir, now=NOW, archive_target=tmp_path / "t")
     planned = [
-        (r["id"], r["matched_selector"], r["matched_scope"], r["matched_rule"],
-         r["data_class"], r["bytes"])
-        for r in model["rows"] if r["outcome"] == "archived"
+        (
+            r["id"],
+            r["matched_selector"],
+            r["matched_scope"],
+            r["matched_rule"],
+            r["data_class"],
+            r["bytes"],
+        )
+        for r in model["rows"]
+        if r["outcome"] == "archived"
     ]
     assert planned == expected, (
         "the executor's archive plan must be the report builder's rows "
@@ -980,7 +1095,9 @@ def test_archive_target_uncreatable_refuses_typed(tmp_path: Path) -> None:
     blocker.write_text("a file, not a directory")
     with pytest.raises(ArchiveTargetRefused, match="archive_target:"):
         _dispose(
-            data_dir, now=NOW, execute=True,
+            data_dir,
+            now=NOW,
+            execute=True,
             archive_target=blocker / "nested" / "target",
         )
 
@@ -998,22 +1115,32 @@ def _seed_archive_captures(tmp_path: Path) -> Path:
         shutil.rmtree(data_dir)
     setup(data_dir)
     data_dir.joinpath("retention-policy.json").write_text(
-        json.dumps({
-            "config_version": "1",
-            "default": {"duration_s": 3600, "retain_after": "landing",
-                        "on_disposition": "review"},
-            "classes": [
-                {"selector": "capture:waveform_f64le", "duration_s": 3600,
-                 "retain_after": "landing", "on_disposition": "archive"},
-            ],
-            "benches": {},
-        }),
+        json.dumps(
+            {
+                "config_version": "1",
+                "default": {
+                    "duration_s": 3600,
+                    "retain_after": "landing",
+                    "on_disposition": "review",
+                },
+                "classes": [
+                    {
+                        "selector": "capture:waveform_f64le",
+                        "duration_s": 3600,
+                        "retain_after": "landing",
+                        "on_disposition": "archive",
+                    },
+                ],
+                "benches": {},
+            }
+        ),
         encoding="utf-8",
     )
     store, content = _open(data_dir)
     try:
-        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000,
-                                     max_dataset_bytes=10_000_000)
+        writer = CaptureStagingStore(
+            store, max_capture_bytes=10_000_000, max_dataset_bytes=10_000_000
+        )
         shared: list[str] = []
         for cid, payload in (
             ("cap-arch-a", b"\x11" * 40),
@@ -1021,9 +1148,14 @@ def _seed_archive_captures(tmp_path: Path) -> Path:
             ("cap-arch-c", b"\x33" * 60),
             ("cap-arch-d", b"\x33" * 60),  # byte-identical pair
         ):
-            writer.open_capture(capture_id=cid, context_key="run:arch-run",
-                                fmt="waveform_f64le", sample_count=None,
-                                max_bytes=1000, now=T0)
+            writer.open_capture(
+                capture_id=cid,
+                context_key="run:arch-run",
+                fmt="waveform_f64le",
+                sample_count=None,
+                max_bytes=1000,
+                now=T0,
+            )
             writer.append(cid, payload, "run:arch-run")
             record = writer.finalise(cid, T0, "run:arch-run")
             if cid == "cap-arch-a":
@@ -1032,9 +1164,10 @@ def _seed_archive_captures(tmp_path: Path) -> Path:
         # artifact: the shared-survival arm (in-store AND offline).
         content.put_evidence(
             "keepkind",
-            {"id": "ref-keepkind", "version": "1",
-             "sha256": hashlib.sha256(b"keep").hexdigest()},
-            shared[0], "manual-labbook", T0,
+            {"id": "ref-keepkind", "version": "1", "sha256": hashlib.sha256(b"keep").hexdigest()},
+            shared[0],
+            "manual-labbook",
+            T0,
         )
     finally:
         store.close()
@@ -1055,8 +1188,10 @@ def test_ar4_archive_relieves_ledger_and_gcs_exactly_like_delete(
     data_dir = _seed_archive_captures(tmp_path)
     target = tmp_path / "offline-target"
     ceiling = 40 + 50 + 60 + 60  # the key's charged total
-    ids = {str(r[0]): str(r[1]) for r in _rows(
-        data_dir, "SELECT capture_id, artifact_id FROM capture_staging")}
+    ids = {
+        str(r[0]): str(r[1])
+        for r in _rows(data_dir, "SELECT capture_id, artifact_id FROM capture_staging")
+    }
     shared_artifact = ids["cap-arch-a"]
     solo_artifact = ids["cap-arch-b"]
     pair_artifact = ids["cap-arch-c"]
@@ -1064,8 +1199,7 @@ def test_ar4_archive_relieves_ledger_and_gcs_exactly_like_delete(
 
     store = Store.open(db_path(data_dir))
     try:
-        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000,
-                                     max_dataset_bytes=ceiling)
+        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000, max_dataset_bytes=ceiling)
         assert writer.used_bytes("run:arch-run") == ceiling
     finally:
         store.close()
@@ -1082,28 +1216,28 @@ def test_ar4_archive_relieves_ledger_and_gcs_exactly_like_delete(
     )
     store = Store.open(db_path(data_dir))
     try:
-        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000,
-                                     max_dataset_bytes=ceiling)
+        writer = CaptureStagingStore(store, max_capture_bytes=10_000_000, max_dataset_bytes=ceiling)
         assert writer.used_bytes("run:arch-run") == 0, (
             "used_bytes must drop by exactly the archived rows' charged bytes"
         )
     finally:
         store.close()
     assert model["artifacts_collected"] == 2
-    assert _rows(data_dir, "SELECT artifact_id FROM artifacts"
-                          " WHERE artifact_id = ?", (shared_artifact,)), (
-        "an artifact shared by a retained row must survive the GC in-store"
-    )
+    assert _rows(
+        data_dir, "SELECT artifact_id FROM artifacts WHERE artifact_id = ?", (shared_artifact,)
+    ), "an artifact shared by a retained row must survive the GC in-store"
     assert (target / "objects" / shared_artifact).is_file(), (
         "…AND the shared artifact's offline copy exists"
     )
-    assert not _rows(data_dir, "SELECT artifact_id FROM artifacts"
-                               " WHERE artifact_id = ?", (solo_artifact,)), (
+    assert not _rows(
+        data_dir, "SELECT artifact_id FROM artifacts WHERE artifact_id = ?", (solo_artifact,)
+    ), (
         "a fully unreferenced archived artifact must be collected "
         "(the offline object is the surviving copy)"
     )
-    assert not _rows(data_dir, "SELECT artifact_id FROM artifacts"
-                               " WHERE artifact_id = ?", (pair_artifact,))
+    assert not _rows(
+        data_dir, "SELECT artifact_id FROM artifacts WHERE artifact_id = ?", (pair_artifact,)
+    )
     orphans = _rows(
         data_dir,
         "SELECT d.disposition_id FROM dispositions d"
@@ -1135,14 +1269,11 @@ def test_ar7_verify_archive_clean_drift_and_orphans(tmp_path: Path) -> None:
     ``length_mismatch``; a planted orphan object is REPORTED and never
     deleted (an orphan is over-preservation, not drift)."""
     data_dir, target = _archived_store(tmp_path)
-    model = _dispose(data_dir, now=NOW, archive_target=target,
-                     verify_archive=True)
+    model = _dispose(data_dir, now=NOW, archive_target=target, verify_archive=True)
     assert model["mode"] == "verify-archive"
     assert model["clean"] is True
     assert model["drift"] == []
-    assert model["verified"] == 4, (
-        "denominator: the store's archived audit rows"
-    )
+    assert model["verified"] == 4, "denominator: the store's archived audit rows"
     assert model["executed"] is False  # the verify arm never executes
 
     audit = _audit_rows(data_dir)
@@ -1151,8 +1282,7 @@ def test_ar7_verify_archive_clean_drift_and_orphans(tmp_path: Path) -> None:
     payload = bytearray(flipped.read_bytes())
     payload[0] ^= 0xFF  # same length, wrong bytes
     flipped.write_bytes(bytes(payload))
-    model = _dispose(data_dir, now=NOW, archive_target=target,
-                     verify_archive=True)
+    model = _dispose(data_dir, now=NOW, archive_target=target, verify_archive=True)
     assert model["clean"] is False
     assert [(d["problem"], d["disposition_id"]) for d in model["drift"]] == [
         ("digest_mismatch", archived[0]["disposition_id"])
@@ -1160,8 +1290,7 @@ def test_ar7_verify_archive_clean_drift_and_orphans(tmp_path: Path) -> None:
 
     gone = target / "objects" / str(archived[1]["archived_artifact_id"])
     gone.unlink()
-    model = _dispose(data_dir, now=NOW, archive_target=target,
-                     verify_archive=True)
+    model = _dispose(data_dir, now=NOW, archive_target=target, verify_archive=True)
     problems = sorted(d["problem"] for d in model["drift"])
     assert problems == ["absent", "digest_mismatch"], problems
 
@@ -1171,11 +1300,12 @@ def test_ar7_verify_archive_clean_drift_and_orphans(tmp_path: Path) -> None:
     conn = sqlite3.connect(str(db_path(data_dir)))
     conn.execute(
         "UPDATE dispositions SET archived_byte_length = archived_byte_length + 1"
-        " WHERE disposition_id = ?", (archived[2]["disposition_id"],))
+        " WHERE disposition_id = ?",
+        (archived[2]["disposition_id"],),
+    )
     conn.commit()
     conn.close()
-    model = _dispose(data_dir, now=NOW, archive_target=target,
-                     verify_archive=True)
+    model = _dispose(data_dir, now=NOW, archive_target=target, verify_archive=True)
     problems = sorted(d["problem"] for d in model["drift"])
     assert problems == ["absent", "digest_mismatch", "length_mismatch"], problems
 
@@ -1183,11 +1313,8 @@ def test_ar7_verify_archive_clean_drift_and_orphans(tmp_path: Path) -> None:
     # not drift
     orphan = target / "objects" / ("art-" + "0" * 64)
     orphan.write_bytes(b"orphan-object-bytes")
-    model = _dispose(data_dir, now=NOW, archive_target=target,
-                     verify_archive=True)
-    assert model["orphans"] == [
-        {"artifact_id": orphan.name, "destination": str(target.resolve())}
-    ]
+    model = _dispose(data_dir, now=NOW, archive_target=target, verify_archive=True)
+    assert model["orphans"] == [{"artifact_id": orphan.name, "destination": str(target.resolve())}]
     assert orphan.is_file(), "orphans are reported, never deleted"
     assert len(model["drift"]) == 3, "an orphan is over-preservation, not drift"
 
@@ -1198,9 +1325,17 @@ def test_ar7_cli_exit_codes_and_mode_refusals(tmp_path: Path) -> None:
     typed refusal (the verify arm never executes); ``--verify-archive``
     without a target is a typed refusal."""
     data_dir, target = _archived_store(tmp_path)
-    result = CliRunner().invoke(cli, [
-        "dispose", "--data-dir", str(data_dir),
-        "--verify-archive", "--archive-target", str(target)])
+    result = CliRunner().invoke(
+        cli,
+        [
+            "dispose",
+            "--data-dir",
+            str(data_dir),
+            "--verify-archive",
+            "--archive-target",
+            str(target),
+        ],
+    )
     assert result.exit_code == 0, _combined(result)
 
     audit = _audit_rows(data_dir)
@@ -1209,17 +1344,34 @@ def test_ar7_cli_exit_codes_and_mode_refusals(tmp_path: Path) -> None:
     payload = bytearray(flipped.read_bytes())
     payload[0] ^= 0xFF
     flipped.write_bytes(bytes(payload))
-    result = CliRunner().invoke(cli, [
-        "dispose", "--data-dir", str(data_dir),
-        "--verify-archive", "--archive-target", str(target)])
+    result = CliRunner().invoke(
+        cli,
+        [
+            "dispose",
+            "--data-dir",
+            str(data_dir),
+            "--verify-archive",
+            "--archive-target",
+            str(target),
+        ],
+    )
     assert result.exit_code == 1
     combined = _combined(result)
     assert "digest_mismatch" in combined
     assert "Traceback" not in combined
 
-    result = CliRunner().invoke(cli, [
-        "dispose", "--data-dir", str(data_dir), "--execute",
-        "--verify-archive", "--archive-target", str(target)])
+    result = CliRunner().invoke(
+        cli,
+        [
+            "dispose",
+            "--data-dir",
+            str(data_dir),
+            "--execute",
+            "--verify-archive",
+            "--archive-target",
+            str(target),
+        ],
+    )
     assert result.exit_code == 1
     combined = _combined(result)
     assert "never executes" in combined
@@ -1227,8 +1379,7 @@ def test_ar7_cli_exit_codes_and_mode_refusals(tmp_path: Path) -> None:
 
     # --verify-archive WITHOUT a target works (finding 3): each row
     # verifies against its own recorded destination.
-    result = CliRunner().invoke(cli, [
-        "dispose", "--data-dir", str(data_dir), "--verify-archive"])
+    result = CliRunner().invoke(cli, ["dispose", "--data-dir", str(data_dir), "--verify-archive"])
     assert result.exit_code == 1  # drift is still drift without a flag
     combined = _combined(result)
     assert "digest_mismatch" in combined
@@ -1265,7 +1416,8 @@ def _dir_fsync_available(tmp_path: Path) -> bool:
 
 
 def test_fold1_fsync_chain_covers_the_target_and_its_parent(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Review wave finding 1 (critic#1 + laneB#1, converged): creating
     the destination tree with ``mkdir(parents=True)`` leaves the NEW
@@ -1313,8 +1465,7 @@ def test_fold1_fsync_chain_covers_the_target_and_its_parent(
             "directory entry can vanish with its subtree on power loss"
         )
         assert resolved_parent in fsynced, (
-            "the parent must be fsynced — the directory entry naming the "
-            "target is written into it"
+            "the parent must be fsynced — the directory entry naming the target is written into it"
         )
         for sub in ("objects", "manifests"):
             assert str((target / sub).resolve()) in fsynced
@@ -1327,15 +1478,12 @@ def test_fold1_fsync_chain_covers_the_target_and_its_parent(
             "no directory fd was opened or fsynced on the no-op platform"
         )
         manifest_syncs = [
-            p for p in fsynced
-            if Path(p).is_file() and Path(p).parent.name == "manifests"
+            p for p in fsynced if Path(p).is_file() and Path(p).parent.name == "manifests"
         ]
         assert manifest_syncs, "the manifest FILE is still fsynced"
 
 
-def _open_side_eio_refusal_arm(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _open_side_eio_refusal_arm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The every-platform open-side arm (issue #207): an EIO on the
     objects-directory OPEN itself -- matched by is_dir() and name, not a
     '/' literal (the #237 lesson) -- reaches _fsync_dir's except-OSError
@@ -1350,9 +1498,7 @@ def _open_side_eio_refusal_arm(
     real_open = os_module.open
 
     def eio_open(path: object, flags: int, *args: object, **kwargs: object) -> int:
-        read_open = not (flags & os_module.O_WRONLY) and not (
-            flags & os_module.O_RDWR
-        )
+        read_open = not (flags & os_module.O_WRONLY) and not (flags & os_module.O_RDWR)
         target_dir = Path(str(path))
         if read_open and target_dir.is_dir() and target_dir.name == "objects":
             raise OSError(errno.EIO, "injected I/O error on the objects-dir open")
@@ -1364,17 +1510,14 @@ def _open_side_eio_refusal_arm(
     _write_policy(data_dir / "retention-policy.json")
     before = _snapshot_all(data_dir)
     with pytest.raises(ArchiveTargetRefused, match="archive_target:"):
-        _dispose(data_dir, now=NOW, execute=True,
-                 archive_target=tmp_path / "offline-eio-open")
-    assert _snapshot_all(data_dir) == before, (
-        "a durability refusal must leave the store untouched"
-    )
-    assert int(_rows(data_dir, "SELECT COUNT(*) FROM"
-                        " disposition_invocations")[0][0]) == 0
+        _dispose(data_dir, now=NOW, execute=True, archive_target=tmp_path / "offline-eio-open")
+    assert _snapshot_all(data_dir) == before, "a durability refusal must leave the store untouched"
+    assert int(_rows(data_dir, "SELECT COUNT(*) FROM disposition_invocations")[0][0]) == 0
 
 
 def test_fold2_durability_errors_refuse_typed_never_laundered(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Review wave finding 2 (critic#2): ``_fsync_dir`` swallowed every
     OSError on open AND fsync -- an EIO on the durability path committed
@@ -1414,13 +1557,11 @@ def test_fold2_durability_errors_refuse_typed_never_laundered(
         _write_policy(data_dir / "retention-policy.json")
         before = _snapshot_all(data_dir)
         with pytest.raises(ArchiveTargetRefused, match="archive_target:"):
-            _dispose(data_dir, now=NOW, execute=True,
-                     archive_target=tmp_path / "offline-eio")
+            _dispose(data_dir, now=NOW, execute=True, archive_target=tmp_path / "offline-eio")
         assert _snapshot_all(data_dir) == before, (
             "a durability refusal must leave the store untouched"
         )
-        assert int(_rows(data_dir, "SELECT COUNT(*) FROM"
-                            " disposition_invocations")[0][0]) == 0
+        assert int(_rows(data_dir, "SELECT COUNT(*) FROM disposition_invocations")[0][0]) == 0
         return
     # The Windows shape: no directory fd can exist -- the open-side arm
     # carries the typed-refusal property in-body (never a silent skip).
@@ -1428,7 +1569,8 @@ def test_fold2_durability_errors_refuse_typed_never_laundered(
 
 
 def test_fold2b_objects_dir_open_eio_refuses_typed_on_every_platform(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Issue #207: the every-platform typed-refusal arm -- an EIO on the
     objects-directory OPEN (not the fsync) is NOT the swallowed
@@ -1439,7 +1581,8 @@ def test_fold2b_objects_dir_open_eio_refuses_typed_on_every_platform(
 
 
 def test_dispose_windows_shape_simulated_noop_still_archives_and_fsyncs_manifest(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Issue #207: the Windows-shape simulation -- read-opens of
     directories raise PermissionError (the exact predicate _fsync_dir
@@ -1458,9 +1601,7 @@ def test_dispose_windows_shape_simulated_noop_still_archives_and_fsyncs_manifest
     real_fsync = os_module.fsync
 
     def sim_open(path: object, flags: int, *args: object, **kwargs: object) -> int:
-        read_open = not (flags & os_module.O_WRONLY) and not (
-            flags & os_module.O_RDWR
-        )
+        read_open = not (flags & os_module.O_WRONLY) and not (flags & os_module.O_RDWR)
         p = Path(str(path))
         if read_open and p.is_dir():
             raise PermissionError(13, "simulated Windows directory-open refusal")
@@ -1477,8 +1618,7 @@ def test_dispose_windows_shape_simulated_noop_still_archives_and_fsyncs_manifest
 
     data_dir = _seed(tmp_path)
     _write_policy(data_dir / "retention-policy.json")
-    model = _dispose(data_dir, now=NOW, execute=True,
-                     archive_target=tmp_path / "offline-win-shape")
+    model = _dispose(data_dir, now=NOW, execute=True, archive_target=tmp_path / "offline-win-shape")
     assert model["counts"]["archived"] == 4, (
         "the no-op platform still archives (the invocation completes)"
     )
@@ -1515,10 +1655,14 @@ def test_fold3_verify_reads_each_rows_recorded_destination(tmp_path: Path) -> No
             payload = json.dumps({"batch-two": i}).encode()
             content.put_evidence(
                 "event_log",
-                {"id": f"ref-batch-two-{i}", "version": "1",
-                 "sha256": hashlib.sha256(payload).hexdigest()},
+                {
+                    "id": f"ref-batch-two-{i}",
+                    "version": "1",
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                },
                 content.put_artifact(payload, T0),
-                "run:run-a", T0,
+                "run:run-a",
+                T0,
             )
     finally:
         store.close()
@@ -1531,8 +1675,7 @@ def test_fold3_verify_reads_each_rows_recorded_destination(tmp_path: Path) -> No
     assert model["clean"] is True
     assert model["verified"] == 6
     assert model["drift"] == [] and model["skipped"] == []
-    assert sorted(model["destinations"]) == sorted(
-        {str(t1.resolve()), str(t2.resolve())})
+    assert sorted(model["destinations"]) == sorted({str(t1.resolve()), str(t2.resolve())})
 
     # A flipped T1 object names T1 — the drift names where it looked.
     t1_objects = {p.name: p for p in (t1 / "objects").iterdir()}
@@ -1551,8 +1694,7 @@ def test_fold3_verify_reads_each_rows_recorded_destination(tmp_path: Path) -> No
     # still reads as digest_mismatch at T1 — three drifted rows total.
     shutil.move(str(t2), str(tmp_path / "offline-moved"))
     model = _dispose(data_dir, now=NOW, verify_archive=True)
-    problems = sorted(
-        (d["problem"], d["destination"]) for d in model["drift"])
+    problems = sorted((d["problem"], d["destination"]) for d in model["drift"])
     assert problems == [
         ("absent", str(t2.resolve())),
         ("absent", str(t2.resolve())),
@@ -1560,12 +1702,11 @@ def test_fold3_verify_reads_each_rows_recorded_destination(tmp_path: Path) -> No
     ], "relocation reads as absent at the recorded destination"
     # the two absent rows ARE the moved tree's rows
     t2_rows = {
-        str(r["disposition_id"]) for r in _audit_rows(data_dir)
-        if r["outcome"] == "archived"
-        and r["archive_destination"] == str(t2.resolve())
+        str(r["disposition_id"])
+        for r in _audit_rows(data_dir)
+        if r["outcome"] == "archived" and r["archive_destination"] == str(t2.resolve())
     }
-    assert {d["disposition_id"] for d in model["drift"]
-            if d["problem"] == "absent"} == t2_rows
+    assert {d["disposition_id"] for d in model["drift"] if d["problem"] == "absent"} == t2_rows
 
 
 def test_fold4_stager_streams_one_payload_at_a_time(tmp_path: Path) -> None:
@@ -1584,16 +1725,25 @@ def test_fold4_stager_streams_one_payload_at_a_time(tmp_path: Path) -> None:
         shutil.rmtree(data_dir)
     setup(data_dir)
     data_dir.joinpath("retention-policy.json").write_text(
-        json.dumps({
-            "config_version": "1",
-            "default": {"duration_s": 3600, "retain_after": "landing",
-                        "on_disposition": "review"},
-            "classes": [
-                {"selector": "evidence:event_log", "duration_s": 3600,
-                 "retain_after": "landing", "on_disposition": "archive"},
-            ],
-            "benches": {},
-        }),
+        json.dumps(
+            {
+                "config_version": "1",
+                "default": {
+                    "duration_s": 3600,
+                    "retain_after": "landing",
+                    "on_disposition": "review",
+                },
+                "classes": [
+                    {
+                        "selector": "evidence:event_log",
+                        "duration_s": 3600,
+                        "retain_after": "landing",
+                        "on_disposition": "archive",
+                    },
+                ],
+                "benches": {},
+            }
+        ),
         encoding="utf-8",
     )
     big_one = bytes(bytearray(range(256))) * 32_768  # 8 MiB, distinct
@@ -1603,10 +1753,14 @@ def test_fold4_stager_streams_one_payload_at_a_time(tmp_path: Path) -> None:
         for i, payload in enumerate((big_one, big_two)):
             content.put_evidence(
                 "event_log",
-                {"id": f"ref-big-{i}", "version": "1",
-                 "sha256": hashlib.sha256(payload).hexdigest()},
+                {
+                    "id": f"ref-big-{i}",
+                    "version": "1",
+                    "sha256": hashlib.sha256(payload).hexdigest(),
+                },
                 content.put_artifact(payload, T0),
-                "run:stream-run", T0,
+                "run:stream-run",
+                T0,
             )
     finally:
         store.close()
@@ -1649,16 +1803,25 @@ def test_fold5_archive_rows_without_artifacts_refuse_typed(tmp_path: Path) -> No
         shutil.rmtree(data_dir)
     setup(data_dir)
     data_dir.joinpath("retention-policy.json").write_text(
-        json.dumps({
-            "config_version": "1",
-            "default": {"duration_s": 3600, "retain_after": "landing",
-                        "on_disposition": "review"},
-            "classes": [
-                {"selector": "evidence:event_log", "duration_s": 3600,
-                 "retain_after": "landing", "on_disposition": "archive"},
-            ],
-            "benches": {},
-        }),
+        json.dumps(
+            {
+                "config_version": "1",
+                "default": {
+                    "duration_s": 3600,
+                    "retain_after": "landing",
+                    "on_disposition": "review",
+                },
+                "classes": [
+                    {
+                        "selector": "evidence:event_log",
+                        "duration_s": 3600,
+                        "retain_after": "landing",
+                        "on_disposition": "archive",
+                    },
+                ],
+                "benches": {},
+            }
+        ),
         encoding="utf-8",
     )
     store, content = _open(data_dir)
@@ -1666,7 +1829,9 @@ def test_fold5_archive_rows_without_artifacts_refuse_typed(tmp_path: Path) -> No
         content.put_evidence(
             "event_log",
             {"id": "ref-void", "version": "1", "sha256": "0" * 64},
-            None, "run:void-run", T0,  # the artifact-less row
+            None,
+            "run:void-run",
+            T0,  # the artifact-less row
         )
     finally:
         store.close()
@@ -1674,11 +1839,9 @@ def test_fold5_archive_rows_without_artifacts_refuse_typed(tmp_path: Path) -> No
     target = tmp_path / "offline-void"
     with pytest.raises(ArchiveTargetRefused, match="archive_target:"):
         _dispose(data_dir, now=NOW, execute=True, archive_target=target)
-    assert int(_rows(data_dir, "SELECT COUNT(*) FROM evidence"
-                              " WHERE kind = 'event_log'")[0][0]) == 1, (
-        "an artifact-less archive row must SURVIVE — never destroyed "
-        "with no offline copy"
-    )
+    assert (
+        int(_rows(data_dir, "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'")[0][0]) == 1
+    ), "an artifact-less archive row must SURVIVE — never destroyed with no offline copy"
     assert _tree_snapshot(target) == {}, (
         "the refusal fires before any object is placed — the created "
         "target tree carries no objects and no manifest"
@@ -1705,8 +1868,7 @@ def test_fold5_archive_rows_without_artifacts_refuse_typed(tmp_path: Path) -> No
     model = _dispose(data_dir, now=NOW, verify_archive=True)
     assert model["clean"] is False
     assert any(
-        item["disposition_id"] == "dsp-rogue-void"
-        and item["reason"] == "no artifact binding"
+        item["disposition_id"] == "dsp-rogue-void" and item["reason"] == "no artifact binding"
         for item in model["skipped"]
     ), "verify must name the binding-less row, never silently pass it"
 
@@ -1744,41 +1906,39 @@ def test_fold6_archive_binding_reconciled_inside_the_transaction(
         # repoint the row whose object just staged.
         rogue = sqlite3.connect(str(db_path(data_dir)))
         rogue.execute(
-            "INSERT OR REPLACE INTO artifacts (artifact_id, data, stored_at)"
-            " VALUES (?, ?, ?)", (artifact_b, rogue_payload, T0))
+            "INSERT OR REPLACE INTO artifacts (artifact_id, data, stored_at) VALUES (?, ?, ?)",
+            (artifact_b, rogue_payload, T0),
+        )
         rogue.execute(
-            "UPDATE evidence SET artifact_id = ? WHERE evidence_id = ?",
-            (artifact_b, evidence_id))
+            "UPDATE evidence SET artifact_id = ? WHERE evidence_id = ?", (artifact_b, evidence_id)
+        )
         rogue.commit()
         rogue.close()
 
     target = tmp_path / "offline-repoint"
     with pytest.raises(StoreChangedUnderPlan, match="store changed under the plan"):
-        _dispose(data_dir, now=NOW, execute=True, archive_target=target,
-                 stage_hook=rogue_repoint)
+        _dispose(data_dir, now=NOW, execute=True, archive_target=target, stage_hook=rogue_repoint)
 
     audit, invocations = _rows(
-        data_dir, "SELECT (SELECT COUNT(*) FROM dispositions),"
-                  " (SELECT COUNT(*) FROM disposition_invocations)")[0]
+        data_dir,
+        "SELECT (SELECT COUNT(*) FROM dispositions),"
+        " (SELECT COUNT(*) FROM disposition_invocations)",
+    )[0]
     assert (int(audit), int(invocations)) == (0, 0), (
         "the binding mismatch must roll the whole invocation back"
     )
     # BOTH artifacts intact: A (staged and verified offline, still the
     # trail's would-be binding) survives in-store; B (never verified)
     # is never destroyed by a GC over a laundered trail.
-    assert _rows(data_dir, "SELECT artifact_id FROM artifacts"
-                           " WHERE artifact_id = ?", (artifact_a,)), (
-        "the staged-and-verified artifact must survive the refusal"
-    )
-    assert _rows(data_dir, "SELECT artifact_id FROM artifacts"
-                           " WHERE artifact_id = ?", (artifact_b,)), (
-        "the never-verified repointed artifact must not be GC'd over a "
-        "laundered trail"
-    )
+    assert _rows(
+        data_dir, "SELECT artifact_id FROM artifacts WHERE artifact_id = ?", (artifact_a,)
+    ), "the staged-and-verified artifact must survive the refusal"
+    assert _rows(
+        data_dir, "SELECT artifact_id FROM artifacts WHERE artifact_id = ?", (artifact_b,)
+    ), "the never-verified repointed artifact must not be GC'd over a laundered trail"
     # the governed row survived the rollback (still repointed — the
     # rogue write was outside the transaction and stands)
-    row = _rows(data_dir, "SELECT artifact_id FROM evidence"
-                          " WHERE evidence_id = ?", (evidence_id,))
+    row = _rows(data_dir, "SELECT artifact_id FROM evidence WHERE evidence_id = ?", (evidence_id,))
     assert str(row[0][0]) == artifact_b
 
 
@@ -1791,20 +1951,18 @@ def test_r1_empty_and_dot_archive_targets_refuse_typed(tmp_path: Path) -> None:
     data_dir = _seed(tmp_path)
     _write_policy(data_dir / "retention-policy.json")
     for bad in ("", "."):
-        result = CliRunner().invoke(cli, [
-            "dispose", "--data-dir", str(data_dir), "--execute",
-            "--archive-target", bad])
+        result = CliRunner().invoke(
+            cli, ["dispose", "--data-dir", str(data_dir), "--execute", "--archive-target", bad]
+        )
         combined = _combined(result)
         assert result.exit_code == 1, (
-            f"--archive-target {bad!r} must refuse, got exit "
-            f"{result.exit_code}: {combined}"
+            f"--archive-target {bad!r} must refuse, got exit {result.exit_code}: {combined}"
         )
         assert "archive_target:" in combined
         assert "current working directory" in combined
         assert "Traceback" not in combined
     # nothing was disposed and no tree appeared anywhere
-    assert int(_rows(data_dir, "SELECT COUNT(*) FROM evidence"
-                              " WHERE kind = 'event_log'")[0][0]) == 4
+    assert int(_rows(data_dir, "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'")[0][0]) == 4
     assert not [p for p in tmp_path.rglob("objects") if p.is_dir()], (
         "no objects/ tree may appear from a refused target"
     )
@@ -1827,24 +1985,24 @@ def test_r2_symlinked_destination_objects_refuse_in_stager_and_verify(
     target = tmp_path / "offline-link"
     (target / "objects").mkdir(parents=True)
     needed = _rows(
-        data_dir, "SELECT artifact_id FROM evidence"
-                  " WHERE kind = 'event_log' ORDER BY rowid")
+        data_dir, "SELECT artifact_id FROM evidence WHERE kind = 'event_log' ORDER BY rowid"
+    )
     artifact_id = str(needed[0][0])
     # the real bytes, parked OUTSIDE objects/, with a symlink at the
     # object's name pointing at them — hash-correct through the link.
     real = target / "parked" / artifact_id
     (target / "parked").mkdir()
-    payload = _rows(data_dir, "SELECT data FROM artifacts"
-                              " WHERE artifact_id = ?", (artifact_id,))[0][0]
+    payload = _rows(data_dir, "SELECT data FROM artifacts WHERE artifact_id = ?", (artifact_id,))[
+        0
+    ][0]
     real.write_bytes(bytes(payload))
     os_module.symlink(real, target / "objects" / artifact_id)
 
     with pytest.raises(ArchiveTargetRefused, match="archive_target:"):
         _dispose(data_dir, now=NOW, execute=True, archive_target=target)
-    assert int(_rows(data_dir, "SELECT COUNT(*) FROM evidence"
-                              " WHERE kind = 'event_log'")[0][0]) == 4, (
-        "the refusal must leave the governed rows in place"
-    )
+    assert (
+        int(_rows(data_dir, "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'")[0][0]) == 4
+    ), "the refusal must leave the governed rows in place"
 
     # the verify arm refuses the symlink too (a committed row whose
     # object was later replaced by a symlink)
@@ -1857,8 +2015,7 @@ def test_r2_symlinked_destination_objects_refuse_in_stager_and_verify(
     victim.unlink()
     os_module.symlink(parked_target, victim)
     with pytest.raises(ArchiveTargetRefused, match="archive_target:"):
-        _dispose(data_dir2, now=NOW, archive_target=target2,
-                 verify_archive=True)
+        _dispose(data_dir2, now=NOW, archive_target=target2, verify_archive=True)
 
 
 def test_r2_late_appearing_object_is_verified_never_silently_overwritten(
@@ -1879,9 +2036,12 @@ def test_r2_late_appearing_object_is_verified_never_silently_overwritten(
     # targets the same way so the interleave is seed-proof (CI red
     # 2026-09-25: PYTHONHASHSEED-dependent plan order put the plant's
     # target at index 0, after its own verification, on some seeds).
-    order = sorted({str(r[0]) for r in _rows(
-        data_dir, "SELECT artifact_id FROM evidence"
-                  " WHERE kind = 'event_log'")})
+    order = sorted(
+        {
+            str(r[0])
+            for r in _rows(data_dir, "SELECT artifact_id FROM evidence WHERE kind = 'event_log'")
+        }
+    )
     assert len(order) >= 2, "seed must carry >= 2 distinct event_log artifacts"
     first, second = order[0], order[-1]
 
@@ -1890,26 +2050,22 @@ def test_r2_late_appearing_object_is_verified_never_silently_overwritten(
             return
         # between placing object 1 and reaching object 2, a wrong-bytes
         # file appears under object 2's needed content address.
-        (target / "objects" / second).write_bytes(
-            b"late-appearing-wrong-bytes")
+        (target / "objects" / second).write_bytes(b"late-appearing-wrong-bytes")
 
     with pytest.raises(ArchiveTargetRefused, match="archive_target:"):
-        _dispose(data_dir, now=NOW, execute=True, archive_target=target,
-                 stage_hook=plant_latecomer)
-    assert (target / "objects" / second).read_bytes() == (
-        b"late-appearing-wrong-bytes"), (
+        _dispose(data_dir, now=NOW, execute=True, archive_target=target, stage_hook=plant_latecomer)
+    assert (target / "objects" / second).read_bytes() == (b"late-appearing-wrong-bytes"), (
         "the late-appearing file is never silently overwritten"
     )
-    assert int(_rows(data_dir, "SELECT COUNT(*) FROM evidence"
-                              " WHERE kind = 'event_log'")[0][0]) == 4
-    assert _rows(data_dir, "SELECT COUNT(*) FROM dispositions"
-                           " WHERE outcome = 'archived'")[0][0] == 0, (
-        f"first={first} — nothing commits over an unverified latecomer"
-    )
+    assert int(_rows(data_dir, "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'")[0][0]) == 4
+    assert (
+        _rows(data_dir, "SELECT COUNT(*) FROM dispositions WHERE outcome = 'archived'")[0][0] == 0
+    ), f"first={first} — nothing commits over an unverified latecomer"
 
 
 def test_r3_archive_envelope_shape_is_frozen(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Review wave R3 (pin): the 23-field archive envelope shape is
     FROZEN. A silent 24th field is unrepresentable in the writer — the
@@ -1926,11 +2082,10 @@ def test_r3_archive_envelope_shape_is_frozen(
     data_dir = _seed(tmp_path)
     _write_policy(data_dir / "retention-policy.json")
     monkeypatch.setattr(
-        disp, "_ARCHIVE_ENVELOPE_FIELDS",
-        disp._ARCHIVE_ENVELOPE_FIELDS + ("dummy_24th",))
+        disp, "_ARCHIVE_ENVELOPE_FIELDS", disp._ARCHIVE_ENVELOPE_FIELDS + ("dummy_24th",)
+    )
     with pytest.raises(KeyError, match="dummy_24th"):
-        _dispose(data_dir, now=NOW, execute=True,
-                 archive_target=tmp_path / "offline-frozen")
+        _dispose(data_dir, now=NOW, execute=True, archive_target=tmp_path / "offline-frozen")
     monkeypatch.undo()
 
     # Detector arm: a row whose decision blob carries a 24th field (and
@@ -1939,19 +2094,22 @@ def test_r3_archive_envelope_shape_is_frozen(
     data_dir2, target2 = _archived_store(tmp_path)
     audit = [r for r in _audit_rows(data_dir2) if r["outcome"] == "archived"]
     row = audit[0]
-    envelope = {k: v for k, v in row.items()
-                if k not in ("decision_artifact_id", "decision_sha256")}
+    envelope = {
+        k: v for k, v in row.items() if k not in ("decision_artifact_id", "decision_sha256")
+    }
     envelope["dummy_24th"] = "drifted"
     blob = json.dumps(envelope, sort_keys=True).encode()
     drifted_digest = hashlib.sha256(blob).hexdigest()
     conn = sqlite3.connect(str(db_path(data_dir2)))
     conn.execute(
         "UPDATE dispositions SET decision_sha256 = ? WHERE disposition_id = ?",
-        (drifted_digest, row["disposition_id"]))
+        (drifted_digest, row["disposition_id"]),
+    )
     conn.commit()
     conn.close()
-    tampered = [r for r in _audit_rows(data_dir2)
-                if r["disposition_id"] == row["disposition_id"]][0]
+    tampered = [r for r in _audit_rows(data_dir2) if r["disposition_id"] == row["disposition_id"]][
+        0
+    ]
     assert _recomputed_digest(tampered) != tampered["decision_sha256"], (
         "A8's independent recomputation must detect a drifted envelope "
         "shape, not just drifted values"
@@ -1965,9 +2123,20 @@ def test_r7_verify_archive_honors_out(tmp_path: Path) -> None:
     to stdout."""
     data_dir, target = _archived_store(tmp_path)
     out = tmp_path / "verify-report.json"
-    result = CliRunner().invoke(cli, [
-        "dispose", "--data-dir", str(data_dir), "--verify-archive",
-        "--archive-target", str(target), "--json", "--out", str(out)])
+    result = CliRunner().invoke(
+        cli,
+        [
+            "dispose",
+            "--data-dir",
+            str(data_dir),
+            "--verify-archive",
+            "--archive-target",
+            str(target),
+            "--json",
+            "--out",
+            str(out),
+        ],
+    )
     assert result.exit_code == 0, _combined(result)
     assert out.is_file(), "--out must be honored in verify mode"
     model = json.loads(out.read_text(encoding="utf-8"))
@@ -1981,9 +2150,19 @@ def test_r7_verify_archive_honors_out(tmp_path: Path) -> None:
     payload[0] ^= 0xFF
     flipped.write_bytes(bytes(payload))
     out2 = tmp_path / "verify-drift.md"
-    result = CliRunner().invoke(cli, [
-        "dispose", "--data-dir", str(data_dir), "--verify-archive",
-        "--archive-target", str(target), "--out", str(out2)])
+    result = CliRunner().invoke(
+        cli,
+        [
+            "dispose",
+            "--data-dir",
+            str(data_dir),
+            "--verify-archive",
+            "--archive-target",
+            str(target),
+            "--out",
+            str(out2),
+        ],
+    )
     assert result.exit_code == 1
     assert out2.is_file()
     text = out2.read_text(encoding="utf-8")
@@ -2021,8 +2200,9 @@ def test_fold5_units_split_and_carried_disclosures(tmp_path: Path) -> None:
         "cap-wave's survives (keepkind retains it)"
     )
     assert model["bytes_reclaimed"] == 228  # the row-bytes sum, still named
-    stored = json.loads(str(_rows(
-        data_dir, "SELECT counts_json FROM disposition_invocations")[0][0]))
+    stored = json.loads(
+        str(_rows(data_dir, "SELECT counts_json FROM disposition_invocations")[0][0])
+    )
     assert stored["charged_ledger_bytes"] == 228
     assert stored["artifact_bytes_freed"] == 64
     assert stored["not_yet_overdue"] == 1 and stored["anchor_unresolved"] == 1
@@ -2042,8 +2222,7 @@ def test_a6_store_missing_v6_refuses_typed_naming_the_upgrade_path(
     conn.execute("DROP TABLE IF EXISTS disposition_invocations")
     conn.commit()
     conn.close()
-    result = CliRunner().invoke(
-        cli, ["dispose", "--data-dir", str(data_dir), "--execute"])
+    result = CliRunner().invoke(cli, ["dispose", "--data-dir", str(data_dir), "--execute"])
     assert result.exit_code == 1
     combined = _combined(result)
     assert "retention_store:" in combined
@@ -2058,8 +2237,7 @@ def test_a6_held_store_refuses_naming_the_holder(tmp_path: Path) -> None:
     _write_policy(data_dir / "retention-policy.json")
     db = db_path(data_dir)
     with StoreHold(db, label="gateway-like holder"):
-        result = CliRunner().invoke(
-            cli, ["dispose", "--data-dir", str(data_dir), "--execute"])
+        result = CliRunner().invoke(cli, ["dispose", "--data-dir", str(data_dir), "--execute"])
     assert result.exit_code == 1
     combined = _combined(result)
     assert "gateway-like holder" in combined
@@ -2086,8 +2264,7 @@ def test_a6_explicit_invalid_policy_refuses_in_the_policy_family(
     data_dir = _seed(tmp_path)
     bad = tmp_path / "bad-policy.json"
     bad.write_text("{not json", encoding="utf-8")
-    result = CliRunner().invoke(
-        cli, ["dispose", "--data-dir", str(data_dir), "--policy", str(bad)])
+    result = CliRunner().invoke(cli, ["dispose", "--data-dir", str(data_dir), "--policy", str(bad)])
     assert result.exit_code == 1
     combined = _combined(result)
     assert "retention_policy:" in combined
@@ -2122,17 +2299,21 @@ def test_a8_audit_digests_recompute_and_detect_tampering(tmp_path: Path) -> None
             f"{row['disposition_id']}: stored digest does not recompute"
         )
         assert row["decision_artifact_id"] == f"art-{recomputed}"
-        blob = _rows(data_dir, "SELECT data FROM artifacts"
-                               " WHERE artifact_id = ?",
-                     (row["decision_artifact_id"],))[0][0]
+        blob = _rows(
+            data_dir,
+            "SELECT data FROM artifacts WHERE artifact_id = ?",
+            (row["decision_artifact_id"],),
+        )[0][0]
         assert hashlib.sha256(bytes(blob)).hexdigest() == recomputed, (
             "the artifact bytes must hash to the pinned digest"
         )
 
     # tamper arm 1: flip an identity field in the audit ROW -> detected
     conn = sqlite3.connect(str(db_path(data_dir)))
-    conn.execute("UPDATE dispositions SET target_id = 'cap-tampered'"
-                 " WHERE rowid = (SELECT MIN(rowid) FROM dispositions)")
+    conn.execute(
+        "UPDATE dispositions SET target_id = 'cap-tampered'"
+        " WHERE rowid = (SELECT MIN(rowid) FROM dispositions)"
+    )
     conn.commit()
     conn.close()
     tampered = [r for r in _audit_rows(data_dir) if r["target_id"] == "cap-tampered"]
@@ -2143,14 +2324,14 @@ def test_a8_audit_digests_recompute_and_detect_tampering(tmp_path: Path) -> None
     # tamper arm 2: flip the artifact BYTES -> detected
     conn = sqlite3.connect(str(db_path(data_dir)))
     artifact = conn.execute(
-        "SELECT decision_artifact_id FROM dispositions"
-        " WHERE target_id != 'cap-tampered'").fetchone()[0]
-    conn.execute("UPDATE artifacts SET data = ? WHERE artifact_id = ?",
-                 (b"tampered-bytes", artifact))
+        "SELECT decision_artifact_id FROM dispositions WHERE target_id != 'cap-tampered'"
+    ).fetchone()[0]
+    conn.execute(
+        "UPDATE artifacts SET data = ? WHERE artifact_id = ?", (b"tampered-bytes", artifact)
+    )
     conn.commit()
     conn.close()
-    stored = _rows(data_dir, "SELECT data FROM artifacts WHERE artifact_id = ?",
-                   (artifact,))[0][0]
+    stored = _rows(data_dir, "SELECT data FROM artifacts WHERE artifact_id = ?", (artifact,))[0][0]
     assert hashlib.sha256(bytes(stored)).hexdigest() != artifact.removeprefix("art-"), (
         "flipped artifact bytes must break the embedded-digest comparison"
     )
@@ -2173,18 +2354,30 @@ def test_a9_the_dry_run_plan_equals_the_report_builder(tmp_path: Path) -> None:
     finally:
         store.close()
     expected = [
-        (r["id"], r["matched_selector"], r["matched_scope"], r["matched_rule"],
-         r["data_class"], r["bytes"])
+        (
+            r["id"],
+            r["matched_selector"],
+            r["matched_scope"],
+            r["matched_rule"],
+            r["data_class"],
+            r["bytes"],
+        )
         for r in report["rows"]
-        if r["status"] == "scheduled" and r["overdue"]
-        and r["on_disposition"] == "delete"
+        if r["status"] == "scheduled" and r["overdue"] and r["on_disposition"] == "delete"
     ]
 
     model = _dispose(data_dir, now=NOW)  # dry run
     planned = [
-        (r["id"], r["matched_selector"], r["matched_scope"], r["matched_rule"],
-         r["data_class"], r["bytes"])
-        for r in model["rows"] if r["outcome"] == "deleted"
+        (
+            r["id"],
+            r["matched_selector"],
+            r["matched_scope"],
+            r["matched_rule"],
+            r["data_class"],
+            r["bytes"],
+        )
+        for r in model["rows"]
+        if r["outcome"] == "deleted"
     ]
     assert planned == expected, (
         "the executor's plan must be the report builder's rows verbatim — "
@@ -2199,8 +2392,7 @@ def test_a9_the_dry_run_plan_equals_the_report_builder(tmp_path: Path) -> None:
 def test_cli_execute_output_carries_counts_and_disclosures(tmp_path: Path) -> None:
     data_dir = _seed(tmp_path)
     _write_policy(data_dir / "retention-policy.json")
-    result = CliRunner().invoke(
-        cli, ["dispose", "--data-dir", str(data_dir), "--execute"])
+    result = CliRunner().invoke(cli, ["dispose", "--data-dir", str(data_dir), "--execute"])
     assert result.exit_code == 0, _combined(result)
     combined = _combined(result)
     assert "deleted: 3" in combined
@@ -2219,8 +2411,7 @@ def test_cli_dry_run_says_so(tmp_path: Path) -> None:
 def test_cli_json_round_trips_the_model(tmp_path: Path) -> None:
     data_dir = _seed(tmp_path)
     _write_policy(data_dir / "retention-policy.json")
-    result = CliRunner().invoke(
-        cli, ["dispose", "--data-dir", str(data_dir), "--json"])
+    result = CliRunner().invoke(cli, ["dispose", "--data-dir", str(data_dir), "--json"])
     assert result.exit_code == 0, _combined(result)
     model = json.loads(result.output)
     assert model["counts"] == _EXPECTED_COUNTS
@@ -2236,8 +2427,7 @@ def test_wedge_disclosure_names_the_audited_dispose_path(tmp_path: Path) -> None
     through the public surface (the report model's disclosure string)."""
     data_dir = _seed(tmp_path)
     _write_policy(data_dir / "retention-policy.json")
-    result = CliRunner().invoke(
-        cli, ["retention", "--data-dir", str(data_dir), "--json"])
+    result = CliRunner().invoke(cli, ["retention", "--data-dir", str(data_dir), "--json"])
     assert result.exit_code == 0, _combined(result)
     disclosure = json.loads(result.output)["quota_wedge"]["disclosure"]
     assert "benchweave dispose" in disclosure
@@ -2259,19 +2449,34 @@ def test_scale_smoke_5000_rows_audit_equals_deleted(tmp_path: Path) -> None:
         payload = f"smoke-{i}".encode()
         artifact_id = "art-" + hashlib.sha256(payload).hexdigest()
         artifacts.append((artifact_id, payload, T0))
-        rows.append((f"smoke-cap-{i}", key, "finalised", 0, len(payload),
-                     "waveform_f64le", None, artifact_id, T0, T0, T0))
+        rows.append(
+            (
+                f"smoke-cap-{i}",
+                key,
+                "finalised",
+                0,
+                len(payload),
+                "waveform_f64le",
+                None,
+                artifact_id,
+                T0,
+                T0,
+                T0,
+            )
+        )
         total += len(payload)
     store = Store.open(db_path(data_dir))
     try:
         store.connection.executemany(
-            "INSERT INTO artifacts (artifact_id, data, stored_at)"
-            " VALUES (?, ?, ?)", artifacts)
+            "INSERT INTO artifacts (artifact_id, data, stored_at) VALUES (?, ?, ?)", artifacts
+        )
         store.connection.executemany(
             "INSERT INTO capture_staging (capture_id, context_key, state,"
             " reserved_bytes, charged_bytes, format, sample_count,"
             " artifact_id, started_at, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            rows,
+        )
     finally:
         store.close()
 
@@ -2288,15 +2493,20 @@ def test_scale_smoke_5000_rows_audit_equals_deleted(tmp_path: Path) -> None:
         "deleted row) plus the fixture's byte-identical-pair artifact — "
         "collected exactly once each; cap-wave's survives (keepkind)"
     )
-    audit = _rows(data_dir, "SELECT COUNT(*), COALESCE(SUM(bytes), 0)"
-                            " FROM dispositions")
+    audit = _rows(data_dir, "SELECT COUNT(*), COALESCE(SUM(bytes), 0) FROM dispositions")
     assert int(audit[0][0]) == 5000 + 3
     assert int(audit[0][1]) == total + _EXPECTED_BYTES
-    assert _rows(data_dir, "SELECT COUNT(*) FROM disposition_invocations"
-                           " WHERE invocation_id = ?",
-                 (model["invocation_id"],))[0][0] == 1
-    remaining = _rows(data_dir, "SELECT COUNT(*) FROM capture_staging"
-                                " WHERE capture_id LIKE 'smoke-cap-%'")[0][0]
+    assert (
+        _rows(
+            data_dir,
+            "SELECT COUNT(*) FROM disposition_invocations WHERE invocation_id = ?",
+            (model["invocation_id"],),
+        )[0][0]
+        == 1
+    )
+    remaining = _rows(
+        data_dir, "SELECT COUNT(*) FROM capture_staging WHERE capture_id LIKE 'smoke-cap-%'"
+    )[0][0]
     assert int(remaining) == 0
     # wall time is disclosed, never gated (CI hardware variance)
     print(f"\ndispose --execute over 5000 rows: {elapsed:.2f}s")
@@ -2324,8 +2534,11 @@ def test_gc_live_reference_lookups_are_served_by_indexes(tmp_path: Path) -> None
         detail = " | ".join(str(row[3]) for row in plans)
         # SQLite spells a probe over an index-only column "COVERING INDEX";
         # either index spelling serves the lookup, a SCAN does not.
-        for index in ("idx_evidence_artifact", "idx_capture_staging_artifact",
-                      "idx_dispositions_decision"):
+        for index in (
+            "idx_evidence_artifact",
+            "idx_capture_staging_artifact",
+            "idx_dispositions_decision",
+        ):
             assert f"USING INDEX {index}" in detail or (
                 f"USING COVERING INDEX {index}" in detail
             ), detail
@@ -2356,16 +2569,25 @@ def test_scale_smoke_5000_archive_rows_objects_and_full_noop_rerun(
         shutil.rmtree(data_dir)
     setup(data_dir)
     data_dir.joinpath("retention-policy.json").write_text(
-        json.dumps({
-            "config_version": "1",
-            "default": {"duration_s": 3600, "retain_after": "landing",
-                        "on_disposition": "review"},
-            "classes": [
-                {"selector": "capture:waveform_f64le", "duration_s": 3600,
-                 "retain_after": "landing", "on_disposition": "archive"},
-            ],
-            "benches": {},
-        }),
+        json.dumps(
+            {
+                "config_version": "1",
+                "default": {
+                    "duration_s": 3600,
+                    "retain_after": "landing",
+                    "on_disposition": "review",
+                },
+                "classes": [
+                    {
+                        "selector": "capture:waveform_f64le",
+                        "duration_s": 3600,
+                        "retain_after": "landing",
+                        "on_disposition": "archive",
+                    },
+                ],
+                "benches": {},
+            }
+        ),
         encoding="utf-8",
     )
     rows: list[tuple[Any, ...]] = []
@@ -2375,18 +2597,33 @@ def test_scale_smoke_5000_archive_rows_objects_and_full_noop_rerun(
         payload = f"a{i:07d}".encode()  # 8 bytes, distinct
         artifact_id = "art-" + hashlib.sha256(payload).hexdigest()
         artifacts.append((artifact_id, payload, T0))
-        rows.append((f"scale-cap-{i}", key, "finalised", 0, len(payload),
-                     "waveform_f64le", None, artifact_id, T0, T0, T0))
+        rows.append(
+            (
+                f"scale-cap-{i}",
+                key,
+                "finalised",
+                0,
+                len(payload),
+                "waveform_f64le",
+                None,
+                artifact_id,
+                T0,
+                T0,
+                T0,
+            )
+        )
     store = Store.open(db_path(data_dir))
     try:
         store.connection.executemany(
-            "INSERT INTO artifacts (artifact_id, data, stored_at)"
-            " VALUES (?, ?, ?)", artifacts)
+            "INSERT INTO artifacts (artifact_id, data, stored_at) VALUES (?, ?, ?)", artifacts
+        )
         store.connection.executemany(
             "INSERT INTO capture_staging (capture_id, context_key, state,"
             " reserved_bytes, charged_bytes, format, sample_count,"
             " artifact_id, started_at, created_at, updated_at)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            rows,
+        )
     finally:
         store.close()
 
@@ -2397,8 +2634,7 @@ def test_scale_smoke_5000_archive_rows_objects_and_full_noop_rerun(
 
     assert model["counts"]["archived"] == 5000
     assert model["counts"]["deleted"] == 0
-    audit = _rows(data_dir, "SELECT COUNT(*) FROM dispositions"
-                            " WHERE outcome = 'archived'")
+    audit = _rows(data_dir, "SELECT COUNT(*) FROM dispositions WHERE outcome = 'archived'")
     assert int(audit[0][0]) == 5000
     objects = list((target / "objects").iterdir())
     assert len(objects) == 5000, (

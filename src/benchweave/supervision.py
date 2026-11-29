@@ -149,9 +149,7 @@ def atomic_append_line(path: Path, line: str) -> None:
 # --- the pidfile (§2.4) ------------------------------------------------------------
 
 
-def write_pidfile(
-    db_path: Path, *, gateway_id: str, log_destination: str
-) -> dict[str, Any]:
+def write_pidfile(db_path: Path, *, gateway_id: str, log_destination: str) -> dict[str, Any]:
     """Write the pidfile ONCE at lifespan startup (after hold acquire).
 
     ``started_ticks`` is the OS process start time — the identity that
@@ -341,6 +339,7 @@ def _ticks_windows(pid: int) -> int | None:
     if not handle:
         return None
     try:
+
         class _Filetime(ctypes.Structure):
             _fields_ = [
                 ("low", ctypes.c_ulong),
@@ -452,7 +451,10 @@ def verify_gateway_identity(
         return IdentityVerdict("dead", pid, record, holder, "not running")
     if liveness == "unknown":
         return IdentityVerdict(
-            "unknown", pid, record, holder,
+            "unknown",
+            pid,
+            record,
+            holder,
             f"{PID_UNKNOWN} the liveness probe could not resolve pid {pid} "
             f"({file_ref}) — verify the process manually before acting",
         )
@@ -462,7 +464,10 @@ def verify_gateway_identity(
         recorded = record.get("started_ticks")
         if not isinstance(recorded, int) or recorded != live_ticks:
             return IdentityVerdict(
-                "not-ours", pid, record, holder,
+                "not-ours",
+                pid,
+                record,
+                holder,
                 f"{STALE_PID} pid {pid} is alive but is not this gateway "
                 f"(start time differs; {file_ref} is a stale handle from a "
                 "recycled pid) — nothing was signaled",
@@ -472,7 +477,10 @@ def verify_gateway_identity(
             holder_pid = (holder or {}).get("pid")
             if isinstance(holder_pid, int) and holder_pid != pid:
                 return IdentityVerdict(
-                    "desync", pid, record, holder,
+                    "desync",
+                    pid,
+                    record,
+                    holder,
                     f"{HOLD_DESYNC} the pidfile names pid {pid} but the "
                     f"store hold names gateway pid {holder_pid} — the hold "
                     "is the truth; nothing was signaled; verify which "
@@ -485,12 +493,17 @@ def verify_gateway_identity(
         holder_pid = (holder or {}).get("pid")
         if isinstance(holder_pid, int) and holder_pid == pid:
             return IdentityVerdict(
-                "ours", pid, record, holder,
-                "running (ours — the hold vouches; start time unobtainable "
-                "on this platform)",
+                "ours",
+                pid,
+                record,
+                holder,
+                "running (ours — the hold vouches; start time unobtainable on this platform)",
             )
         return IdentityVerdict(
-            "unknown", pid, record, holder,
+            "unknown",
+            pid,
+            record,
+            holder,
             f"{PID_UNKNOWN} pid {pid} is alive, its start time is "
             f"unobtainable, and the hold names gateway pid {holder_pid} "
             f"({file_ref}) — refuse rather than guess",
@@ -499,14 +512,20 @@ def verify_gateway_identity(
         # A non-gateway holder: the pidfile stands on probe alone, but
         # ticks are unobtainable — the conservative direction is refuse.
         return IdentityVerdict(
-            "unknown", pid, record, holder,
+            "unknown",
+            pid,
+            record,
+            holder,
             f"{PID_UNKNOWN} pid {pid} is alive, its start time is "
             f"unobtainable and the hold is held by "
             f"{(holder or {}).get('label')!r} "
             f"({file_ref}) — refuse rather than guess",
         )
     return IdentityVerdict(
-        "unknown", pid, record, holder,
+        "unknown",
+        pid,
+        record,
+        holder,
         f"{PID_UNKNOWN} pid {pid} is alive but its start time is "
         f"unobtainable on this platform and the hold is free ({file_ref}) "
         "— refuse rather than guess",
@@ -592,11 +611,7 @@ def request_owner_ok(path: Path, *, daemon_uid: int | None = None) -> bool:
     :func:`effective_request_owner_uid`); an explicit ``daemon_uid``
     stays a real comparison on every platform (the test seam).
     """
-    expected = (
-        daemon_uid
-        if daemon_uid is not None
-        else effective_request_owner_uid()
-    )
+    expected = daemon_uid if daemon_uid is not None else effective_request_owner_uid()
     if expected is None:
         return True
     return _path_owner_uid(path) == expected

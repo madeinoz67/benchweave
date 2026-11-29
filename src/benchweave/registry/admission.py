@@ -48,6 +48,7 @@ sequence is normative (each step runs for the whole closure before the next):
    suffix, binding the lock digest, the manifest digests and the cache paths;
    a local record, never uploaded.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -179,9 +180,7 @@ def _gate_lifecycle(
             declared["registry_id"],
             declared["package_id"],
             declared["version"],
-        ) != _release_key(release) or declared["manifest_sha256"] != (
-            release.manifest_sha256
-        ):
+        ) != _release_key(release) or declared["manifest_sha256"] != (release.manifest_sha256):
             raise AdmissionRejected("status_release_mismatch")
         lifecycle = release.status["lifecycle"]
         if lifecycle == "revoked":
@@ -375,8 +374,7 @@ def _load_persisted_high_water(cache_root: Path) -> dict[Key, int]:
     try:
         rows = json.loads(path.read_bytes())["releases"]
         water = {
-            (row["registry_id"], row["package_id"], row["version"]): row["sequence"]
-            for row in rows
+            (row["registry_id"], row["package_id"], row["version"]): row["sequence"] for row in rows
         }
     except (json.JSONDecodeError, UnicodeDecodeError, KeyError, TypeError, ValueError) as exc:
         raise AdmissionRejected("high_water_invalid") from exc

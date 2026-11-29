@@ -256,9 +256,7 @@ def _artifact_census_failures(docs: Path, standards: Path) -> list[str]:
     (the designed exclusion: train evidence, not a suite rendering). Anything
     else is unclassified and must be adjudicated, never silently absorbed.
     """
-    manifest = json.loads(
-        (standards / "standards-manifest.json").read_text(encoding="utf-8")
-    )
+    manifest = json.loads((standards / "standards-manifest.json").read_text(encoding="utf-8"))
     active = {
         entry["id"]: entry["version"]
         for entry in manifest.get("standards", [])
@@ -845,15 +843,16 @@ def _corpus_argv(monkeypatch: pytest.MonkeyPatch, argv: list[str]) -> None:
     monkeypatch.setattr(sys, "argv", ["check_suite.py", *argv])
 
 
-def test_corpus_default_is_the_active_tree(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_corpus_default_is_the_active_tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     writer = _load_shared_writer()
     _corpus_argv(monkeypatch, [])
     resolved = writer.corpus_directory(ROOT / "standards", "otdp")
-    assert resolved == (
-        ROOT / "standards" / "otdp" / writer.active_standard_version(ROOT / "standards", "otdp")
-    ).resolve()
+    assert (
+        resolved
+        == (
+            ROOT / "standards" / "otdp" / writer.active_standard_version(ROOT / "standards", "otdp")
+        ).resolve()
+    )
 
 
 def test_corpus_override_resolves_the_declared_dev_head(
@@ -970,9 +969,7 @@ def test_documents_gate_ignores_a_dev_head(tmp_path: Path) -> None:
     assert failed == [], failed[:5]
 
 
-def test_corpus_refuses_a_stale_equal_head(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_corpus_refuses_a_stale_equal_head(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Row 6: a head whose target EQUALS active is a promotion teardown
     forgot — the raw-read lane resolved its directory happily and pointed
     the census at a tree the active spine owns. The canonical loader's
@@ -992,9 +989,7 @@ def test_corpus_refuses_a_malformed_dev_version(
     """Row 6: dev_version_invalid reaches the lane — the raw read accepted
     any string as the head version."""
     standards = _headed_registry_tree(tmp_path)
-    shutil.copytree(
-        standards / "registry" / "0.2.0-dev", standards / "registry" / "0.2.0-dev.1"
-    )
+    shutil.copytree(standards / "registry" / "0.2.0-dev", standards / "registry" / "0.2.0-dev.1")
     _rewrite_registry_head_version(standards, "0.2.0-dev.1")
     _corpus_argv(monkeypatch, [f"--corpus={standards / 'registry' / '0.2.0-dev.1'}"])
     writer = _load_shared_writer()
@@ -1007,7 +1002,5 @@ def _rewrite_registry_head_version(standards: Path, version: str) -> None:
     document = json.loads(manifest_path.read_bytes())
     entry = next(e for e in document["standards"] if e["id"] == "registry")
     entry["dev"]["version"] = version
-    entry["dev"]["normative"] = [
-        p.replace("0.2.0-dev", version) for p in entry["dev"]["normative"]
-    ]
+    entry["dev"]["normative"] = [p.replace("0.2.0-dev", version) for p in entry["dev"]["normative"]]
     manifest_path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")

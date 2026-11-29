@@ -67,8 +67,7 @@ def _lattice(tmp_path: Path, *, execution: str = "0.2.0") -> dict[str, Path]:
         "commissioning": "commissioning.json",
     }
     documents = {
-        key: json.loads((FIXTURES / filename).read_text())
-        for key, filename in names.items()
+        key: json.loads((FIXTURES / filename).read_text()) for key, filename in names.items()
     }
     for document in documents.values():
         if isinstance(document, dict) and "contract_version" in document:
@@ -78,9 +77,7 @@ def _lattice(tmp_path: Path, *, execution: str = "0.2.0") -> dict[str, Path]:
         path = tmp_path / f"descriptor-{device_id}.json"
         path.write_text(
             json.dumps(
-                json.loads(
-                    (FIXTURES / f"descriptor-sim-{device_id}.json").read_text()
-                ),
+                json.loads((FIXTURES / f"descriptor-sim-{device_id}.json").read_text()),
                 indent=2,
             )
         )
@@ -100,9 +97,7 @@ def _lattice(tmp_path: Path, *, execution: str = "0.2.0") -> dict[str, Path]:
         )
         device["descriptor"]["sha256"] = hashlib.sha256(raw).hexdigest()
     bench["policy"]["sha256"] = hashlib.sha256(policy_path.read_bytes()).hexdigest()
-    bench["package_lock"]["sha256"] = hashlib.sha256(
-        lock_path.read_bytes()
-    ).hexdigest()
+    bench["package_lock"]["sha256"] = hashlib.sha256(lock_path.read_bytes()).hexdigest()
     bench_path = tmp_path / "bench.json"
     bench_path.write_text(json.dumps(bench, indent=2))
 
@@ -116,9 +111,7 @@ def _lattice(tmp_path: Path, *, execution: str = "0.2.0") -> dict[str, Path]:
     ):
         commissioning[name]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
     for reference in commissioning["procedure_refs"]:
-        reference["sha256"] = hashlib.sha256(
-            procedure_path.read_bytes()
-        ).hexdigest()
+        reference["sha256"] = hashlib.sha256(procedure_path.read_bytes()).hexdigest()
     commissioning_path = tmp_path / "commissioning.json"
     commissioning_path.write_text(json.dumps(commissioning, indent=2))
 
@@ -180,14 +173,10 @@ def _admit(
     paths["bench"].write_text(json.dumps(bench, indent=2))
     # The commissioning and binding pin the bench by digest: recompute.
     commissioning = json.loads(paths["commissioning"].read_text())
-    commissioning["bench"]["sha256"] = hashlib.sha256(
-        paths["bench"].read_bytes()
-    ).hexdigest()
+    commissioning["bench"]["sha256"] = hashlib.sha256(paths["bench"].read_bytes()).hexdigest()
     paths["commissioning"].write_text(json.dumps(commissioning, indent=2))
     binding = json.loads(paths["binding"].read_text())
-    binding["bench"]["sha256"] = hashlib.sha256(
-        paths["bench"].read_bytes()
-    ).hexdigest()
+    binding["bench"]["sha256"] = hashlib.sha256(paths["bench"].read_bytes()).hexdigest()
     binding["commissioning"]["sha256"] = hashlib.sha256(
         paths["commissioning"].read_bytes()
     ).hexdigest()
@@ -205,9 +194,7 @@ def _admit(
 
 
 def _psu_document() -> dict[str, Any]:
-    psu: dict[str, Any] = json.loads(
-        (FIXTURES / "descriptor-sim-psu.json").read_text()
-    )
+    psu: dict[str, Any] = json.loads((FIXTURES / "descriptor-sim-psu.json").read_text())
     return psu
 
 
@@ -462,9 +449,7 @@ def test_vr37_text_matches_the_resolver_vocabulary() -> None:
     policy = load_dependency_policy(root)
     row = policy.standards["otdp"]
     expected = _vr37(policy, "otdp", "0.1.2", row, root)
-    assert classify_descriptor_pin("0.1.2").note == (
-        "standard_nonconforming: " + expected
-    )
+    assert classify_descriptor_pin("0.1.2").note == ("standard_nonconforming: " + expected)
     # Review fold R9: the same text-equality pin on the refusal arms — the
     # VR-37 segment of the retired and unknown notes is the resolver's
     # formatting, verbatim, not a paraphrase.
@@ -472,9 +457,7 @@ def test_vr37_text_matches_the_resolver_vocabulary() -> None:
 
     for pin in ("0.3.0", "9.9.9"):
         note = str(classify(pin).note)
-        assert note.endswith(
-            _vr37(policy, "otdp", pin, row, root)
-        ), f"{pin}: {note}"
+        assert note.endswith(_vr37(policy, "otdp", pin, row, root)), f"{pin}: {note}"
 
 
 # --- the unexercised edges (review fold R11) --------------------------------------
@@ -574,9 +557,7 @@ def test_r6_the_authorisation_decision_is_invariant_under_note_rewording() -> No
 
     def decision(record: DescriptorPin, acked: str | None) -> str:
         try:
-            _authorise_pin(
-                "descriptor[x]", record, acknowledged_pin=acked, now_wall=None
-            )
+            _authorise_pin("descriptor[x]", record, acknowledged_pin=acked, now_wall=None)
         except AdmissionRejected as exc:
             return f"refused:{str(exc).split(':', 1)[0]}"
         return "loaded"
@@ -584,9 +565,7 @@ def test_r6_the_authorisation_decision_is_invariant_under_note_rewording() -> No
     for pin in ("0.3.0", "9.9.9", "0.1.2", "0.2.2", "0.2.1"):
         record = classify_descriptor_pin(pin)
         note = record.note
-        reworded = replace(
-            record, note=f"REWORDED {note}" if note is not None else note
-        )
+        reworded = replace(record, note=f"REWORDED {note}" if note is not None else note)
         for acked in (None, str(record.otdp_version)):
             assert decision(reworded, acked) == decision(record, acked), (
                 f"{pin} (acked={acked!r}): the decision moved with the note's "
@@ -620,11 +599,7 @@ def test_vr37_names_the_move_tos_note_pointer_when_the_policy_carries_one(
 
     _set_otdp_policy(
         corpus,
-        versions={
-            _highest_served_otdp(): {
-                "migration_note": "docs/migration/otdp-move-to.md"
-            }
-        },
+        versions={_highest_served_otdp(): {"migration_note": "docs/migration/otdp-move-to.md"}},
     )
     record = classify_descriptor_pin("0.1.2", corpus=corpus)
     note = str(record.note)

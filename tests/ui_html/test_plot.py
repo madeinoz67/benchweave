@@ -95,9 +95,12 @@ def test_axes_trim_grouping_case_and_refusal() -> None:
     assert plot.assign_axes([plot.TraceSpec("v", "V"), plot.TraceSpec("w", "v")]).refusal is False
     two = plot.assign_axes([plot.TraceSpec("v", "V"), plot.TraceSpec("i", "A")])
     assert two.units == ("V", "A")
-    assert plot.assign_axes(
-        [plot.TraceSpec("v", "V"), plot.TraceSpec("i", "A"), plot.TraceSpec("p", "W")]
-    ).refusal is True
+    assert (
+        plot.assign_axes(
+            [plot.TraceSpec("v", "V"), plot.TraceSpec("i", "A"), plot.TraceSpec("p", "W")]
+        ).refusal
+        is True
+    )
     assert plot.assign_axes([plot.TraceSpec("n", "")]).units == (None,)
 
 
@@ -115,9 +118,7 @@ def test_hidden_axes_drop_and_survivors_renumber() -> None:
 def test_acquisition_m_is_computed_never_supplied() -> None:
     """The M1 fold: per-trace acquisition rows — ``m`` is each trace's own
     drawn count, never a caller-supplied scalar or a cross-trace sum."""
-    rows = plot.acquisition_rows(
-        [plot.TraceSpec("v", "V", samples=(0.0, 1.0), acquired=100)], None
-    )
+    rows = plot.acquisition_rows([plot.TraceSpec("v", "V", samples=(0.0, 1.0), acquired=100)], None)
     assert [row.text for row in rows] == ["Acquired 100 samples · plotted 2"]
     rows = plot.acquisition_rows(
         [plot.TraceSpec("v", "V", samples=(0.0, 1.0), acquired=100)], "1 kHz"

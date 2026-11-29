@@ -153,9 +153,7 @@ class ContentStore:
         # silently clamp a beyond-size offset to the empty tail — the seam
         # maps this ValueError to invalid_request.
         if offset > len(data):
-            raise ValueError(
-                f"offset {offset} is beyond the artifact size {len(data)}"
-            )
+            raise ValueError(f"offset {offset} is beyond the artifact size {len(data)}")
         window = data[offset : offset + length]
         return {
             "artifact_id": artifact_id,
@@ -195,8 +193,7 @@ class ContentStore:
             ).fetchone()[0]
             if count >= quota:
                 raise EvidenceQuotaExceeded(
-                    f"evidence quota {quota} reached for {context_key!r} "
-                    f"(kind {kind!r})"
+                    f"evidence quota {quota} reached for {context_key!r} (kind {kind!r})"
                 )
         # One evidence id per retention: the quota counts retentions per
         # context key, so identical payloads must still occupy distinct rows.

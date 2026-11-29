@@ -112,9 +112,7 @@ def test_generate_runs_three_run_smoke(tmp_path: Path) -> None:
 # --- the fault-matrix junit transform (WP09 Task 11, Step 1) ----------------------
 
 
-def _junit_case(
-    name: str, *, verdict: str, properties: dict[str, str], seconds: str
-) -> ET.Element:
+def _junit_case(name: str, *, verdict: str, properties: dict[str, str], seconds: str) -> ET.Element:
     """One synthetic junit ``<testcase>`` shaped like the harvest's input."""
     case = ET.Element(
         "testcase",
@@ -195,9 +193,7 @@ def test_fault_legs_from_junit_requires_the_recorded_properties() -> None:
     """A leg row without the measured properties is a wiring break, not a
     leg to guess about — the transform refuses loudly."""
     xml = _junit_bytes(
-        _junit_case(
-            "test_journey_fault_legs[trip]", verdict="passed", properties={}, seconds="1.0"
-        )
+        _junit_case("test_journey_fault_legs[trip]", verdict="passed", properties={}, seconds="1.0")
     )
     with pytest.raises(EvidenceError, match="occurrences_expected"):
         fault_legs_from_junit(xml)
@@ -234,9 +230,9 @@ def test_scrub_junit_hostname_replaces_every_machine_name() -> None:
         b'tests="1">'
         b'<testcase classname="c" name="test_journey_fault_legs[trip]" '
         b'time="1.0"/>'
-        b'</testsuite>'
+        b"</testsuite>"
         b'<testsuite name="b" hostname="scrub-test-host.example" tests="0"/>'
-        b'</testsuites>'
+        b"</testsuites>"
     )
 
     scrubbed = scrub_junit_hostname(report)

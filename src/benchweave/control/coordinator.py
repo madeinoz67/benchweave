@@ -158,9 +158,7 @@ def _is_carried_execution_dialect(version: str, contracts: Path) -> bool:
     if version == contracts.name:
         return True
     try:
-        record = _classify_execution_pin(
-            version, corpus=_corpus_root_of(contracts)
-        )
+        record = _classify_execution_pin(version, corpus=_corpus_root_of(contracts))
     except Exception:
         # Recovery containment, never a startup crash: an unjudgeable
         # version is caller data, never an era fact.
@@ -297,9 +295,7 @@ def _recovery_record_version(
                 "contract_version (an unjudgeable doc const — the design's "
                 "own containment rule)",
             )
-        if candidate == contracts.name or _is_carried_execution_dialect(
-            candidate, contracts
-        ):
+        if candidate == contracts.name or _is_carried_execution_dialect(candidate, contracts):
             doc_version = candidate
             doc_pin = {
                 "id": str(doc["content"].get("request_id", stored_pin.get("id", ""))),
@@ -317,9 +313,7 @@ def _recovery_record_version(
             )
     if doc_version is not None and doc_pin is not None:
         if doc_version != contracts.name:
-            if echo and echo != doc_version and _is_carried_execution_dialect(
-                echo, contracts
-            ):
+            if echo and echo != doc_version and _is_carried_execution_dialect(echo, contracts):
                 return _RecoveryDecision(
                     None,
                     doc_pin,
@@ -441,8 +435,7 @@ def _log_recovery_unresolved(run_id: str, reason: str, echo: str) -> None:
     duplicate digest/const fields from here). No record is written; the run
     stays non-terminal; the lease is still released by the caller."""
     _LOG.error(
-        "recovery_execution_version_unresolved: run %s stays non-terminal — "
-        "%s (echo %r)",
+        "recovery_execution_version_unresolved: run %s stays non-terminal — %s (echo %r)",
         run_id,
         reason,
         echo,
@@ -510,8 +503,7 @@ def finalize_poisoned_run(
         reasons=[
             f"run_worker poison: {type(error).__name__}: {error}",
             *decision.reasons,
-            "run was not terminalised by its own machinery; body execution "
-            "never resumes",
+            "run was not terminalised by its own machinery; body execution never resumes",
         ],
         evidence_refs=_store_evidence_refs(store, run_id, decision.binding_pin),
         contracts=contracts,
@@ -593,9 +585,7 @@ def _record_validator(contracts: Path = _CONTRACTS) -> tuple[Any, str]:
     return cached
 
 
-def _record_validator_for_version(
-    contracts: Path, execution_version: str
-) -> tuple[Any, str]:
+def _record_validator_for_version(contracts: Path, execution_version: str) -> tuple[Any, str]:
     """The (validator, const) pair for ONE execution version's run-record
     schema, digest-verified through the same mechanism as the composition
     path (issue #260: the threaded record validates against the PINNED
@@ -705,13 +695,9 @@ def build_terminal_record(
             for ref in evidence_refs
         ],
     }
-    errors = sorted(
-        validator.iter_errors(record), key=lambda error: error.json_path
-    )
+    errors = sorted(validator.iter_errors(record), key=lambda error: error.json_path)
     if errors:
-        raise ValueError(
-            f"terminal record failed run-record schema: {[e.message for e in errors]}"
-        )
+        raise ValueError(f"terminal record failed run-record schema: {[e.message for e in errors]}")
     return record
 
 
@@ -866,9 +852,7 @@ class _RunMonitor:
             return None
         self.blocked = True  # this cause terminated the body (the §5 latch)
         if self.cause == "cancelled":
-            return _cancel_result(
-                request, f"run {self.run_id} cancelled before dispatch"
-            )
+            return _cancel_result(request, f"run {self.run_id} cancelled before dispatch")
         return OperationResult.failure(
             request.operation_id,
             request.verb,
@@ -1063,7 +1047,7 @@ class RunCoordinator:
         for lease in self._store.list_leases(bench_id):
             if lease.state != "active" or not lease.holder.startswith("run:"):
                 continue
-            run_id = lease.holder[len("run:"):]
+            run_id = lease.holder[len("run:") :]
             run = self._store.get_run(run_id)
             now = self._wall.now_iso()
             if run is None:
@@ -1071,9 +1055,7 @@ class RunCoordinator:
                 self._store.release_lease(bench_id, lease.sequence, now)
                 continue
             if run["terminal"] is None:
-                decision = _recovery_record_version(
-                    run, self._contracts, ContentStore(self._store)
-                )
+                decision = _recovery_record_version(run, self._contracts, ContentStore(self._store))
                 if decision.access_failure is not None:
                     # #534 fold F1: an access failure defers THIS run to
                     # the next sweep, untouched — no record, no
@@ -1155,7 +1137,7 @@ class RunCoordinator:
         # LIVE_RUN_STATES ({accepted, running, protecting}): a projection row
         # is live unless it is terminal.
         holders = {
-            lease.holder[len("run:"):]
+            lease.holder[len("run:") :]
             for lease in self._store.list_leases(bench_id)
             if lease.state == "active" and lease.holder.startswith("run:")
         }
@@ -1176,9 +1158,7 @@ class RunCoordinator:
                 # run's end is owned by its tombstone, not the sweep.
                 continue
             if run["terminal"] is None:
-                decision = _recovery_record_version(
-                    run, self._contracts, ContentStore(self._store)
-                )
+                decision = _recovery_record_version(run, self._contracts, ContentStore(self._store))
                 if decision.access_failure is not None:
                     # #534 fold F1, ghost leg: the same access-failure
                     # deferral — untouched, unreported (the live row keeps
@@ -1240,9 +1220,7 @@ class RunCoordinator:
                         body_outcome="interrupted",
                         safe_state="unknown",
                         reasons=era_reasons,
-                        evidence_refs=self._recovery_evidence_refs(
-                            run_id, decision.binding_pin
-                        ),
+                        evidence_refs=self._recovery_evidence_refs(run_id, decision.binding_pin),
                         contracts=self._contracts,
                         execution_version=decision.record_version,
                     )
@@ -1292,23 +1270,17 @@ class RunCoordinator:
             bench_ids = []
             offset = 0
             while True:
-                items, has_more = self._store.list_benches(
-                    limit=1000, offset=offset
-                )
+                items, has_more = self._store.list_benches(limit=1000, offset=offset)
                 bench_ids.extend(str(bench["bench_id"]) for bench in items)
                 if not has_more:
                     break
                 offset += len(items)
         interrupted: list[str] = []
         for bench_id in bench_ids:
-            interrupted.extend(
-                self._interrupt_queued_on_bench(bench_id, now_value)
-            )
+            interrupted.extend(self._interrupt_queued_on_bench(bench_id, now_value))
         return interrupted
 
-    def _interrupt_queued_on_bench(
-        self, bench_id: str, now_value: str
-    ) -> list[str]:
+    def _interrupt_queued_on_bench(self, bench_id: str, now_value: str) -> list[str]:
         interrupted: list[str] = []
         for row in self._store.list_run_states(bench_id):
             run_id = str(row["run_id"])
@@ -1319,9 +1291,7 @@ class RunCoordinator:
             run = self._store.get_run(run_id)
             if run is None or run["tombstoned"] or run["terminal"] is not None:
                 continue
-            decision = _recovery_record_version(
-                run, self._contracts, ContentStore(self._store)
-            )
+            decision = _recovery_record_version(run, self._contracts, ContentStore(self._store))
             if decision.access_failure is not None:
                 # #534 fold F1, stop-time leg: the access-failure deferral
                 # — the run stays accepted for the next boot's sweep.
@@ -1363,9 +1333,7 @@ class RunCoordinator:
                     body_outcome="interrupted",
                     safe_state="unknown",
                     reasons=era_reasons,
-                    evidence_refs=self._recovery_evidence_refs(
-                        run_id, decision.binding_pin
-                    ),
+                    evidence_refs=self._recovery_evidence_refs(run_id, decision.binding_pin),
                     contracts=self._contracts,
                     execution_version=decision.record_version,
                 )
@@ -1438,7 +1406,9 @@ class RunCoordinator:
             # The queue handoff orders the seam's write before this check.
             if self._store.get_run(run_id) is None:
                 self._store.create_run(
-                    run_id, binding=self._binding_pin(), principal_id=principal_id,
+                    run_id,
+                    binding=self._binding_pin(),
+                    principal_id=principal_id,
                     now=acceptance_iso,
                 )
             # VR-46 (issue #217): the run-evidence surface of the per-device
@@ -1472,8 +1442,7 @@ class RunCoordinator:
                     {
                         "kind": "provider_granted",
                         "devices": {
-                            device_id: dict(facts)
-                            for device_id, facts in sorted(grants.items())
+                            device_id: dict(facts) for device_id, facts in sorted(grants.items())
                         },
                     },
                 )
@@ -1531,9 +1500,9 @@ class RunCoordinator:
                 for device_id, descriptor in self._docs.descriptors.items()
             },
         )
-        body_deadline_ns = prepared.acceptance_ns + int(
-            self._docs.procedure["max_body_ms"]
-        ) * 1_000_000
+        body_deadline_ns = (
+            prepared.acceptance_ns + int(self._docs.procedure["max_body_ms"]) * 1_000_000
+        )
         body = executor.run_body(self._docs.procedure, prepared.run_id, body_deadline_ns)
         prepared.monitor.tick()  # acceptance→end coverage, post-last-dispatch too
         stream_id = f"run:{prepared.run_id}"
@@ -1665,9 +1634,7 @@ class RunCoordinator:
         # merges the live list, deduped: for the single-violation cells the
         # snapshot equals the live list and the merge is a no-op, so those
         # records keep their pre-#533 shape.
-        if monitor.cause == "tripped" and (
-            monitor.blocked or body.body_outcome == "completed"
-        ):
+        if monitor.cause == "tripped" and (monitor.blocked or body.body_outcome == "completed"):
             reasons = list(monitor.cause_reasons)
             if not monitor.blocked:
                 # The completed arm keeps any executor reasons; the blocked

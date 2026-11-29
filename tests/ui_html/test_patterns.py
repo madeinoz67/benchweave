@@ -92,15 +92,9 @@ def test_the_row_checkers_fixture_population_is_the_librarys() -> None:
     §E.1 manifest keys, and the composition entries' row_ids name the §C.1
     behaviour rows the checkers drive (the same fixtures, no second
     mirror)."""
-    component_rows = {
-        entry.row_id for entry in patterns.PATTERNS if entry.kind == "component"
-    }
-    assert component_rows == {
-        f"e-1-components::{key}" for key in _manifest_keys("e-1-components")
-    }
-    composition_rows = {
-        entry.row_id for entry in patterns.PATTERNS if entry.kind == "composition"
-    }
+    component_rows = {entry.row_id for entry in patterns.PATTERNS if entry.kind == "component"}
+    assert component_rows == {f"e-1-components::{key}" for key in _manifest_keys("e-1-components")}
+    composition_rows = {entry.row_id for entry in patterns.PATTERNS if entry.kind == "composition"}
     assert composition_rows <= {
         "c-1-safety-rules::R-ENERGISE-1",
         "c-1-safety-rules::R-PROTECT-1",
@@ -145,9 +139,7 @@ def test_export_reds_loudly_when_the_styles_are_absent(
 ) -> None:
     """The token rows' own fail-loud shape: a missing CSS asset refuses the
     export loudly (the G1e CSS re-point rides drift-and-obligations)."""
-    monkeypatch.setattr(
-        artifacts, "TOKENS_CSS", tmp_path / "nowhere" / "tokens.css"
-    )
+    monkeypatch.setattr(artifacts, "TOKENS_CSS", tmp_path / "nowhere" / "tokens.css")
     with pytest.raises(patterns.PatternExportRefused, match="styles are absent"):
         patterns.export(tmp_path)
 
@@ -160,18 +152,13 @@ def test_the_library_pages_derive_from_the_contract_cells(tmp_path: Path) -> Non
     contract = parse_contract(CONTRACT.read_text(encoding="utf-8"), MANIFEST)
     rows = {row.row_id: row for table in contract.tables for row in table.body}
     patterns.export(tmp_path)
-    html = (tmp_path / "patterns" / "light" / "refusals.html").read_text(
-        encoding="utf-8"
-    )
+    html = (tmp_path / "patterns" / "light" / "refusals.html").read_text(encoding="utf-8")
     rendered = RenderedComponent(html)
     for row in (
-        rows[f"c-3-refusal-mapping::{key}"]
-        for key in _manifest_keys("c-3-refusal-mapping")
+        rows[f"c-3-refusal-mapping::{key}"] for key in _manifest_keys("c-3-refusal-mapping")
     ):
         assert literal(row.cells[2]) in rendered.text_content, row.row_id
-    button_html = (tmp_path / "patterns" / "light" / "button.html").read_text(
-        encoding="utf-8"
-    )
+    button_html = (tmp_path / "patterns" / "light" / "button.html").read_text(encoding="utf-8")
     assert "No lease or policy authority" in button_html
     assert "Protection trip active" in button_html
 

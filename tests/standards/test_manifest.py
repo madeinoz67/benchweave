@@ -128,8 +128,7 @@ def _annotation_offenders(standards_root: Path) -> list[str]:
 
 def test_vendored_schema_titles_match_standard_version() -> None:
     assert not _annotation_offenders(ROOT), (
-        "reset residue in vendored schema annotations:\n"
-        + "\n".join(_annotation_offenders(ROOT))
+        "reset residue in vendored schema annotations:\n" + "\n".join(_annotation_offenders(ROOT))
     )
 
 
@@ -346,9 +345,7 @@ def test_identity_fails_when_the_descriptor_is_not_in_the_normative_list(
         status=entry.status,
         released=entry.released,
         supersedes=entry.supersedes,
-        normative=tuple(
-            p for p in entry.normative if Path(p).name != DESCRIPTOR_SCHEMA_NAME
-        ),
+        normative=tuple(p for p in entry.normative if Path(p).name != DESCRIPTOR_SCHEMA_NAME),
     )
     with pytest.raises(StandardsError, match="identity_otdp_descriptor_missing"):
         validate_identity(StandardsManifest((without,)), root)
@@ -382,9 +379,7 @@ def _write_dev_corpus(root: Path, *, skip_dev_row: bool = False) -> None:
             {
                 "path": relative,
                 "source": "demo/0.1.0/demo.schema.json",
-                "sha256": hashlib.sha256(
-                    (root / "standards" / relative).read_bytes()
-                ).hexdigest(),
+                "sha256": hashlib.sha256((root / "standards" / relative).read_bytes()).hexdigest(),
             }
         )
     (root / "standards/corpus-manifest.json").write_text(

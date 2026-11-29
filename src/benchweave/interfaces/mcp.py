@@ -86,9 +86,7 @@ class StgTokenVerifier(TokenVerifier):
         """Accept iff ``identity.validate`` does; every rejection collapses
         to None (a transport 401) per the class contract above."""
         try:
-            identity = validate(
-                self._secret, token, audience=self._audience, now=self._now_epoch()
-            )
+            identity = validate(self._secret, token, audience=self._audience, now=self._now_epoch())
         except IdentityRejected:
             return None
         return AccessToken(
@@ -168,9 +166,7 @@ def build_mcp(
         """
         access = get_access_token()
         if access is None:
-            raise OperationFailure(
-                failure("unauthenticated", "no bearer token on the request")
-            )
+            raise OperationFailure(failure("unauthenticated", "no bearer token on the request"))
         try:
             return validate(secret, access.token, audience=audience, now=now_epoch())
         except IdentityRejected as rejected:
@@ -179,9 +175,7 @@ def build_mcp(
                 if rejected.reason in {"wrong_audience", "insufficient_scope"}
                 else "unauthenticated"
             )
-            raise OperationFailure(
-                failure(code, f"token rejected: {rejected.reason}")
-            ) from None
+            raise OperationFailure(failure(code, f"token rejected: {rejected.reason}")) from None
 
     def _dispatch(call: Callable[[], Any]) -> ToolResult:
         """One seam call wrapped in the contract envelope; app failures are
@@ -203,9 +197,7 @@ def build_mcp(
                 is_error=True,
             )
 
-    def _paged(
-        call: Callable[[], dict[str, Any]]
-    ) -> ToolResult:
+    def _paged(call: Callable[[], dict[str, Any]]) -> ToolResult:
         """List endpoints: interface 0.1.1 (issue #450 row 3) moved the page
         object's construction to the SEAM — both adapters pass the seam's
         dict (``items``/``next_cursor``/``limit``) through unchanged, so the
@@ -244,11 +236,7 @@ def build_mcp(
             """Enforce the ``max_json_bytes`` ceiling over the canonically
             re-serialised arguments, then run the tool body."""
             if (
-                len(
-                    json.dumps(
-                        kwargs, sort_keys=True, separators=(",", ":")
-                    ).encode()
-                )
+                len(json.dumps(kwargs, sort_keys=True, separators=(",", ":")).encode())
                 > max_json_bytes
             ):
                 return ToolResult(
@@ -299,9 +287,7 @@ def build_mcp(
         [1, max_page_size]."""
         identity = await _identity()
         page = max(1, min(limit, max_page_size))
-        return _paged(
-            lambda: operations.device_list(identity, bench_id, limit=page, cursor=cursor)
-        )
+        return _paged(lambda: operations.device_list(identity, bench_id, limit=page, cursor=cursor))
 
     @_register
     async def device_get(bench_id: str = "", device_id: str = "") -> ToolResult:
@@ -323,9 +309,7 @@ def build_mcp(
         to [1, max_page_size]."""
         identity = await _identity()
         page = max(1, min(limit, max_page_size))
-        return _dispatch(
-            lambda: operations.events_get(identity, bench_id, after=after, limit=page)
-        )
+        return _dispatch(lambda: operations.events_get(identity, bench_id, after=after, limit=page))
 
     @_register
     async def evidence_get(evidence_id: str = "") -> ToolResult:
@@ -334,15 +318,11 @@ def build_mcp(
         return _dispatch(lambda: operations.evidence_get(identity, evidence_id))
 
     @_register
-    async def artifact_read(
-        artifact_id: str = "", offset: int = 0, length: int = 1
-    ) -> ToolResult:
+    async def artifact_read(artifact_id: str = "", offset: int = 0, length: int = 1) -> ToolResult:
         """One artifact chunk; ``length`` clamps to [1, max_chunk_bytes]."""
         identity = await _identity()
         chunk = max(1, min(length, max_chunk_bytes))
-        return _dispatch(
-            lambda: operations.artifact_read(identity, artifact_id, offset, chunk)
-        )
+        return _dispatch(lambda: operations.artifact_read(identity, artifact_id, offset, chunk))
 
     # --- control: runs ----------------------------------------------------------
 
@@ -352,9 +332,7 @@ def build_mcp(
     ) -> ToolResult:
         """The advisory §5 precheck — read-only, so it runs ungated."""
         identity = await _identity()
-        return _dispatch(
-            lambda: operations.run_check(identity, bench_id, binding_ref or {})
-        )
+        return _dispatch(lambda: operations.run_check(identity, bench_id, binding_ref or {}))
 
     @_register
     async def run_start(
@@ -395,9 +373,7 @@ def build_mcp(
         return _dispatch(lambda: operations.run_find(identity, request_id))
 
     @_register
-    async def run_cancel(
-        run_id: str = "", request_id: str = "", reason: str = ""
-    ) -> ToolResult:
+    async def run_cancel(run_id: str = "", request_id: str = "", reason: str = "") -> ToolResult:
         """Request cancellation (§9 idempotent) under the write gate."""
         identity = await _identity()
 
@@ -440,9 +416,7 @@ def build_mcp(
         def go() -> dict[str, Any]:
             """Hold the write gate across the seam mutation."""
             with gate:
-                return operations.lease_renew(
-                    identity, lease_id, request_id, sequence, duration_ms
-                )
+                return operations.lease_renew(identity, lease_id, request_id, sequence, duration_ms)
 
         return _dispatch(go)
 

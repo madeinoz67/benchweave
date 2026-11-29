@@ -26,9 +26,7 @@ def test_store_open_commissions_the_stock_default_by_name(tmp_path: Path) -> Non
     try:
         assert DEFAULT_BUSY_TIMEOUT_MS == 5000  # the stock value, named
         assert store.open_busy_timeout_ms == DEFAULT_BUSY_TIMEOUT_MS
-        live = int(
-            store.connection.execute("PRAGMA busy_timeout").fetchone()[0]
-        )
+        live = int(store.connection.execute("PRAGMA busy_timeout").fetchone()[0])
         assert live == DEFAULT_BUSY_TIMEOUT_MS
     finally:
         store.close()
@@ -41,9 +39,7 @@ def test_store_open_commissions_a_per_bench_value(tmp_path: Path) -> None:
     store = Store.open(tmp_path / "commissioned.db", busy_timeout_ms=300)
     try:
         assert store.open_busy_timeout_ms == 300
-        live = int(
-            store.connection.execute("PRAGMA busy_timeout").fetchone()[0]
-        )
+        live = int(store.connection.execute("PRAGMA busy_timeout").fetchone()[0])
         assert live == 300
     finally:
         store.close()
@@ -79,13 +75,9 @@ def test_window_sets_and_restores_the_open_default(tmp_path: Path) -> None:
     store = Store.open(tmp_path / "window.db", busy_timeout_ms=300)
     try:
         with store.busy_timeout_window(1500):
-            live = int(
-                store.connection.execute("PRAGMA busy_timeout").fetchone()[0]
-            )
+            live = int(store.connection.execute("PRAGMA busy_timeout").fetchone()[0])
             assert live == 1500
-        live = int(
-            store.connection.execute("PRAGMA busy_timeout").fetchone()[0]
-        )
+        live = int(store.connection.execute("PRAGMA busy_timeout").fetchone()[0])
         assert live == 300  # the commissioned default, restored
     finally:
         store.close()
@@ -104,9 +96,7 @@ def test_window_restore_survives_an_exception_between_set_and_restore(
             store.busy_timeout_window(1500),
         ):
             raise RuntimeError("dispatch raised")
-        live = int(
-            store.connection.execute("PRAGMA busy_timeout").fetchone()[0]
-        )
+        live = int(store.connection.execute("PRAGMA busy_timeout").fetchone()[0])
         assert live == 300
     finally:
         store.close()
@@ -120,17 +110,11 @@ def test_window_nesting_restores_the_inner_previous_value(tmp_path: Path) -> Non
     try:
         with store.busy_timeout_window(200):
             with store.busy_timeout_window(150):
-                live = int(
-                    store.connection.execute("PRAGMA busy_timeout").fetchone()[0]
-                )
+                live = int(store.connection.execute("PRAGMA busy_timeout").fetchone()[0])
                 assert live == 150
-            live = int(
-                store.connection.execute("PRAGMA busy_timeout").fetchone()[0]
-            )
+            live = int(store.connection.execute("PRAGMA busy_timeout").fetchone()[0])
             assert live == 200  # the outer window's value, not the default
-        live = int(
-            store.connection.execute("PRAGMA busy_timeout").fetchone()[0]
-        )
+        live = int(store.connection.execute("PRAGMA busy_timeout").fetchone()[0])
         assert live == 300
     finally:
         store.close()

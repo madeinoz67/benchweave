@@ -89,8 +89,7 @@ CORPUS: dict[str, Path] = {
     "sim_controller": ROOT
     / "plugins/benchweave/sim_controller/src/benchweave_sim_controller/descriptor.json",
     "sim_scope": ROOT / "plugins/benchweave/sim_scope/src/benchweave_sim_scope/descriptor.json",
-    "dps150": ROOT
-    / "plugins/fnirsi/dps150/src/benchweave_fnirsi_dps150/descriptor.json",
+    "dps150": ROOT / "plugins/fnirsi/dps150/src/benchweave_fnirsi_dps150/descriptor.json",
 }
 #: Which bench slot each corpus descriptor is swapped into (pin repointed).
 SLOT: dict[str, str] = {
@@ -185,8 +184,7 @@ def _admit(
         "commissioning": "commissioning.json",
     }
     graph = {
-        name: json.loads((FIXTURES / filename).read_text())
-        for name, filename in filenames.items()
+        name: json.loads((FIXTURES / filename).read_text()) for name, filename in filenames.items()
     }
     descriptors = {
         device_id: json.loads(path.read_text())
@@ -215,9 +213,7 @@ def _admit(
         raw = descriptor_paths[str(device["id"])].read_bytes()
         doc = json.loads(raw)
         device["descriptor"]["id"] = doc["id"]
-        device["descriptor"]["version"] = doc.get(
-            "descriptor_version", doc.get("version")
-        )
+        device["descriptor"]["version"] = doc.get("descriptor_version", doc.get("version"))
         device["descriptor"]["sha256"] = hashlib.sha256(raw).hexdigest()
     bench["policy"]["sha256"] = hashlib.sha256(policy_path.read_bytes()).hexdigest()
     bench["package_lock"]["sha256"] = hashlib.sha256(lock_path.read_bytes()).hexdigest()
@@ -295,7 +291,6 @@ def _admitted_view(tmp_path: Path, slot: str, descriptor: dict[str, Any]) -> Adm
     return docs
 
 
-
 @pytest.mark.parametrize("corpus", sorted(CORPUS))
 @pytest.mark.parametrize("mutation", sorted(MUTATIONS))
 def test_gateway_admission_matches_sdk_check(
@@ -319,8 +314,7 @@ def test_gateway_admission_matches_sdk_check(
     # Necessary condition, every cell: a check-refused descriptor is never
     # gateway-admissible.
     assert not (gateway_admitted and not sdk_clean), (
-        f"{corpus}/{mutation}: gateway admitted a check-dirty descriptor "
-        f"(sdk exit {exit_code})"
+        f"{corpus}/{mutation}: gateway admitted a check-dirty descriptor (sdk exit {exit_code})"
     )
     if expectation == "both-clean":
         assert sdk_clean and gateway_admitted, (
@@ -336,8 +330,7 @@ def test_gateway_admission_matches_sdk_check(
         assert sdk_clean, f"{corpus}/{mutation}: sdk unexpectedly dirty"
         assert not gateway_admitted, f"{corpus}/{mutation}: gateway unexpectedly admitted"
         assert "issued_map:" in gateway_message or "S02:" in gateway_message, (
-            f"{corpus}/{mutation}: refusal is not the sanctioned stricter layer: "
-            f"{gateway_message}"
+            f"{corpus}/{mutation}: refusal is not the sanctioned stricter layer: {gateway_message}"
         )
 
 
@@ -379,9 +372,7 @@ def test_clean_cells_project_the_execution_view(tmp_path: Path) -> None:
         assert view["version"] == descriptor["descriptor_version"]
         assert view["profiles"] == descriptor.get("profiles", [])
         assert view["parameters"] == [p["name"] for p in descriptor["parameters"]]
-        assert {a["action_id"] for a in view["actions"]} == set(
-            descriptor.get("actions", {})
-        )
+        assert {a["action_id"] for a in view["actions"]} == set(descriptor.get("actions", {}))
 
 
 # ---------------------------------------------------------------------------
@@ -533,9 +524,7 @@ def _valid_corpus_reference(tmp_path: Path) -> Path:
     (package / "reference-provider.json").write_bytes(
         (EXAMPLES / "reference-provider.json").read_bytes()
     )
-    (package / "descriptor.json").write_bytes(
-        (EXAMPLES / "reference-hid-meter.json").read_bytes()
-    )
+    (package / "descriptor.json").write_bytes((EXAMPLES / "reference-hid-meter.json").read_bytes())
     return package / "descriptor.json"
 
 
@@ -638,9 +627,7 @@ def test_provider_lattice_valid_slots_check_clean(
 
 
 @pytest.mark.parametrize("name", list(FAULT_LATTICE), ids=list(FAULT_LATTICE))
-def test_provider_lattice_fault_slots_refuse_with_named_prefixes(
-    tmp_path: Path, name: str
-) -> None:
+def test_provider_lattice_fault_slots_refuse_with_named_prefixes(tmp_path: Path, name: str) -> None:
     """Metric 1, fault half: 8/8 refuse, five with census prefixes, three at
     the schema surface ("Contract validation failed" — the honest mapping the
     record's Metric-1 amendment pins)."""
@@ -746,9 +733,7 @@ def _settings_for_package(package: Path) -> Path:
                 "document": "reference-provider.json",
             }
         ],
-        "connections": [
-            {"connection_key": "power_meter", "provider_id": contract["id"]}
-        ],
+        "connections": [{"connection_key": "power_meter", "provider_id": contract["id"]}],
     }
     path = package / "transport-settings.json"
     path.write_text(json.dumps(settings, indent=2) + "\n")
@@ -777,9 +762,7 @@ def test_provider_lattice_valid_slots_admit_gateway(
 
 
 @pytest.mark.parametrize("name", list(FAULT_LATTICE), ids=list(FAULT_LATTICE))
-def test_provider_lattice_fault_slots_refuse_in_agreement(
-    tmp_path: Path, name: str
-) -> None:
+def test_provider_lattice_fault_slots_refuse_in_agreement(tmp_path: Path, name: str) -> None:
     """Metric A, fault half: 8/8 refuse on BOTH legs in agreement; where the
     record's table names a census prefix (five of eight), the gateway mirror
     carries the same prefix — the other three are schema-surface refusals on
@@ -847,9 +830,10 @@ def test_unadmitted_triple_refuses_sdk_clean(tmp_path: Path) -> None:
     variant = json.loads(json.dumps(contract))
     variant["description"] = contract["description"] + " (variant bytes)"
     variant_raw = (json.dumps(variant, indent=2) + "\n").encode()
-    assert hashlib.sha256(variant_raw).hexdigest() != hashlib.sha256(
-        (package / "reference-provider.json").read_bytes()
-    ).hexdigest()  # the arm's premise: different reviewed bytes
+    assert (
+        hashlib.sha256(variant_raw).hexdigest()
+        != hashlib.sha256((package / "reference-provider.json").read_bytes()).hexdigest()
+    )  # the arm's premise: different reviewed bytes
     (package / "variant-provider.json").write_bytes(variant_raw)
     settings = {
         "config_version": "1",
@@ -862,9 +846,7 @@ def test_unadmitted_triple_refuses_sdk_clean(tmp_path: Path) -> None:
                 "document": "variant-provider.json",
             }
         ],
-        "connections": [
-            {"connection_key": "power_meter", "provider_id": variant["id"]}
-        ],
+        "connections": [{"connection_key": "power_meter", "provider_id": variant["id"]}],
     }
     settings_path = package / "transport-settings.json"
     settings_path.write_text(json.dumps(settings, indent=2) + "\n")
@@ -940,9 +922,7 @@ def test_connection_key_must_bind_the_same_admitted_contract(
                 "document": "second-provider.json",
             },
         ],
-        "connections": [
-            {"connection_key": "power_meter", "provider_id": other["id"]}
-        ],
+        "connections": [{"connection_key": "power_meter", "provider_id": other["id"]}],
     }
     settings_path = package / "transport-settings.json"
     settings_path.write_text(json.dumps(settings, indent=2) + "\n")
@@ -1170,9 +1150,7 @@ def test_duplicate_key_contract_is_the_fourth_sanctioned_cell(
         now_wall=NOW_WALL,
     )
     assert not admitted
-    assert "provider_contract_invalid:" in message and "duplicate_key" in message, (
-        message
-    )
+    assert "provider_contract_invalid:" in message and "duplicate_key" in message, message
 
 
 def test_the_provider_pin_cap_mirrors_the_sdk_bound() -> None:
@@ -1205,9 +1183,9 @@ def _served_otdp_versions() -> list[str]:
     )
 
     versions = list(served_versions(load_dependency_policy(ROOT), ROOT, "otdp"))
-    assert (
-        active_version_from_corpus(ROOT / "standards", "otdp") in versions
-    ), "the active version must be served"
+    assert active_version_from_corpus(ROOT / "standards", "otdp") in versions, (
+        "the active version must be served"
+    )
     return versions
 
 
@@ -1237,9 +1215,7 @@ def _provider_contract_source(pinned: str, declared: str) -> Path:
     raise AssertionError(f"no served example set carries {pinned!r}")
 
 
-def _spool_sdk_document(
-    tmp_path: Path, label: str, document: dict[str, Any]
-) -> Path:
+def _spool_sdk_document(tmp_path: Path, label: str, document: dict[str, Any]) -> Path:
     """Spool one document for the SDK lane, its provider pin beside it."""
     package = tmp_path / f"sdk-{label}"
     package.mkdir(parents=True)
@@ -1320,14 +1296,10 @@ def test_served_version_fault_arms_refuse_on_both_lanes(
     by mechanism, and the sweep's green cells above mean something because
     these stay red on every served version."""
     name = _native_example_names(version)[0]
-    document = json.loads(
-        (ROOT / "standards" / "otdp" / version / "examples" / name).read_text()
-    )
+    document = json.loads((ROOT / "standards" / "otdp" / version / "examples" / name).read_text())
     document["id"] = "no-dot-segment-id"
 
-    exit_code, output = _sdk_check(
-        _spool_sdk_document(tmp_path, f"fault-{version}", document)
-    )
+    exit_code, output = _sdk_check(_spool_sdk_document(tmp_path, f"fault-{version}", document))
     assert exit_code == 1, f"{version}: SDK lane clean on an id-pattern fault"
     admitted, message = _example_admits_gateway(tmp_path, f"fault-{version}", document)
     assert not admitted, f"{version}: gateway lane admitted an id-pattern fault"
@@ -1348,9 +1320,7 @@ def test_the_012_split_is_sanctioned_not_drift(
     document = json.loads(CORPUS["sim_psu"].read_text())
     document["otdp_version"] = "0.1.2"
 
-    exit_code, output = _sdk_check(
-        _spool_sdk_document(tmp_path, "split-012", document)
-    )
+    exit_code, output = _sdk_check(_spool_sdk_document(tmp_path, "split-012", document))
     assert exit_code == 1
     assert "version_not_served:" in output, output
 
@@ -1373,18 +1343,14 @@ def test_the_sweep_bites_on_a_planted_disagreement(
     import benchweave.control.documents as documents_module
 
     real = documents_module._descriptor_validator
-    monkeypatch.setattr(
-        documents_module, "_descriptor_validator", lambda version=None: real(None)
-    )
+    monkeypatch.setattr(documents_module, "_descriptor_validator", lambda version=None: real(None))
 
     from benchweave.standards.manifest import active_version_from_corpus
 
     active = active_version_from_corpus(ROOT / "standards", "otdp")
     version = next(v for v in _served_otdp_versions() if v != active)
     name = _native_example_names(version)[0]
-    document = json.loads(
-        (ROOT / "standards" / "otdp" / version / "examples" / name).read_text()
-    )
+    document = json.loads((ROOT / "standards" / "otdp" / version / "examples" / name).read_text())
     admitted, message = _example_admits_gateway(tmp_path, f"teeth-{version}", document)
     assert not admitted, (
         f"the sabotaged active-only gateway admitted the {version} example — "
@@ -1554,9 +1520,7 @@ def _classref_scenarios() -> dict[
     the pinned SDK predates the member walk, so a members pin is IGNORED
     there while the gateway refuses it — the cell flips to a clean-equal
     comparison when the pointer advances past the B3–B5 lineage)."""
-    scenarios: dict[
-        str, tuple[str, Callable[[dict[str, Any]], dict[str, bytes] | None]]
-    ] = {}
+    scenarios: dict[str, tuple[str, Callable[[dict[str, Any]], dict[str, bytes] | None]]] = {}
 
     def _acceptance(descriptor: dict[str, Any]) -> dict[str, bytes] | None:
         return None  # the m400 tag verbatim: catalog + composed + custom
@@ -1593,9 +1557,7 @@ def _classref_scenarios() -> dict[
         _declare_action(descriptor, "com.meridian.m400.zap/1.0.0", "state_change")
         return _classref_pin(
             descriptor,
-            _composed_class(
-                "otdp.action.zap/1.0.0", ["com.meridian.m400.zap/1.0.0"], "none"
-            ),
+            _composed_class("otdp.action.zap/1.0.0", ["com.meridian.m400.zap/1.0.0"], "none"),
             "zap.json",
         )
 
@@ -1605,9 +1567,7 @@ def _classref_scenarios() -> dict[
     )
 
     def _digest_mismatch(descriptor: dict[str, Any]) -> dict[str, bytes] | None:
-        document = _composed_class(
-            "otdp.action.dm/1.0.0", ["com.meridian.m400.self_cal/1.0.0"]
-        )
+        document = _composed_class("otdp.action.dm/1.0.0", ["com.meridian.m400.self_cal/1.0.0"])
         raw = (json.dumps(document, indent=2) + "\n").encode()
         descriptor["contracts"].append(
             {
@@ -1627,14 +1587,10 @@ def _classref_scenarios() -> dict[
     )
 
     def _pin_disclosures(descriptor: dict[str, Any]) -> dict[str, bytes] | None:
-        ignored = _classref_pin(
-            descriptor, {"catalog_version": "1", "vendor": "x"}, "ig.json"
-        )
+        ignored = _classref_pin(descriptor, {"catalog_version": "1", "vendor": "x"}, "ig.json")
         unapplied = _classref_pin(
             descriptor,
-            _composed_class(
-                "otdp.action.nowhere/1.0.0", ["com.meridian.m400.elsewhere/1.0.0"]
-            ),
+            _composed_class("otdp.action.nowhere/1.0.0", ["com.meridian.m400.elsewhere/1.0.0"]),
             "unapp.json",
         )
         empty = _classref_pin(descriptor, {"actions": {}}, "empty.json")
@@ -1676,12 +1632,8 @@ def _classref_scenarios() -> dict[
     return scenarios
 
 
-@pytest.mark.parametrize(
-    "label", sorted(_classref_scenarios()), ids=sorted(_classref_scenarios())
-)
-def test_classref_lanes_agree_on_every_composed_scenario(
-    tmp_path: Path, label: str
-) -> None:
+@pytest.mark.parametrize("label", sorted(_classref_scenarios()), ids=sorted(_classref_scenarios()))
+def test_classref_lanes_agree_on_every_composed_scenario(tmp_path: Path, label: str) -> None:
     """The differential: one descriptor and pin set, two derivations,
     one expectation — refusal codes equal, clean cells byte-equal on all
     three derived documents with equal disclosure data."""
@@ -1697,9 +1649,7 @@ def test_classref_lanes_agree_on_every_composed_scenario(
         assert gw is None and gw_error is not None, (
             f"{label}: gateway unexpectedly clean ({sdk_error})"
         )
-        assert sdk is None and sdk_error is not None, (
-            f"{label}: SDK unexpectedly clean"
-        )
+        assert sdk is None and sdk_error is not None, f"{label}: SDK unexpectedly clean"
         gw_code = gw_error.split(":", 1)[0]
         sdk_code = sdk_error.split(":", 1)[0]
         assert gw_code == code, f"{label}: gateway refused {gw_code!r}: {gw_error}"

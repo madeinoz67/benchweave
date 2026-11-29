@@ -84,9 +84,7 @@ class _Scratch:
         _git(self.worktree, "commit", "--allow-empty", "-m", message, dates=ts)
 
     def ack(self) -> None:
-        (self.worktree / "PARK-ACK").write_text(
-            f"ack_epoch={int(time.time())} lane={self.lane}\n"
-        )
+        (self.worktree / "PARK-ACK").write_text(f"ack_epoch={int(time.time())} lane={self.lane}\n")
 
     # -- orchestrator-side actions --------------------------------------------
 

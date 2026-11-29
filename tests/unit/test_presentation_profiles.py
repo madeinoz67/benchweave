@@ -134,9 +134,7 @@ def validate_with(
         "contract_version": "0.4.0",
         "plugin_id": descriptor["id"],
         "descriptor_sha256": digest(descriptor_raw),
-        "bindings": [
-            {"id": "configuration", "kind": "configuration", "target_id": "configure"}
-        ],
+        "bindings": [{"id": "configuration", "kind": "configuration", "target_id": "configure"}],
         "pages": [
             {
                 "id": "settings",
@@ -202,11 +200,14 @@ def test_pinned_duplicate_divergent_rows_refuses() -> None:
     set_["pinned:vendor-cat"] = pinned_catalog([divergent])
     report = validate_with(set_)
     assert not report.valid
-    assert Finding(
-        "profile_shadow",
-        "targets.configure",
-        'Profile id "otdp.dc_psu/1.0.0" is declared with divergent rows by multiple documents',
-    ) in report.findings
+    assert (
+        Finding(
+            "profile_shadow",
+            "targets.configure",
+            'Profile id "otdp.dc_psu/1.0.0" is declared with divergent rows by multiple documents',
+        )
+        in report.findings
+    )
 
 
 def test_merge_guard_refuses_planted_corpus_id() -> None:
@@ -309,9 +310,7 @@ def vendor_action_catalog_556() -> JsonObject:
                 "input_schema": {
                     "$id": VENDOR_INPUT_SCHEMA_ID,
                     "type": "object",
-                    "properties": {
-                        "hold_s": {"type": "number", "minimum": 0}
-                    },
+                    "properties": {"hold_s": {"type": "number", "minimum": 0}},
                     "required": ["hold_s"],
                     "additionalProperties": False,
                 }
@@ -322,9 +321,7 @@ def vendor_action_catalog_556() -> JsonObject:
 
 def vendor_claiming_descriptor_556() -> JsonObject:
     descriptor: JsonObject = json.loads(json.dumps(base_descriptor()))
-    descriptor["profiles"] = sorted(
-        set(descriptor.get("profiles", [])) | {VENDOR_PROFILE_ID_556}
-    )
+    descriptor["profiles"] = sorted(set(descriptor.get("profiles", [])) | {VENDOR_PROFILE_ID_556})
     descriptor["actions"][VENDOR_ACTION_556] = json.loads(
         json.dumps(descriptor["actions"][CORPUS_ACTION])
     )
@@ -359,9 +356,7 @@ def test_schema_valid_member_declaration_resolves_a_vendor_target() -> None:
             "m400-catalog": vendor_action_catalog_556(),
         },
     )
-    vendor_schema = vendor_action_catalog_556()["actions"][VENDOR_ACTION_556][
-        "input_schema"
-    ]
+    vendor_schema = vendor_action_catalog_556()["actions"][VENDOR_ACTION_556]["input_schema"]
     report = validate_with(
         merged,
         descriptor=vendor_claiming_descriptor_556(),

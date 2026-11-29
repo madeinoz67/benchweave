@@ -39,26 +39,20 @@ ACTIVE_DIR = REPO / "standards" / "registry" / ACTIVE_VERSION
 #: A complete, schema-valid example — the base for every arm (the ACTIVE
 #: copy; byte-identical to the 0.1.2 example it supersedes, per
 #: copy-never-move).
-_BASE: dict[str, Any] = json.loads(
-    (ACTIVE_DIR / "examples" / "release-manifest.json").read_bytes()
-)
+_BASE: dict[str, Any] = json.loads((ACTIVE_DIR / "examples" / "release-manifest.json").read_bytes())
 
 _IMAGE_ROW: dict[str, Any] = {
     "path": "assets/reference-image.bin",
     "role": "configuration",
     "bytes": 2684,
-    "sha256": hashlib.sha256(
-        b"BW-SYNTHETIC-IMAGE-v1" + bytes(range(64)) * 4
-    ).hexdigest(),
+    "sha256": hashlib.sha256(b"BW-SYNTHETIC-IMAGE-v1" + bytes(range(64)) * 4).hexdigest(),
 }
 
 
 def _valid(raw: dict[str, Any]) -> bool:
     encoded = json.dumps(raw, sort_keys=True, separators=(",", ":")).encode() + b"\n"
     try:
-        load_manifest_document(
-            encoded, hashlib.sha256(encoded).hexdigest(), max_bytes=1_000_000
-        )
+        load_manifest_document(encoded, hashlib.sha256(encoded).hexdigest(), max_bytes=1_000_000)
     except RegistryRejected:
         return False
     return True

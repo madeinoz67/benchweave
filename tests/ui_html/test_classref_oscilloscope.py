@@ -105,9 +105,7 @@ def _analogue_channels(
     return [c for c in descriptor["channels"] if str(c["role"]) == where_role]
 
 
-def _structural_counters(
-    reference: dict[str, Any], descriptor: dict[str, Any]
-) -> dict[str, int]:
+def _structural_counters(reference: dict[str, Any], descriptor: dict[str, Any]) -> dict[str, int]:
     """The closed counter set over (reference x fixture): every counter is
     an expression over the fixture's declared channels, their declared
     quantities, and the capture layout's declared run children — never a
@@ -115,9 +113,7 @@ def _structural_counters(
     channels = _analogue_channels(reference, descriptor)
     n_analogue_channels = len(channels)
     n_trace_variables = sum(len(c["quantities"]) for c in channels)
-    capture = next(
-        lp for lp in reference["layouts"] if lp["page_id"] == "capture"
-    )
+    capture = next(lp for lp in reference["layouts"] if lp["page_id"] == "capture")
     run = next(s for s in capture["sections"] if s["id"] == "run")
     slots = reference["slots"]
     n_run_actions = 0
@@ -227,8 +223,7 @@ def test_every_hook_sits_on_its_contract_root_and_container() -> None:
             # the stack at recording time holds ANCESTORS only (the
             # current element is appended after the hook check)
             assert any(
-                container in ancestor_classes
-                for _ancestor_tag, ancestor_classes in ancestors
+                container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
             ), (theme, hook, container)
     # the idiom surfaces: present (the mockup paints them) and hook-free
     assert parser.idiom_surfaces, "the census recorded no idiom surfaces"
@@ -296,11 +291,9 @@ def test_the_reference_authors_structure_not_data() -> None:
     for value in walk(reference):
         # bools are schema flags (when_declared), not numeric literals —
         # bool subclasses int, so it is excluded explicitly
-        assert (
-            isinstance(value, bool)
-            or not isinstance(value, int)
-            or value in allowed_numbers
-        ), value
+        assert isinstance(value, bool) or not isinstance(value, int) or value in allowed_numbers, (
+            value
+        )
         assert not isinstance(value, float), value
     raw = json.dumps(reference)
     fixture = load_document(DESCRIPTOR)
@@ -337,9 +330,7 @@ def test_a_waveform_template_without_series_refuses() -> None:
     `series` (post-L12-settlement semantics). Pre-widening this arm is
     enum-covered (the kind itself refuses); post-widening the conditional
     is the refusing authority — the arm pins both."""
-    document = _scratch_with_plot(
-        {"kind": "waveform", "over_slot": "measure"}
-    )
+    document = _scratch_with_plot({"kind": "waveform", "over_slot": "measure"})
     with pytest.raises(ClassRefusal, match="classref_invalid_reference"):
         validate_reference_document(document, corpus=corpus_root())
 
@@ -442,9 +433,7 @@ def test_the_page_sections_mirror_the_reference_layout_block() -> None:
     composition."""
     page = classref.render_oscilloscope_capture_page()
     reference = load_document(REFERENCE)
-    layout = next(
-        lp for lp in reference["layouts"] if lp["page_id"] == "capture"
-    )
+    layout = next(lp for lp in reference["layouts"] if lp["page_id"] == "capture")
     for section in layout["sections"]:
         pattern = re.compile(
             rf'data-bw-section-id="{section["id"]}"[^>]*'

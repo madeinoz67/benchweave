@@ -73,8 +73,7 @@ def a_raw_descriptor(store: Store, *, permissions: list[str] | None = None) -> s
                 "api_version": "1.1",
                 "version": "1.0.0",
                 "dependencies": [],
-                "permissions": permissions
-                or ["scoped_transport", "artifact_writer", "event_sink"],
+                "permissions": permissions or ["scoped_transport", "artifact_writer", "event_sink"],
             },
         },
     }
@@ -142,9 +141,7 @@ def test_reserve_enforces_the_host_ceiling_and_dedupes_ids(tmp_path: Path) -> No
         controller.reserve(
             subscription_id="sub-one", parameters=("temperature",), min_interval_ms=100
         )
-        controller.reserve(
-            subscription_id="sub-two", parameters=("voltage",), min_interval_ms=100
-        )
+        controller.reserve(subscription_id="sub-two", parameters=("voltage",), min_interval_ms=100)
         with pytest.raises(StreamLimitExceeded):
             controller.reserve(
                 subscription_id="sub-three", parameters=("current",), min_interval_ms=100
@@ -375,9 +372,7 @@ def test_sweep_tears_down_every_live_subscription_with_markers(tmp_path: Path) -
         controller.reserve(
             subscription_id="sub-a", parameters=("temperature",), min_interval_ms=100
         )
-        controller.reserve(
-            subscription_id="sub-b", parameters=("voltage",), min_interval_ms=100
-        )
+        controller.reserve(subscription_id="sub-b", parameters=("voltage",), min_interval_ms=100)
         torn = controller.sweep(reason="plugin_close")
         assert torn == ["sub-a", "sub-b"]
         assert controller.live_subscription_ids() == []

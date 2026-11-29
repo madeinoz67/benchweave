@@ -48,9 +48,7 @@ from benchweave.interfaces.app import create_app
 from benchweave.state.store import Store
 
 _NOW_MS = NOW_EPOCH * 1000
-_QUOTA = QuotaLimits(
-    max_dataset_bytes=8192, max_evidence_entries=100_000, max_event_batch=1000
-)
+_QUOTA = QuotaLimits(max_dataset_bytes=8192, max_evidence_entries=100_000, max_event_batch=1000)
 #: Where the join's verdicts are asserted exactly (A3/A4): the tile mark
 #: only distinguishes stale from not-stale, so fresh vs no-verdict is
 #: pinned at the composition level in those arms.
@@ -219,9 +217,7 @@ def _admit_attachment(
             f"https://benchweave.dev/contracts/plugin-ui/{plugin_ui}/presentation-envelope.schema.json",
         ),
     ):
-        content.put_document(
-            raw, hashlib.sha256(raw).hexdigest(), parsed, schema, NOW_ISO
-        )
+        content.put_document(raw, hashlib.sha256(raw).hexdigest(), parsed, schema, NOW_ISO)
 
 
 def _seed_run(
@@ -309,15 +305,11 @@ def gateway(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespac
     store/content connection for seeding (the read-views pattern)."""
     data_dir = tmp_path_factory.mktemp("ui-readings")
     app = build_ui_gateway(data_dir, name="readings")
-    store = Store.open(
-        str(data_dir / "state-readings.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(data_dir / "state-readings.sqlite"), check_same_thread=False)
     content = ContentStore(store)
     session = live_session(app)
     with TestClient(app, base_url="http://testserver:8125") as client:
-        yield SimpleNamespace(
-            app=app, client=client, session=session, store=store, content=content
-        )
+        yield SimpleNamespace(app=app, client=client, session=session, store=store, content=content)
     store.close()
 
 
@@ -329,9 +321,7 @@ def budget(
     ``ui_reading_scan_rows`` pinned to 2 — the budget arm must bound the
     join without an exception."""
     data_dir = tmp_path_factory.mktemp("ui-readings-budget")
-    store = Store.open(
-        str(data_dir / "state-readings-budget.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(data_dir / "state-readings-budget.sqlite"), check_same_thread=False)
     app = create_app(
         store=store,
         content=ContentStore(store),
@@ -342,9 +332,7 @@ def budget(
         now_iso=lambda: NOW_ISO,
         now_epoch=lambda: NOW_EPOCH,
     )
-    seed_store = Store.open(
-        str(data_dir / "state-readings-budget.sqlite"), check_same_thread=False
-    )
+    seed_store = Store.open(str(data_dir / "state-readings-budget.sqlite"), check_same_thread=False)
     session = live_session(app)
     with TestClient(app, base_url="http://testserver:8125") as client:
         yield SimpleNamespace(
@@ -409,9 +397,7 @@ def test_nested_layout_section_tiles_populate_at_their_positions(
         "contract_version": plugin_ui,
         "plugin_id": json.loads(descriptor)["id"],
         "descriptor_sha256": digest,
-        "bindings": [
-            {"id": "reading-voltage", "kind": "observation", "target_id": "voltage"}
-        ],
+        "bindings": [{"id": "reading-voltage", "kind": "observation", "target_id": "voltage"}],
         "pages": [
             {
                 "id": "readings",
@@ -497,9 +483,7 @@ def test_nested_layout_section_tiles_populate_at_their_positions(
         (json.dumps(catalogue).encode(), catalogue, f"{prefix}/binding-catalogue.schema.json"),
         (json.dumps(envelope).encode(), envelope, f"{prefix}/presentation-envelope.schema.json"),
     ):
-        gateway.content.put_document(
-            raw, hashlib.sha256(raw).hexdigest(), parsed, schema, NOW_ISO
-        )
+        gateway.content.put_document(raw, hashlib.sha256(raw).hexdigest(), parsed, schema, NOW_ISO)
     _seed_run(gateway.store, "run-b1", bench, [device], updated_at=NOW_ISO)
     _land(
         gateway.store,
@@ -515,12 +499,10 @@ def test_nested_layout_section_tiles_populate_at_their_positions(
         "the populated tile renders inside its declared nested section"
     )
     join_failures = [
-        record for record in caplog.records
-        if "reading-tile join failed" in record.getMessage()
+        record for record in caplog.records if "reading-tile join failed" in record.getMessage()
     ]
     assert join_failures == [], (
-        "the join must not fall back: "
-        f"{[r.getMessage()[:120] for r in join_failures]}"
+        f"the join must not fall back: {[r.getMessage()[:120] for r in join_failures]}"
     )
 
 
@@ -710,9 +692,7 @@ def test_a6_tampered_artifact_is_skipped_never_rendered(
     page = _page(gateway, bench, device)
     zone = _tile_zone(page)
     assert "99.9" not in zone, "tampered bytes reached the tile"
-    assert "12.5" not in zone, (
-        "the row was consumed by the mismatch, so no value renders for it"
-    )
+    assert "12.5" not in zone, "the row was consumed by the mismatch, so no value renders for it"
     assert "Unavailable" in zone, "the digest mismatch degrades to honest absence"
     assert page.count("<form") == 0
 
@@ -727,17 +707,13 @@ def test_a6_mechanism_toggle_lets_tampered_value_through(
     bench, device = _seed_tampered_bench(gateway, suffix="toggle")
     from benchweave.interfaces import ui_readings
 
-    def _unverified(
-        content: ContentStore, artifact_id: str, expected_sha256: str
-    ) -> bytes | None:
+    def _unverified(content: ContentStore, artifact_id: str, expected_sha256: str) -> bytes | None:
         chunk = content.artifact_chunk(artifact_id, 0, 65536)
         return bytes(chunk["data"])  # neutralized on purpose: no digest check
 
     monkeypatch.setattr(ui_readings, "_verified_payload", _unverified)
     zone = _tile_zone(_page(gateway, bench, device))
-    assert "99.9" in zone, (
-        "the toggle control is dead: A6 passes with the mechanism removed"
-    )
+    assert "99.9" in zone, "the toggle control is dead: A6 passes with the mechanism removed"
 
 
 # --- A7: attribution ambiguity and its DISCRIMINATOR control ---------------------
@@ -749,14 +725,10 @@ def test_a7_shared_parameter_declaration_refuses_attribution_for_both_devices(
     bench, device, sibling = "bench-a7", "dev-a7", "dev-a7-sib"
     psu = _descriptor_raw([_param("voltage", max_age_ms=500)])
     sibling_v1 = _descriptor_raw([_param("voltage", max_age_ms=500)])
-    _seed_bench(
-        gateway.store, gateway.content, bench, [(device, psu), (sibling, sibling_v1)]
-    )
+    _seed_bench(gateway.store, gateway.content, bench, [(device, psu), (sibling, sibling_v1)])
     _admit_attachment(gateway.content, psu, ["voltage"])
     _admit_attachment(gateway.content, sibling_v1, ["voltage"])
-    _seed_run(
-        gateway.store, "run-a7", bench, [device, sibling], updated_at=NOW_ISO
-    )
+    _seed_run(gateway.store, "run-a7", bench, [device, sibling], updated_at=NOW_ISO)
     _land(
         gateway.store,
         "run-a7",
@@ -785,13 +757,9 @@ def test_a7_discriminator_unique_declaration_populates(
     bench, device, sibling = "bench-a7b", "dev-a7b", "dev-a7b-sib"
     psu = _descriptor_raw([_param("voltage", max_age_ms=500)])
     sibling_v1 = _descriptor_raw([_param("voltage", max_age_ms=500)])
-    _seed_bench(
-        gateway.store, gateway.content, bench, [(device, psu), (sibling, sibling_v1)]
-    )
+    _seed_bench(gateway.store, gateway.content, bench, [(device, psu), (sibling, sibling_v1)])
     _admit_attachment(gateway.content, psu, ["voltage"])
-    _seed_run(
-        gateway.store, "run-a7b", bench, [device, sibling], updated_at=NOW_ISO
-    )
+    _seed_run(gateway.store, "run-a7b", bench, [device, sibling], updated_at=NOW_ISO)
     _land(
         gateway.store,
         "run-a7b",
@@ -834,17 +802,13 @@ def test_a8_recency_is_the_observation_timestamp_not_run_order(
     _admit_attachment(gateway.content, descriptor, ["voltage"])
     # The NEWER run carries the OLDER observation (GW-23's spirit: run
     # order is not recency).
-    _seed_run(
-        gateway.store, "run-a8-old", bench, [device], updated_at="2026-10-03T00:00:01Z"
-    )
+    _seed_run(gateway.store, "run-a8-old", bench, [device], updated_at="2026-10-03T00:00:01Z")
     _land(
         gateway.store,
         "run-a8-old",
         [{"parameter": "voltage", "observed_ms": _NOW_MS - 250, "value": 12.5}],
     )
-    _seed_run(
-        gateway.store, "run-a8-new", bench, [device], updated_at="2026-10-03T00:00:02Z"
-    )
+    _seed_run(gateway.store, "run-a8-new", bench, [device], updated_at="2026-10-03T00:00:02Z")
     _land(
         gateway.store,
         "run-a8-new",
@@ -988,9 +952,7 @@ def test_a11_invalid_readings_are_skipped_by_the_landing_validator(
     )
     missing_field = dict(bad_nonfinite)
     missing_field["reading"] = {
-        key: value
-        for key, value in bad_nonfinite["reading"].items()
-        if key != "quality"
+        key: value for key, value in bad_nonfinite["reading"].items() if key != "quality"
     }
     missing_field["sequence"] = 1
     _seed_run(
@@ -1070,9 +1032,7 @@ def _instrument_join(calls: dict[str, int], monkeypatch: pytest.MonkeyPatch) -> 
         calls["opens"] += 1
         return _original_chunk(self, artifact_id, offset, length)
 
-    def counting_rows(
-        self: ContentStore, context_key: str, *, limit: int
-    ) -> list[dict[str, Any]]:
+    def counting_rows(self: ContentStore, context_key: str, *, limit: int) -> list[dict[str, Any]]:
         calls["queries"] += 1
         return _original_rows_by_context(self, context_key, limit=limit)
 
@@ -1127,9 +1087,7 @@ def test_f2_artifact_opens_are_bounded_across_runs(
     _instrument_join(calls, monkeypatch)
     zone = _tile_zone(_page(budget, bench, device))
     assert "Unavailable" in zone, "tampered rows must never render"
-    assert calls["opens"] <= 2, (
-        f"artifact opens {calls['opens']} exceed the scan budget of 2"
-    )
+    assert calls["opens"] <= 2, f"artifact opens {calls['opens']} exceed the scan budget of 2"
     assert calls["queries"] <= 1, (
         f"evidence queries {calls['queries']} continued past the exhausted budget"
     )
@@ -1148,9 +1106,7 @@ def test_f2_walk_stops_when_budget_fills(
     descriptor = _descriptor_raw([_param("voltage", max_age_ms=500)])
     _seed_bench(budget.store, budget.content, bench, [(device, descriptor)])
     _admit_attachment(budget.content, descriptor, ["voltage"])
-    _seed_run(
-        budget.store, "run-f2b-new", bench, [device], updated_at="2026-10-03T00:00:09Z"
-    )
+    _seed_run(budget.store, "run-f2b-new", bench, [device], updated_at="2026-10-03T00:00:09Z")
     _land(
         budget.store,
         "run-f2b-new",
@@ -1197,9 +1153,7 @@ def test_f2_walk_stops_when_budget_fills(
     assert calls["queries"] <= 1, (
         f"evidence queries {calls['queries']} continued past the filled budget"
     )
-    assert calls["runs"] <= 1, (
-        f"get_run calls {calls['runs']} continued past the filled budget"
-    )
+    assert calls["runs"] <= 1, f"get_run calls {calls['runs']} continued past the filled budget"
 
 
 def test_f3_corrupt_reference_row_is_skipped_per_row(
@@ -1233,15 +1187,12 @@ def test_f3_corrupt_reference_row_is_skipped_per_row(
         ],
     )
     gateway.store.connection.execute(
-        "UPDATE evidence SET content_ref_json = ? WHERE context_key = ?"
-        " AND stored_at = ?",
+        "UPDATE evidence SET content_ref_json = ? WHERE context_key = ? AND stored_at = ?",
         ("{oops", "run:run-f3", "2026-10-03T00:00:00.020Z"),
     )
     gateway.store.connection.commit()
     zone = _tile_zone(_page(gateway, bench, device))
-    assert ">12.5 <small>" in zone, (
-        "one corrupt reference row aborted the whole join"
-    )
+    assert ">12.5 <small>" in zone, "one corrupt reference row aborted the whole join"
 
 
 # --- the limits row (service parameter plumbing) ---------------------------------

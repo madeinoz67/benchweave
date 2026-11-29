@@ -37,9 +37,7 @@ def test_document_roundtrip_is_byte_exact(content: tuple[ContentStore, Store]) -
 # admission identity -----------------------------------------------------------
 
 
-def _admit(
-    cs: ContentStore, marker: str, now: str
-) -> str:
+def _admit(cs: ContentStore, marker: str, now: str) -> str:
     """Admit one marker document under the suffix-matched schema; return its digest."""
     raw = f'{{"marker": "{marker}"}}'.encode()
     sha = hashlib.sha256(raw).hexdigest()
@@ -61,9 +59,7 @@ def test_re_admitted_identical_bytes_do_not_shadow_a_newer_admission(
     v2 = _admit(cs, "v2", "2026-10-03T02:00:00Z")
     _admit(cs, "v1", "2026-10-03T03:00:00Z")  # identical bytes, later clock
     first = cs.documents_by_schema_suffix("presentation-envelope")[0]
-    assert first["sha256"] == v2, (
-        "the re-admitted identical v1 shadowed the newer v2 admission"
-    )
+    assert first["sha256"] == v2, "the re-admitted identical v1 shadowed the newer v2 admission"
     assert v1 != v2
 
 
@@ -86,8 +82,7 @@ def test_same_digest_re_admission_is_idempotent(
         "SELECT rowid, stored_at FROM documents WHERE sha256 = ?", (sha,)
     ).fetchone()
     assert before == after, (
-        "a same-digest re-admission minted a new admission identity "
-        f"({before} -> {after})"
+        f"a same-digest re-admission minted a new admission identity ({before} -> {after})"
     )
 
 
@@ -109,9 +104,7 @@ def test_put_document_rejects_digest_mismatch(content: tuple[ContentStore, Store
     raw = b'{"id": "doc-x", "version": "1.0.0"}'
     wrong_sha = hashlib.sha256(b"other").hexdigest()  # not the digest of raw
     with pytest.raises(ValueError):
-        cs.put_document(
-            raw, wrong_sha, {"id": "doc-x"}, "urn:x:doc", "2026-09-12T00:00:00Z"
-        )
+        cs.put_document(raw, wrong_sha, {"id": "doc-x"}, "urn:x:doc", "2026-09-12T00:00:00Z")
     assert cs.get_document(wrong_sha) is None
 
 
@@ -143,11 +136,23 @@ def test_artifact_chunk_length_is_clamped(content: tuple[ContentStore, Store]) -
 def test_evidence_quota_raises(content: tuple[ContentStore, Store]) -> None:
     cs, _ = content
     for _ in range(2):
-        cs.put_evidence("dataset", {"id": "e", "version": "1", "sha256": "0" * 64},
-                        None, "run:r1", "2026-09-12T00:00:00Z", quota=2)
+        cs.put_evidence(
+            "dataset",
+            {"id": "e", "version": "1", "sha256": "0" * 64},
+            None,
+            "run:r1",
+            "2026-09-12T00:00:00Z",
+            quota=2,
+        )
     with pytest.raises(EvidenceQuotaExceeded):
-        cs.put_evidence("dataset", {"id": "e", "version": "1", "sha256": "0" * 64},
-                        None, "run:r1", "2026-09-12T00:00:00Z", quota=2)
+        cs.put_evidence(
+            "dataset",
+            {"id": "e", "version": "1", "sha256": "0" * 64},
+            None,
+            "run:r1",
+            "2026-09-12T00:00:00Z",
+            quota=2,
+        )
 
 
 def test_evidence_quota_counts_per_kind_dimension(

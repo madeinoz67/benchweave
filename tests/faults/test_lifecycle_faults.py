@@ -60,9 +60,7 @@ def _derived_slow_lattice(tmp_path: Path) -> Path:
 
     derived = tmp_path / "fixtures-slow"
     shutil.copytree(FIXTURES, derived)
-    procedure = json.loads(
-        (FIXTURES / "procedure-voltage-check.json").read_text()
-    )
+    procedure = json.loads((FIXTURES / "procedure-voltage-check.json").read_text())
     procedure["id"] = "slow-voltage-check"
 
     def stretch(steps: list[dict[str, Any]]) -> None:
@@ -87,15 +85,11 @@ def _derived_slow_lattice(tmp_path: Path) -> Path:
     commissioning.setdefault("procedure_refs", []).append(
         {"id": "slow-voltage-check", "version": "0.1.0", "sha256": digest}
     )
-    (derived / "commissioning.json").write_text(
-        json.dumps(commissioning, indent=2) + "\n"
-    )
+    (derived / "commissioning.json").write_text(json.dumps(commissioning, indent=2) + "\n")
     binding["commissioning"] = {
         "id": binding["commissioning"]["id"],
         "version": binding["commissioning"]["version"],
-        "sha256": hashlib.sha256(
-            (derived / "commissioning.json").read_bytes()
-        ).hexdigest(),
+        "sha256": hashlib.sha256((derived / "commissioning.json").read_bytes()).hexdigest(),
     }
     (derived / "run-binding.json").write_text(json.dumps(binding, indent=2) + "\n")
     return derived
@@ -123,11 +117,7 @@ class FaultDaemon:
             expires_at=int(time.time()) + 3600,
         )
         self.stderr_path = tmp_path / "daemon.stderr.log"
-        env = {
-            key: value
-            for key, value in os.environ.items()
-            if not key.startswith("BENCHWEAVE_")
-        }
+        env = {key: value for key, value in os.environ.items() if not key.startswith("BENCHWEAVE_")}
         env.update(
             {
                 "BENCHWEAVE_DATA_DIR": str(self.data_dir),
@@ -137,22 +127,31 @@ class FaultDaemon:
         self._handle = self.stderr_path.open("wb")
         self.proc = subprocess.Popen(
             [
-                sys.executable, "-m", "benchweave", "serve",
-                "--host", "127.0.0.1", "--port", str(self.port),
+                sys.executable,
+                "-m",
+                "benchweave",
+                "serve",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                str(self.port),
             ],
-            cwd=str(REPO), env=env, stdout=subprocess.DEVNULL, stderr=self._handle,
+            cwd=str(REPO),
+            env=env,
+            stdout=subprocess.DEVNULL,
+            stderr=self._handle,
         )
         try:
             with httpx.Client(
-                base_url=f"http://127.0.0.1:{self.port}", timeout=5.0,
+                base_url=f"http://127.0.0.1:{self.port}",
+                timeout=5.0,
                 headers={"Authorization": f"Bearer {self.token}"},
             ) as client:
                 deadline = time.monotonic() + 30.0
                 while True:
                     if self.proc.poll() is not None:
                         raise AssertionError(
-                            f"daemon exited rc={self.proc.returncode}:"
-                            f"\n{self.stderr_tail()}"
+                            f"daemon exited rc={self.proc.returncode}:\n{self.stderr_tail()}"
                         )
                     try:
                         if client.get("/v1").status_code == 200:
@@ -168,9 +167,7 @@ class FaultDaemon:
     def start_run(self, client: httpx.Client) -> str:
         import hashlib
 
-        bench = client.get(
-            "/v1/benches", params={"limit": 100}
-        ).json()["data"]["items"][0]
+        bench = client.get("/v1/benches", params={"limit": 100}).json()["data"]["items"][0]
         raw = (self.fixtures / "run-binding.json").read_bytes()
         request_id = json.loads(raw)["request_id"]
         resp = client.post(
@@ -194,9 +191,7 @@ class FaultDaemon:
         deadline = time.monotonic() + timeout
         state = ""
         while time.monotonic() < deadline:
-            state = str(
-                client.get(f"/v1/runs/{run_id}").json()["data"]["state"]
-            )
+            state = str(client.get(f"/v1/runs/{run_id}").json()["data"]["state"])
             if state in states:
                 return state
             time.sleep(0.2)
@@ -228,7 +223,10 @@ def slow_daemon(tmp_path: Path) -> Iterator[FaultDaemon]:
 def _stop_cli(data_dir: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [sys.executable, "-m", "benchweave", "stop", "--data-dir", str(data_dir), *args],
-        cwd=str(REPO), capture_output=True, text=True, timeout=180,
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        timeout=180,
     )
 
 
@@ -258,7 +256,8 @@ def test_l5_wedged_terminalization_escalates_to_one_sigkill(
 
     daemon = slow_daemon
     with httpx.Client(
-        base_url=f"http://127.0.0.1:{daemon.port}", timeout=10.0,
+        base_url=f"http://127.0.0.1:{daemon.port}",
+        timeout=10.0,
         headers={"Authorization": f"Bearer {daemon.token}"},
     ) as client:
         run_id = daemon.start_run(client)
@@ -273,9 +272,7 @@ def test_l5_wedged_terminalization_escalates_to_one_sigkill(
         combined = result.stdout + result.stderr
         assert "supervision_sigkill" in combined
         assert "protective_deadline_exceeded" in combined
-        assert "STILL ALIVE" not in combined, (
-            "one SIGKILL must land within the bounded exit-wait"
-        )
+        assert "STILL ALIVE" not in combined, "one SIGKILL must land within the bounded exit-wait"
     finally:
         wedge.close()  # rolls the window back; the junk rows vanish
     daemon.proc.wait(timeout=15)
@@ -336,9 +333,7 @@ def test_l7_recovery_precedes_serving_and_the_seam_sees_it(tmp_path: Path) -> No
         now=_now_iso(),
     )
     store.put_run_state("run-l7-seeded", BENCH_ID, "running", _now_iso())
-    store.next_lease(
-        BENCH_ID, "lease-l7", "run:run-l7-seeded", "2099-01-01T00:00:00Z"
-    )
+    store.next_lease(BENCH_ID, "lease-l7", "run:run-l7-seeded", "2099-01-01T00:00:00Z")
 
     order: list[str] = []
     original_recover = app_module._recover_interrupted_runs
@@ -355,9 +350,14 @@ def test_l7_recovery_precedes_serving_and_the_seam_sees_it(tmp_path: Path) -> No
             store=store,
             content=content,
             secret=b"wp08-task-ten-secret",
-            limits={"max_json_bytes": 1048576, "max_page_size": 100,
-                    "max_chunk_bytes": 65536, "max_lease_ms": 21600000,
-                    "min_poll_ms": 100, "max_admission_ms": 5000},
+            limits={
+                "max_json_bytes": 1048576,
+                "max_page_size": 100,
+                "max_chunk_bytes": 65536,
+                "max_lease_ms": 21600000,
+                "min_poll_ms": 100,
+                "max_admission_ms": 5000,
+            },
             gateway_id="gw-l7",
             fixtures_dir=FIXTURES,
             now_iso=_now_iso,
@@ -384,26 +384,25 @@ def test_l7_recovery_precedes_serving_and_the_seam_sees_it(tmp_path: Path) -> No
 
             def checking_run_start(*args: Any, **kwargs: Any) -> Any:
                 run = store.get_run("run-l7-seeded")
-                seen_terminal.append(
-                    run is not None and run["terminal"] is not None
-                )
+                seen_terminal.append(run is not None and run["terminal"] is not None)
                 return original_run_start(*args, **kwargs)
 
             operations.run_start = checking_run_start
-            identity = Identity(
-                "l7-principal", "stg", frozenset({"stg:control"}), 2**31
-            )
+            identity = Identity("l7-principal", "stg", frozenset({"stg:control"}), 2**31)
             raw = (FIXTURES / "run-binding.json").read_bytes()
             try:
                 with gate:
                     operations.run_start(
-                        identity, BENCH_ID, "req-voltage-check-1",
+                        identity,
+                        BENCH_ID,
+                        "req-voltage-check-1",
                         {
                             "id": "req-voltage-check-1",
                             "version": "0.1.0",
                             "sha256": hashlib.sha256(raw).hexdigest(),
                         },
-                        store.current_generation(BENCH_ID), None,
+                        store.current_generation(BENCH_ID),
+                        None,
                     )
             except OperationFailure:
                 pass  # any seam refusal is fine — the ordering was observed
@@ -451,7 +450,8 @@ def test_l8_sigkill_mid_run_then_start_recovers_without_a_human(
 
     daemon = FaultDaemon(tmp_path, principal="l8-victim")
     with httpx.Client(
-        base_url=f"http://127.0.0.1:{daemon.port}", timeout=10.0,
+        base_url=f"http://127.0.0.1:{daemon.port}",
+        timeout=10.0,
         headers={"Authorization": f"Bearer {daemon.token}"},
     ) as client:
         run_id = daemon.start_run(client)
@@ -466,11 +466,7 @@ def test_l8_sigkill_mid_run_then_start_recovers_without_a_human(
     # The restart-on-crash path a service manager takes — here, a human
     # verb: `start` (§4.2: identical gate by construction).
     port = _free_port()
-    env = {
-        key: value
-        for key, value in os.environ.items()
-        if not key.startswith("BENCHWEAVE_")
-    }
+    env = {key: value for key, value in os.environ.items() if not key.startswith("BENCHWEAVE_")}
     env.update(
         {
             "BENCHWEAVE_DATA_DIR": str(daemon.data_dir),
@@ -478,9 +474,23 @@ def test_l8_sigkill_mid_run_then_start_recovers_without_a_human(
         }
     )
     started = subprocess.run(
-        [sys.executable, "-m", "benchweave", "start", "--data-dir",
-         str(daemon.data_dir), "--host", "127.0.0.1", "--port", str(port)],
-        cwd=str(REPO), capture_output=True, text=True, timeout=60, env=env,
+        [
+            sys.executable,
+            "-m",
+            "benchweave",
+            "start",
+            "--data-dir",
+            str(daemon.data_dir),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+        ],
+        cwd=str(REPO),
+        capture_output=True,
+        text=True,
+        timeout=60,
+        env=env,
     )
     assert started.returncode == 0, started.stdout + started.stderr
     record = read_pidfile(daemon.data_dir / "state.sqlite")
@@ -491,12 +501,15 @@ def test_l8_sigkill_mid_run_then_start_recovers_without_a_human(
     # its reconcile-before-serving.
     token = issue(
         daemon.secret.encode(),
-        principal="l8-after", audience="stg", scopes={"stg:observe"},
+        principal="l8-after",
+        audience="stg",
+        scopes={"stg:observe"},
         expires_at=int(time.time()) + 3600,
     )
     try:
         with httpx.Client(
-            base_url=f"http://127.0.0.1:{port}", timeout=10.0,
+            base_url=f"http://127.0.0.1:{port}",
+            timeout=10.0,
             headers={"Authorization": f"Bearer {token}"},
         ) as client:
             deadline = time.monotonic() + 30.0
@@ -543,8 +556,7 @@ def test_pickup_gate_stops_dequeue_and_lets_the_active_job_finish() -> None:
     released = threading.Event()
     blocker_started = threading.Event()
 
-    def build_run(run_id: str, principal: str, binding: dict[str, Any],
-                  store: Any) -> Any:
+    def build_run(run_id: str, principal: str, binding: dict[str, Any], store: Any) -> Any:
         class FakeCoordinator:
             def start_run(self, rid: str, principal_id: str) -> dict[str, Any]:
                 if rid == "run-blocker":
@@ -610,8 +622,7 @@ def test_g7_join_settles_gated_ghost_bookkeeping_and_reports_drained() -> None:
     blocker_started = threading.Event()
     released = threading.Event()
 
-    def build_run(run_id: str, principal: str, binding: dict[str, Any],
-                  store: Any) -> Any:
+    def build_run(run_id: str, principal: str, binding: dict[str, Any], store: Any) -> Any:
         class FakeCoordinator:
             def start_run(self, rid: str, principal_id: str) -> dict[str, Any]:
                 if rid == "run-active":
@@ -683,9 +694,14 @@ def _compose_armed_stock(
         store=store,
         content=content,
         secret=b"wp08-task-nine-secret",
-        limits={"max_json_bytes": 1048576, "max_page_size": 100,
-                "max_chunk_bytes": 65536, "max_lease_ms": 21600000,
-                "min_poll_ms": 100, "max_admission_ms": 5000},
+        limits={
+            "max_json_bytes": 1048576,
+            "max_page_size": 100,
+            "max_chunk_bytes": 65536,
+            "max_lease_ms": 21600000,
+            "min_poll_ms": 100,
+            "max_admission_ms": 5000,
+        },
         gateway_id="gw-g4-arm",
         fixtures_dir=fixtures,
         now_iso=_now_iso,
@@ -715,9 +731,7 @@ def test_g4_dequeue_to_mark_escape_cannot_abandon_a_run(
     from benchweave.state.store import Store
 
     park_seconds = 1.5
-    monkeypatch.setattr(
-        supervision_surface_module, "GATE_EXIT_FLOOR_S", 0.5
-    )
+    monkeypatch.setattr(supervision_surface_module, "GATE_EXIT_FLOOR_S", 0.5)
     real_put = Store.put_run_state
     parked = threading.Event()
 
@@ -734,9 +748,7 @@ def test_g4_dequeue_to_mark_escape_cannot_abandon_a_run(
         surface = app.state.supervision
         operations = app.state.operations
         gate = app.state.write_gate
-        identity = Identity(
-            "g4-principal", "stg", frozenset({"stg:control"}), 2**31
-        )
+        identity = Identity("g4-principal", "stg", frozenset({"stg:control"}), 2**31)
         raw = (fixtures / "run-binding.json").read_bytes()
         binding = {
             "id": json.loads(raw)["request_id"],
@@ -746,14 +758,16 @@ def test_g4_dequeue_to_mark_escape_cannot_abandon_a_run(
         with gate:
             try:
                 operations.run_start(
-                    identity, BENCH_ID, "req-voltage-check-1", binding,
-                    store.current_generation(BENCH_ID), None,
+                    identity,
+                    BENCH_ID,
+                    "req-voltage-check-1",
+                    binding,
+                    store.current_generation(BENCH_ID),
+                    None,
                 )
             except OperationFailure as failure:
                 pytest.fail(f"the run_start refused pre-park: {failure}")
-        assert parked.wait(timeout=10.0), (
-            "the worker never took the job (the park never armed)"
-        )
+        assert parked.wait(timeout=10.0), "the worker never took the job (the park never armed)"
         # The protective stop lands INSIDE the parked window: the window
         # read sees the run as `accepted` (a ghost), the gate lands after
         # the dequeue.
@@ -770,9 +784,7 @@ def test_g4_dequeue_to_mark_escape_cannot_abandon_a_run(
             encoding="utf-8",
         )
         future = asyncio.run_coroutine_threadsafe(
-            surface._run_decision(
-                supervision.read_stop_file(surface.db_path), trigger="file"
-            ),
+            surface._run_decision(supervision.read_stop_file(surface.db_path), trigger="file"),
             surface._loop,
         )
         future.result(timeout=30.0)
@@ -788,8 +800,7 @@ def test_g4_dequeue_to_mark_escape_cannot_abandon_a_run(
             time.sleep(0.2)
         assert run is not None, "the escaped run's row exists"
         assert run["terminal"] is not None, (
-            "the decision completed over a NON-terminal run — the "
-            "mid-body abandon (G4)"
+            "the decision completed over a NON-terminal run — the mid-body abandon (G4)"
         )
         assert run["terminal"]["body_outcome"] == "cancelled", run["terminal"]
         assert str(run["terminal"]["body_outcome"]) != "interrupted", (
@@ -830,9 +841,7 @@ def test_g4b_deadline_discovered_escapers_disclosed_not_cancelled(
     from benchweave.state.store import Store
 
     park_seconds = 1.5
-    monkeypatch.setattr(
-        supervision_surface_module, "GATE_EXIT_FLOOR_S", 0.5
-    )
+    monkeypatch.setattr(supervision_surface_module, "GATE_EXIT_FLOOR_S", 0.5)
     real_put = Store.put_run_state
     parked = threading.Event()
 
@@ -849,9 +858,7 @@ def test_g4b_deadline_discovered_escapers_disclosed_not_cancelled(
         surface = app.state.supervision
         operations = app.state.operations
         gate = app.state.write_gate
-        identity = Identity(
-            "g4b-principal", "stg", frozenset({"stg:control"}), 2**31
-        )
+        identity = Identity("g4b-principal", "stg", frozenset({"stg:control"}), 2**31)
         raw = (fixtures / "run-binding.json").read_bytes()
         binding = {
             "id": json.loads(raw)["request_id"],
@@ -861,8 +868,12 @@ def test_g4b_deadline_discovered_escapers_disclosed_not_cancelled(
         with gate:
             try:
                 operations.run_start(
-                    identity, BENCH_ID, "req-voltage-check-1", binding,
-                    store.current_generation(BENCH_ID), None,
+                    identity,
+                    BENCH_ID,
+                    "req-voltage-check-1",
+                    binding,
+                    store.current_generation(BENCH_ID),
+                    None,
                 )
             except OperationFailure as failure:
                 pytest.fail(f"the run_start refused pre-park: {failure}")
@@ -871,36 +882,31 @@ def test_g4b_deadline_discovered_escapers_disclosed_not_cancelled(
         from datetime import datetime as _datetime
 
         past_wall = (
-            _datetime.now().astimezone() - timedelta(seconds=60)
-        ).isoformat().replace("+00:00", "Z")
+            (_datetime.now().astimezone() - timedelta(seconds=60))
+            .isoformat()
+            .replace("+00:00", "Z")
+        )
         surface._protective_deadline = lambda rows: past_wall
         supervision.write_stop_request(
-            surface.db_path, mode="protective", actor_pid=os.getpid(),
+            surface.db_path,
+            mode="protective",
+            actor_pid=os.getpid(),
             target_pid=os.getpid(),
         )
         future = asyncio.run_coroutine_threadsafe(
-            surface._run_decision(
-                supervision.read_stop_file(surface.db_path), trigger="file"
-            ),
+            surface._run_decision(supervision.read_stop_file(surface.db_path), trigger="file"),
             surface._loop,
         )
         future.result(timeout=30.0)
         verdict = supervision.read_stop_file(surface.db_path)
         assert verdict is not None
         assert verdict.get("deadline_exceeded") is True, (
-            f"the closed window's discovery stays up for the external rung: "
-            f"{verdict}"
+            f"the closed window's discovery stays up for the external rung: {verdict}"
         )
         run = _only_run(store)
         discovered = [str(r) for r in verdict.get("deadline_discovered", [])]
-        cancelled = [
-            str(r)
-            for r in (verdict.get("protective_cancel") or {}).get("run_ids", [])
-        ]
-        assert discovered, (
-            f"the past-window escaper is DISCLOSED (deadline_discovered): "
-            f"{verdict}"
-        )
+        cancelled = [str(r) for r in (verdict.get("protective_cancel") or {}).get("run_ids", [])]
+        assert discovered, f"the past-window escaper is DISCLOSED (deadline_discovered): {verdict}"
         assert not cancelled, (
             f"no cancel is issued past the commissioned window — the "
             f"discovery must not launder as one: {verdict}"

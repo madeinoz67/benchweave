@@ -87,9 +87,7 @@ def test_s_r1_active_composition_never_invokes_the_dev_resolver(
     not called on the default construction path at all."""
 
     def _refuse(standard_id: str) -> Path:
-        raise AssertionError(
-            f"ACTIVE composition must not resolve a dev head ({standard_id})"
-        )
+        raise AssertionError(f"ACTIVE composition must not resolve a dev head ({standard_id})")
 
     import benchweave.interfaces.app as app_module
 

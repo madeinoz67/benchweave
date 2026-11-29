@@ -74,16 +74,12 @@ def test_every_generated_item_carries_the_contract_marker(tmp_path: Path) -> Non
     """`-m contract` keeps all 200; `-m 'not contract'` deselects all — so
     both layers are uniformly marked (no unmarked escape item)."""
     junit_all = tmp_path / "all.xml"
-    code, attrib = _run_pytest(
-        str(CONTRACT), "-q", "-m", "contract", junit=junit_all
-    )
+    code, attrib = _run_pytest(str(CONTRACT), "-q", "-m", "contract", junit=junit_all)
     assert code == 0  # the fully-registered population is green
     assert attrib.get("tests") == "200"
 
     junit_none = tmp_path / "none.xml"
-    code, attrib = _run_pytest(
-        str(CONTRACT), "-q", "-m", "not contract", junit=junit_none
-    )
+    code, attrib = _run_pytest(str(CONTRACT), "-q", "-m", "not contract", junit=junit_none)
     # Every item deselected: 0 collected, exit 5 — and the default run (no
     # -m) applies no such filter; deselect-by-default is a hole the design
     # forbids and the repo's addopts carries no -m.

@@ -31,9 +31,7 @@ def _sdk_leaks(sdist_names: list[str]) -> list[str]:
     return [
         name
         for name in sdist_names
-        if (
-            Path(name).name in _FORBIDDEN_NAMES or "/.claude/" in f"/{name}"
-        )
+        if (Path(name).name in _FORBIDDEN_NAMES or "/.claude/" in f"/{name}")
         and _TEMPLATE_ROOT.match(name) is None
     ]
 
@@ -44,9 +42,7 @@ def _locked_files() -> dict[str, str]:
     )
     lock = json.loads(LOCK_PATH.read_bytes())
     files = {
-        file["path"]: file["sha256"]
-        for standard in lock["standards"]
-        for file in standard["files"]
+        file["path"]: file["sha256"] for standard in lock["standards"] for file in standard["files"]
     }
     assert files, "standards-lock.json records no files"
     return files
@@ -58,8 +54,7 @@ def _assert_standards_tree(names: list[str], read: Callable[[str], bytes]) -> No
     prefix = "benchweave_sdk/standards/"
     included = {name.removeprefix(prefix) for name in names if name.startswith(prefix)}
     stamps = {
-        f"{identifier}/{STAMP_NAME}"
-        for identifier in {path.partition("/")[0] for path in expected}
+        f"{identifier}/{STAMP_NAME}" for identifier in {path.partition("/")[0] for path in expected}
     }
     assert included == set(expected) | stamps
     for path, digest in sorted(expected.items()):

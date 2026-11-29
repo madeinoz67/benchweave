@@ -107,9 +107,7 @@ def readmit_with_procedure(
 
     binding = json.loads((FIXTURES / "run-binding.json").read_text())
     binding["procedure"]["sha256"] = procedure_digest
-    binding["commissioning"]["sha256"] = hashlib.sha256(
-        commissioning_path.read_bytes()
-    ).hexdigest()
+    binding["commissioning"]["sha256"] = hashlib.sha256(commissioning_path.read_bytes()).hexdigest()
     binding_path = tmp_path / "run-binding.json"
     binding_path.write_text(json.dumps(binding, indent=2))
 
@@ -153,8 +151,11 @@ def test_fixtures_admit() -> None:
 
 def test_digest_mismatch_rejected(tmp_path: Path) -> None:
     tampered = tmp_path / "procedure.json"
-    tampered.write_text((FIXTURES / "procedure-voltage-check.json").read_text()
-                        .replace('"voltage_v": 5.0', '"voltage_v": 5.1'))
+    tampered.write_text(
+        (FIXTURES / "procedure-voltage-check.json")
+        .read_text()
+        .replace('"voltage_v": 5.0', '"voltage_v": 5.1')
+    )
     with pytest.raises(AdmissionRejected, match="digest_mismatch"):
         admit_documents(
             procedure_path=tampered,
@@ -220,9 +221,7 @@ def _descriptor_profiles_scalar(graph: dict[str, Any]) -> None:
 
 
 def _descriptor_actions_as_list(graph: dict[str, Any]) -> None:
-    graph["descriptors"]["psu"]["actions"] = [
-        {"action_id": "otdp.dc_psu.configure/1.0.0"}
-    ]
+    graph["descriptors"]["psu"]["actions"] = [{"action_id": "otdp.dc_psu.configure/1.0.0"}]
 
 
 def _descriptor_version_pattern(graph: dict[str, Any]) -> None:
@@ -319,9 +318,7 @@ def test_procedure_policy_name_mismatch_rejected(tmp_path: Path) -> None:
     def mutate(graph: dict[str, Any]) -> None:
         graph["procedure"]["safety_policy"]["version"] = "9.9.9"
 
-    with pytest.raises(
-        AdmissionRejected, match=r"digest_mismatch: procedure.safety_policy names"
-    ):
+    with pytest.raises(AdmissionRejected, match=r"digest_mismatch: procedure.safety_policy names"):
         readmit_mutated(tmp_path, mutate)
 
 
@@ -342,9 +339,7 @@ def test_duplicate_step_id_rejected(tmp_path: Path) -> None:
 def test_future_reference_rejected(tmp_path: Path) -> None:
     def mutate(procedure: dict[str, Any]) -> None:
         configure = _root_step(procedure, "configure")
-        configure["input"]["enabled"] = {
-            "$stg_ref": {"step": "enable", "pointer": "/enabled"}
-        }
+        configure["input"]["enabled"] = {"$stg_ref": {"step": "enable", "pointer": "/enabled"}}
 
     docs = readmit_with_procedure(tmp_path, mutate)
     with pytest.raises(AdmissionRejected, match=r"^scope: .*enable"):
@@ -454,9 +449,7 @@ def test_issue_in_write_value_rejected(tmp_path: Path) -> None:
         _root_step(procedure, "note")["value"] = {"$stg_issue": "configuration_id"}
 
     docs = readmit_with_procedure(tmp_path, mutate)
-    with pytest.raises(
-        AdmissionRejected, match=r"^issue_placement: .*outside an invoke input"
-    ):
+    with pytest.raises(AdmissionRejected, match=r"^issue_placement: .*outside an invoke input"):
         check_semantics(docs, now_wall=NOW_WALL)
 
 
@@ -516,9 +509,7 @@ def _open_store(tmp_path: Path) -> Store:
     return Store.open(tmp_path / "state.db")
 
 
-def readmit_mutated(
-    tmp_path: Path, mutate: Callable[[dict[str, Any]], None]
-) -> AdmittedDocuments:
+def readmit_mutated(tmp_path: Path, mutate: Callable[[dict[str, Any]], None]) -> AdmittedDocuments:
     """Admit the fixture set with one document mutated, every pin repointed.
 
     ``mutate`` receives the whole in-memory document graph keyed by
@@ -537,8 +528,7 @@ def readmit_mutated(
         "commissioning": "commissioning.json",
     }
     graph: dict[str, Any] = {
-        name: json.loads((FIXTURES / filename).read_text())
-        for name, filename in filenames.items()
+        name: json.loads((FIXTURES / filename).read_text()) for name, filename in filenames.items()
     }
     graph["descriptors"] = {
         device_id: json.loads(path.read_text()) for device_id, path in DESCRIPTORS.items()
@@ -586,9 +576,7 @@ def readmit_mutated(
     binding["bench"]["sha256"] = bench_digest
     binding["policy"]["sha256"] = policy_digest
     binding["package_lock"]["sha256"] = lock_digest
-    binding["commissioning"]["sha256"] = hashlib.sha256(
-        commissioning_path.read_bytes()
-    ).hexdigest()
+    binding["commissioning"]["sha256"] = hashlib.sha256(commissioning_path.read_bytes()).hexdigest()
     binding_path = tmp_path / "run-binding.json"
     binding_path.write_text(json.dumps(binding, indent=2))
 
@@ -624,8 +612,12 @@ def test_reserve_takes_lease_and_reserves_resources(tmp_path: Path) -> None:
     store = _open_store(tmp_path)
     try:
         reservation = reserve(
-            store, admit(), bench_id="sim-bench", holder="run:run-1",
-            expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+            store,
+            admit(),
+            bench_id="sim-bench",
+            holder="run:run-1",
+            expires_at=LEASE_EXPIRES,
+            now_wall=NOW_WALL,
         )
         assert reservation.resources == frozenset({"dut-net"})
         assert reservation.lease.lease_id == "lease-req-voltage-check-1"
@@ -649,9 +641,7 @@ def test_unbound_role_rejected(tmp_path: Path) -> None:
 
 def test_duplicate_role_binding_rejected(tmp_path: Path) -> None:
     def mutate(graph: dict[str, Any]) -> None:
-        graph["binding"]["bindings"].append(
-            {"role": "supply", "device_id": "psu", "channels": {}}
-        )
+        graph["binding"]["bindings"].append({"role": "supply", "device_id": "psu", "channels": {}})
 
     with pytest.raises(BindingError, match=r"^duplicate_role:"):
         resolve_binding(readmit_mutated(tmp_path, mutate))
@@ -659,9 +649,7 @@ def test_duplicate_role_binding_rejected(tmp_path: Path) -> None:
 
 def test_unknown_role_binding_rejected(tmp_path: Path) -> None:
     def mutate(graph: dict[str, Any]) -> None:
-        graph["binding"]["bindings"].append(
-            {"role": "phantom", "device_id": "psu", "channels": {}}
-        )
+        graph["binding"]["bindings"].append({"role": "phantom", "device_id": "psu", "channels": {}})
 
     with pytest.raises(BindingError, match=r"^unknown_role:"):
         resolve_binding(readmit_mutated(tmp_path, mutate))
@@ -731,8 +719,12 @@ def test_bench_mismatch_rejected(tmp_path: Path) -> None:
     try:
         with pytest.raises(BindingError, match=r"^bench_mismatch:"):
             reserve(
-                store, admit(), bench_id="other-bench", holder="run:run-1",
-                expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+                store,
+                admit(),
+                bench_id="other-bench",
+                holder="run:run-1",
+                expires_at=LEASE_EXPIRES,
+                now_wall=NOW_WALL,
             )
     finally:
         store.close()
@@ -749,8 +741,12 @@ def test_resource_cycle_rejected(tmp_path: Path) -> None:
     try:
         with pytest.raises(BindingError, match=r"^resource_cycle:"):
             reserve(
-                store, readmit_mutated(tmp_path, mutate), bench_id="sim-bench",
-                holder="run:run-1", expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+                store,
+                readmit_mutated(tmp_path, mutate),
+                bench_id="sim-bench",
+                holder="run:run-1",
+                expires_at=LEASE_EXPIRES,
+                now_wall=NOW_WALL,
             )
         assert store.get_active_lease("sim-bench") is None
     finally:
@@ -765,8 +761,12 @@ def test_unknown_resource_dependency_rejected(tmp_path: Path) -> None:
     try:
         with pytest.raises(BindingError, match=r"^unknown_resource:"):
             reserve(
-                store, readmit_mutated(tmp_path, mutate), bench_id="sim-bench",
-                holder="run:run-1", expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+                store,
+                readmit_mutated(tmp_path, mutate),
+                bench_id="sim-bench",
+                holder="run:run-1",
+                expires_at=LEASE_EXPIRES,
+                now_wall=NOW_WALL,
             )
     finally:
         store.close()
@@ -774,16 +774,18 @@ def test_unknown_resource_dependency_rejected(tmp_path: Path) -> None:
 
 def test_duplicate_resource_rejected(tmp_path: Path) -> None:
     def mutate(graph: dict[str, Any]) -> None:
-        graph["bench"]["resources"].append(
-            {"id": "dut-net", "device_ids": [], "depends_on": []}
-        )
+        graph["bench"]["resources"].append({"id": "dut-net", "device_ids": [], "depends_on": []})
 
     store = _open_store(tmp_path)
     try:
         with pytest.raises(BindingError, match=r"^duplicate_resource:"):
             reserve(
-                store, readmit_mutated(tmp_path, mutate), bench_id="sim-bench",
-                holder="run:run-1", expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+                store,
+                readmit_mutated(tmp_path, mutate),
+                bench_id="sim-bench",
+                holder="run:run-1",
+                expires_at=LEASE_EXPIRES,
+                now_wall=NOW_WALL,
             )
     finally:
         store.close()
@@ -797,8 +799,12 @@ def test_signal_naming_unknown_resource_rejected(tmp_path: Path) -> None:
     try:
         with pytest.raises(BindingError, match=r"^unknown_resource:"):
             reserve(
-                store, readmit_mutated(tmp_path, mutate), bench_id="sim-bench",
-                holder="run:run-1", expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+                store,
+                readmit_mutated(tmp_path, mutate),
+                bench_id="sim-bench",
+                holder="run:run-1",
+                expires_at=LEASE_EXPIRES,
+                now_wall=NOW_WALL,
             )
     finally:
         store.close()
@@ -808,13 +814,19 @@ def test_invalid_now_wall_rejected(tmp_path: Path) -> None:
     store = _open_store(tmp_path)
     try:
         store.next_lease(
-            "sim-bench", lease_id="lease-held", holder="run:run-other",
+            "sim-bench",
+            lease_id="lease-held",
+            holder="run:run-other",
             expires_at=LEASE_EXPIRES,
         )
         with pytest.raises(BindingError, match=r"^invalid_timestamp:"):
             reserve(
-                store, admit(), bench_id="sim-bench", holder="run:run-1",
-                expires_at=LEASE_EXPIRES, now_wall="not-a-timestamp",
+                store,
+                admit(),
+                bench_id="sim-bench",
+                holder="run:run-1",
+                expires_at=LEASE_EXPIRES,
+                now_wall="not-a-timestamp",
             )
     finally:
         store.close()
@@ -823,15 +835,17 @@ def test_invalid_now_wall_rejected(tmp_path: Path) -> None:
 def test_closure_expands_depends_on(tmp_path: Path) -> None:
     def mutate(graph: dict[str, Any]) -> None:
         _resource(graph, "dut-net")["depends_on"] = ["aux"]
-        graph["bench"]["resources"].append(
-            {"id": "aux", "device_ids": [], "depends_on": []}
-        )
+        graph["bench"]["resources"].append({"id": "aux", "device_ids": [], "depends_on": []})
 
     store = _open_store(tmp_path)
     try:
         reservation = reserve(
-            store, readmit_mutated(tmp_path, mutate), bench_id="sim-bench",
-            holder="run:run-1", expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+            store,
+            readmit_mutated(tmp_path, mutate),
+            bench_id="sim-bench",
+            holder="run:run-1",
+            expires_at=LEASE_EXPIRES,
+            now_wall=NOW_WALL,
         )
         assert reservation.resources == frozenset({"dut-net", "aux"})
     finally:
@@ -843,18 +857,30 @@ def test_reserve_twice_bench_busy_until_released(tmp_path: Path) -> None:
     try:
         docs = admit()
         first = reserve(
-            store, docs, bench_id="sim-bench", holder="run:run-1",
-            expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+            store,
+            docs,
+            bench_id="sim-bench",
+            holder="run:run-1",
+            expires_at=LEASE_EXPIRES,
+            now_wall=NOW_WALL,
         )
         with pytest.raises(BindingError, match=r"^bench_busy:"):
             reserve(
-                store, docs, bench_id="sim-bench", holder="run:run-2",
-                expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+                store,
+                docs,
+                bench_id="sim-bench",
+                holder="run:run-2",
+                expires_at=LEASE_EXPIRES,
+                now_wall=NOW_WALL,
             )
         release(store, first, now_wall=LEASE_RELEASED_AT)
         second = reserve(
-            store, docs, bench_id="sim-bench", holder="run:run-2",
-            expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+            store,
+            docs,
+            bench_id="sim-bench",
+            holder="run:run-2",
+            expires_at=LEASE_EXPIRES,
+            now_wall=NOW_WALL,
         )
         assert second.lease.sequence == first.lease.sequence + 1
     finally:
@@ -866,13 +892,19 @@ def test_expired_active_lease_does_not_block_reserve(tmp_path: Path) -> None:
     try:
         # A dead run's lease: still marked active in the store, expired by the clock.
         store.next_lease(
-            "sim-bench", lease_id="lease-stale", holder="run:run-dead",
+            "sim-bench",
+            lease_id="lease-stale",
+            holder="run:run-dead",
             expires_at="2026-09-10T23:00:00Z",
         )
         assert store.get_active_lease("sim-bench") is not None
         reservation = reserve(
-            store, admit(), bench_id="sim-bench", holder="run:run-1",
-            expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+            store,
+            admit(),
+            bench_id="sim-bench",
+            holder="run:run-1",
+            expires_at=LEASE_EXPIRES,
+            now_wall=NOW_WALL,
         )
         assert reservation.lease.sequence == 2
     finally:
@@ -889,8 +921,12 @@ def test_failed_reserve_leaves_no_active_lease(tmp_path: Path) -> None:
     try:
         with pytest.raises(BindingError, match=r"^unbound_role: dut$"):
             reserve(
-                store, readmit_mutated(tmp_path, mutate), bench_id="sim-bench",
-                holder="run:run-1", expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+                store,
+                readmit_mutated(tmp_path, mutate),
+                bench_id="sim-bench",
+                holder="run:run-1",
+                expires_at=LEASE_EXPIRES,
+                now_wall=NOW_WALL,
             )
         assert store.get_active_lease("sim-bench") is None
     finally:
@@ -901,8 +937,12 @@ def test_release_is_idempotent(tmp_path: Path) -> None:
     store = _open_store(tmp_path)
     try:
         reservation = reserve(
-            store, admit(), bench_id="sim-bench", holder="run:run-1",
-            expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+            store,
+            admit(),
+            bench_id="sim-bench",
+            holder="run:run-1",
+            expires_at=LEASE_EXPIRES,
+            now_wall=NOW_WALL,
         )
         release(store, reservation, now_wall=LEASE_RELEASED_AT)
         release(store, reservation, now_wall=LEASE_RELEASED_AT)
@@ -922,8 +962,12 @@ def test_release_reraises_undocumented_value_errors(
     store = _open_store(tmp_path)
     try:
         reservation = reserve(
-            store, admit(), bench_id="sim-bench", holder="run:run-1",
-            expires_at=LEASE_EXPIRES, now_wall=NOW_WALL,
+            store,
+            admit(),
+            bench_id="sim-bench",
+            holder="run:run-1",
+            expires_at=LEASE_EXPIRES,
+            now_wall=NOW_WALL,
         )
 
         def boom(bench_id: str, sequence: int, now: str) -> None:
@@ -1047,9 +1091,7 @@ def test_policy_conjunctive_rules_all_must_pass() -> None:
     with pytest.raises(PolicyDenied, match=r"^input_constraint:") as raised:
         check_allowed(policy, "psu", "invoke", PSU_CONFIGURE, CONFIGURE_INPUT)
     assert raised.value.rule_ids == ("allow_rules[4]",)
-    check_allowed(
-        policy, "psu", "invoke", PSU_CONFIGURE, {**CONFIGURE_INPUT, "voltage_v": 4.0}
-    )
+    check_allowed(policy, "psu", "invoke", PSU_CONFIGURE, {**CONFIGURE_INPUT, "voltage_v": 4.0})
 
 
 def test_policy_vacuous_constraint_rule_warns() -> None:
@@ -1084,9 +1126,7 @@ def test_conditions_all_clear() -> None:
 
 def test_conditions_numeric_interval_escape() -> None:
     # 5.4 alone is inside [-0.1, 5.5]; the error interval [5.2, 5.6] is not.
-    snapshot = _live_snapshot(
-        _signal("dut-voltage", 5.4, absolute_error=0.2), _current(0.5)
-    )
+    snapshot = _live_snapshot(_signal("dut-voltage", 5.4, absolute_error=0.2), _current(0.5))
     assert evaluate_conditions(admit().policy, snapshot) == [
         "dut-voltage-bounds: interval_escape: [5.2, 5.6] escapes [-0.1, 5.5]"
     ]
@@ -1100,9 +1140,7 @@ def test_conditions_numeric_at_bound_passes() -> None:
 
 def test_conditions_stale_signal_violates() -> None:
     # The snapshot builder marks age 600 > bench max_age 500 as invalid.
-    snapshot = _live_snapshot(
-        _signal("dut-voltage", 5.0, age_ms=600, valid=False), _current(0.5)
-    )
+    snapshot = _live_snapshot(_signal("dut-voltage", 5.0, age_ms=600, valid=False), _current(0.5))
     violations = evaluate_conditions(admit().policy, snapshot)
     assert "dut-voltage-bounds: signal_invalid: dut-voltage" in violations
     assert "dut-power: signal_invalid: dut-voltage" in violations
@@ -1127,12 +1165,8 @@ def test_conditions_unit_mismatch_violates() -> None:
 
 
 def test_conditions_unknown_error_violates() -> None:
-    snapshot = _live_snapshot(
-        _signal("dut-voltage", 5.0, absolute_error=None), _current(0.5)
-    )
-    assert "dut-voltage-bounds: unknown_error" in evaluate_conditions(
-        admit().policy, snapshot
-    )
+    snapshot = _live_snapshot(_signal("dut-voltage", 5.0, absolute_error=None), _current(0.5))
+    assert "dut-voltage-bounds: unknown_error" in evaluate_conditions(admit().policy, snapshot)
 
 
 def test_conditions_nonfinite_value_violates() -> None:
@@ -1198,18 +1232,14 @@ def test_conditions_product_at_exact_bound_passes() -> None:
 
 
 def test_conditions_product_skew_exceeded() -> None:
-    snapshot = _live_snapshot(
-        _signal("dut-voltage", 5.0, age_ms=100), _current(0.5, age_ms=250)
-    )
+    snapshot = _live_snapshot(_signal("dut-voltage", 5.0, age_ms=100), _current(0.5, age_ms=250))
     assert evaluate_conditions(admit().policy, snapshot) == [
         "dut-power: skew_exceeded: 150 > max_skew_ms 100"
     ]
 
 
 def test_conditions_product_skew_at_bound_passes() -> None:
-    snapshot = _live_snapshot(
-        _signal("dut-voltage", 5.0, age_ms=100), _current(0.5, age_ms=200)
-    )
+    snapshot = _live_snapshot(_signal("dut-voltage", 5.0, age_ms=100), _current(0.5, age_ms=200))
     assert evaluate_conditions(admit().policy, snapshot) == []
 
 
@@ -1232,9 +1262,12 @@ def test_conditions_product_factor_units_must_be_v_and_a() -> None:
         if condition["id"] == "dut-power"
     )
     product["signals"] = ["dut-current", "dut-voltage"]
-    assert evaluate_conditions(
-        reversed_policy, _live_snapshot(_signal("dut-voltage", 5.0), _current(0.5))
-    ) == []
+    assert (
+        evaluate_conditions(
+            reversed_policy, _live_snapshot(_signal("dut-voltage", 5.0), _current(0.5))
+        )
+        == []
+    )
 
 
 # --- Task 6: clocking + execution engine core ---------------------------------
@@ -1434,7 +1467,14 @@ def test_run_body_happy_path_executes_all_eight_kinds(tmp_path: Path) -> None:
     assert result.body_outcome == "completed"
     assert result.reasons == []
     assert {event["kind"] for event in result.step_events} == {
-        "invoke", "read", "write", "delay", "sample", "assert", "if", "repeat"
+        "invoke",
+        "read",
+        "write",
+        "delay",
+        "sample",
+        "assert",
+        "if",
+        "repeat",
     }
     assert all(event["status"] == "ok" for event in result.step_events)
     # 10 root steps (the repeat parent included) + 2 then-branch steps
@@ -1444,8 +1484,9 @@ def test_run_body_happy_path_executes_all_eight_kinds(tmp_path: Path) -> None:
     assert by_step["configure"]["occurrence"] == [RUN_ID, "configure", []]
     assert by_step["loop"]["occurrence"] == [RUN_ID, "loop", []]
     assert by_step["recheck"]["occurrence"] == [RUN_ID, "recheck", []]
-    assert [event["occurrence"] for event in result.step_events
-            if event["occurrence"][1] == "remeasure"] == [
+    assert [
+        event["occurrence"] for event in result.step_events if event["occurrence"][1] == "remeasure"
+    ] == [
         [RUN_ID, "remeasure", [0]],
         [RUN_ID, "remeasure", [1]],
         [RUN_ID, "remeasure", [2]],
@@ -1456,9 +1497,10 @@ def test_run_body_happy_path_executes_all_eight_kinds(tmp_path: Path) -> None:
         f"op:{RUN_ID}:remeasure.1",
         f"op:{RUN_ID}:remeasure.2",
     }
-    assert by_step["configure"]["resolved_input_sha256"] == hashlib.sha256(
-        canonical_json(CONFIGURE_LITERAL_INPUT).encode("utf-8")
-    ).hexdigest()
+    assert (
+        by_step["configure"]["resolved_input_sha256"]
+        == hashlib.sha256(canonical_json(CONFIGURE_LITERAL_INPUT).encode("utf-8")).hexdigest()
+    )
     configure_result = ledger[(RUN_ID, "configure", ())]["result"]
     assert configure_result.data["result"]["configuration_id"] == LITERAL_CONFIGURATION_ID
     assert clock.waits == [100_000_000]  # the settle delay, through the injected clock
@@ -1478,9 +1520,7 @@ def test_step_deadline_clamped_to_remaining_body_budget(tmp_path: Path) -> None:
     start_ns = clock.now_ns()
     body_deadline_ns = start_ns + 1_000_000
 
-    result = executor.run_body(
-        docs.procedure, run_id=RUN_ID, body_deadline_ns=body_deadline_ns
-    )
+    result = executor.run_body(docs.procedure, run_id=RUN_ID, body_deadline_ns=body_deadline_ns)
 
     # The 1 ms body budget is shorter than every step timeout: the body ends
     # at its deadline and every dispatched deadline is clamped to the budget.
@@ -1523,12 +1563,8 @@ def test_uncertain_operation_is_never_retried(tmp_path: Path) -> None:
     )
 
     assert result.body_outcome == "outcome_unknown"
-    assert any(
-        "measure" in reason and "TRANSPORT_ERROR" in reason for reason in result.reasons
-    )
-    measure_events = [
-        event for event in result.step_events if event["occurrence"][1] == "measure"
-    ]
+    assert any("measure" in reason and "TRANSPORT_ERROR" in reason for reason in result.reasons)
+    measure_events = [event for event in result.step_events if event["occurrence"][1] == "measure"]
     assert len(measure_events) == 1
     # The event mirrors the operation status; the uncertainty lives in the
     # body outcome above.
@@ -1816,9 +1852,7 @@ def test_stg_channel_resolves_output_alias_via_binding(tmp_path: Path) -> None:
     docs = admit()
     executor = _executor_for(docs, plugins, clock)
 
-    executor.run_body(
-        docs.procedure, run_id=RUN_ID, body_deadline_ns=_body_deadline(clock, docs)
-    )
+    executor.run_body(docs.procedure, run_id=RUN_ID, body_deadline_ns=_body_deadline(clock, docs))
 
     inputs = _psu_inputs(psu_calls)
     assert inputs[0]["channel"] == "ch1"  # alias "output" never reaches the device
@@ -1844,9 +1878,7 @@ def test_stg_ref_missing_key_fails_before_dispatch(tmp_path: Path) -> None:
     assert result.reasons[0].startswith("unresolved_reference:")
     assert "nonexistent" in result.reasons[0]
     # configure dispatched; enable — the consuming step — never did
-    assert [request.arguments["action_id"] for request, _ in psu_calls.calls] == [
-        PSU_CONFIGURE
-    ]
+    assert [request.arguments["action_id"] for request, _ in psu_calls.calls] == [PSU_CONFIGURE]
     by_step = _events_by_step(result)
     assert by_step["enable"]["status"] == "error"
     assert by_step["enable"]["error_code"] == "UNRESOLVED_REFERENCE"
@@ -1860,12 +1892,8 @@ def test_stg_issue_mints_fresh_id_per_run(tmp_path: Path) -> None:
     docs = admit()
     executor = _executor_for(docs, plugins, clock)
 
-    executor.run_body(
-        docs.procedure, run_id="run-1", body_deadline_ns=_body_deadline(clock, docs)
-    )
-    executor.run_body(
-        docs.procedure, run_id="run-2", body_deadline_ns=_body_deadline(clock, docs)
-    )
+    executor.run_body(docs.procedure, run_id="run-1", body_deadline_ns=_body_deadline(clock, docs))
+    executor.run_body(docs.procedure, run_id="run-2", body_deadline_ns=_body_deadline(clock, docs))
 
     issued = [
         request.arguments["input"]["configuration_id"]
@@ -2019,12 +2047,11 @@ def test_stale_at_predicate_time_is_execution_error(tmp_path: Path) -> None:
     its assert runs is INVALID evidence — ``execution_error``, never a
     passing assertion and never the false branch.
     """
+
     def mutate(graph: dict[str, Any]) -> None:
         steps = graph["procedure"]["steps"]
         index = next(i for i, step in enumerate(steps) if step["id"] == "voltage")
-        steps.insert(
-            index + 1, {"id": "age-at-assert", "kind": "delay", "duration_ms": 600}
-        )
+        steps.insert(index + 1, {"id": "age-at-assert", "kind": "delay", "duration_ms": 600})
 
     clock = TestClock()
     plugins = _plugins_for(clock)
@@ -2048,9 +2075,7 @@ def test_stale_sample_is_execution_error(tmp_path: Path) -> None:
     def mutate(graph: dict[str, Any]) -> None:
         steps = graph["procedure"]["steps"]
         index = next(i for i, step in enumerate(steps) if step["id"] == "measure")
-        steps.insert(
-            index + 1, {"id": "age", "kind": "delay", "duration_ms": 600}
-        )
+        steps.insert(index + 1, {"id": "age", "kind": "delay", "duration_ms": 600})
 
     clock = TestClock()
     plugins = _plugins_for(clock)
@@ -2134,9 +2159,7 @@ def test_conservative_interval_escape_is_assertion_failed(tmp_path: Path) -> Non
     plugins = _plugins_for(clock)
     psu_calls = _wrapped_psu(plugins)
     # Nominal 5.08 is INSIDE [4.9, 5.1]; the interval [5.03, 5.13] escapes.
-    psu_calls.hook = _override_first_measure(
-        clock, [_stub_variable("voltage", "V", 5.08)]
-    )
+    psu_calls.hook = _override_first_measure(clock, [_stub_variable("voltage", "V", 5.08)])
     docs = admit()
     executor = _executor_for(docs, plugins, clock)
 
@@ -2178,9 +2201,7 @@ def test_if_false_runs_else_branch_only(tmp_path: Path) -> None:
     plugins = _plugins_for(clock)
     psu_calls = _wrapped_psu(plugins)
     # 5.6 ± 0.05 → interval [5.55, 5.65] escapes the branch bounds [0.1, 5.5]
-    psu_calls.hook = _override_first_measure(
-        clock, [_stub_variable("voltage", "V", 5.6)]
-    )
+    psu_calls.hook = _override_first_measure(clock, [_stub_variable("voltage", "V", 5.6)])
     docs = readmit_mutated(tmp_path, mutate)
     executor = _executor_for(docs, plugins, clock)
 
@@ -2204,6 +2225,7 @@ def test_if_side_interval_escape_selects_else_end_to_end(tmp_path: Path) -> None
     the then-branch; the honest conservative one runs else. This is the
     if-side end-to-end twin of the assert-side headline pin.
     """
+
     def mutate(graph: dict[str, Any]) -> None:
         _root_step(graph["procedure"], "check")["predicate"] = {
             "sample": "voltage",
@@ -2244,9 +2266,7 @@ def test_read_parameter_reference_rejected_before_dispatch(tmp_path: Path) -> No
     docs = admit()
     procedure = copy.deepcopy(docs.procedure)
     model = next(step for step in procedure["steps"] if step["id"] == "model")
-    model["parameter"] = {
-        "$stg_ref": {"step": "configure", "pointer": "/configuration_id"}
-    }
+    model["parameter"] = {"$stg_ref": {"step": "configure", "pointer": "/configuration_id"}}
     executor = _executor_for(docs, plugins, clock)
 
     result = executor.run_body(
@@ -2256,9 +2276,7 @@ def test_read_parameter_reference_rejected_before_dispatch(tmp_path: Path) -> No
     assert result.body_outcome == "execution_error"
     assert result.reasons[0].startswith("unresolved_reference:")
     # only the note write reached the controller; the model read never dispatched
-    assert [request.verb for request, _ in controller_calls.calls] == [
-        OperationVerb.WRITE
-    ]
+    assert [request.verb for request, _ in controller_calls.calls] == [OperationVerb.WRITE]
     by_step = _events_by_step(result)
     assert by_step["model"]["error_code"] == "UNRESOLVED_REFERENCE"
 
@@ -2405,9 +2423,7 @@ def test_nested_if_inside_repeat_composes(tmp_path: Path) -> None:
     assert result.body_outcome == "completed"
     assert result.reasons == []
     loop_notes = [
-        event["occurrence"]
-        for event in result.step_events
-        if event["occurrence"][1] == "loop-note"
+        event["occurrence"] for event in result.step_events if event["occurrence"][1] == "loop-note"
     ]
     assert loop_notes == [
         [RUN_ID, "loop-note", [0]],
@@ -2426,6 +2442,7 @@ def test_nested_if_in_repeat_replays_from_shared_ledger(tmp_path: Path) -> None:
     composition is pinned by the test above; the ledger-replay test near the
     top of this section covers root + repeat but no if nested in a repeat.)
     """
+
     def mutate(graph: dict[str, Any]) -> None:
         _widen_check_current(graph)
         _root_step(graph["procedure"], "loop")["steps"].append(
@@ -2446,17 +2463,13 @@ def test_nested_if_in_repeat_replays_from_shared_ledger(tmp_path: Path) -> None:
     executor = _executor_for(docs, plugins, clock, ledger)
     body_deadline_ns = _body_deadline(clock, docs)
 
-    first = executor.run_body(
-        docs.procedure, run_id=RUN_ID, body_deadline_ns=body_deadline_ns
-    )
+    first = executor.run_body(docs.procedure, run_id=RUN_ID, body_deadline_ns=body_deadline_ns)
     assert first.body_outcome == "completed"
     dispatches_after_first = list(psu_calls.calls)
     waits_after_first = list(clock.waits)
     occurrences_after_first = set(ledger)
 
-    second = executor.run_body(
-        docs.procedure, run_id=RUN_ID, body_deadline_ns=body_deadline_ns
-    )
+    second = executor.run_body(docs.procedure, run_id=RUN_ID, body_deadline_ns=body_deadline_ns)
 
     assert second.body_outcome == "completed"
     assert psu_calls.calls == dispatches_after_first  # no physical work repeated
@@ -2497,8 +2510,12 @@ def test_start_run_full_pass_over_pristine_fixture(tmp_path: Path) -> None:
         "sha256": docs.digests["binding"],
     }
     schema = json.loads(
-        (Path(__file__).resolve().parents[2] / "standards" / "execution/0.2.0"
-         / "run-record.schema.json").read_text(encoding="utf-8")
+        (
+            Path(__file__).resolve().parents[2]
+            / "standards"
+            / "execution/0.2.0"
+            / "run-record.schema.json"
+        ).read_text(encoding="utf-8")
     )
     Draft202012Validator(schema).validate(record)
     run = store.get_run(RUN_ID)
@@ -2507,14 +2524,19 @@ def test_start_run_full_pass_over_pristine_fixture(tmp_path: Path) -> None:
 
     events = store.read_events(f"run:{RUN_ID}")
     assert events, "the durable event stream is non-empty"
-    assert [int(event["sequence"]) for event in events] == list(
-        range(1, len(events) + 1)
-    )
+    assert [int(event["sequence"]) for event in events] == list(range(1, len(events) + 1))
     # devices_pinned: the VR-46 run-evidence record (issue #217) the
     # coordinator appends before the body's eight kinds.
     assert {event["kind"] for event in events} == {
         "devices_pinned",
-        "invoke", "read", "write", "delay", "sample", "assert", "if", "repeat",
+        "invoke",
+        "read",
+        "write",
+        "delay",
+        "sample",
+        "assert",
+        "if",
+        "repeat",
     }
 
     assert store.get_active_lease("sim-bench") is None  # the lease was released

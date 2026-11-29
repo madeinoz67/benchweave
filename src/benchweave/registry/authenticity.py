@@ -4,6 +4,7 @@
 PoC scope (spec decision 1): ed25519 detached signatures over original bytes
 behind this interface; TUF role topology belongs to service qualification.
 """
+
 from __future__ import annotations
 
 from collections.abc import Mapping

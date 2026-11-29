@@ -78,9 +78,7 @@ def _configured_shape(version_dir: Path) -> dict[str, Any]:
     """The image-carrying shape: the corpus's own class-logic_analyser
     fixture plus one declared configuration triple (synthetic names)."""
     body: dict[str, Any] = json.loads(
-        (version_dir / "examples" / "class-logic_analyser.json").read_text(
-            encoding="utf-8"
-        )
+        (version_dir / "examples" / "class-logic_analyser.json").read_text(encoding="utf-8")
     )
     body["integration"]["adapter"]["configuration"] = {"files": [dict(TRIPLE)]}
     return body
@@ -153,18 +151,14 @@ def test_bad_id_pattern_refuses() -> None:
     """``id`` uses the corpus snake_case pattern (``^[a-z][a-z0-9_]*$``)."""
     active = _active_otdp_dir()
     body = _configured_shape(active)
-    body["integration"]["adapter"]["configuration"]["files"] = [
-        dict(TRIPLE, id="Bench-Image")
-    ]
+    body["integration"]["adapter"]["configuration"]["files"] = [dict(TRIPLE, id="Bench-Image")]
     assert not _validator_for(active).is_valid(body)
 
 
 def test_bad_sha256_pattern_refuses() -> None:
     active = _active_otdp_dir()
     body = _configured_shape(active)
-    body["integration"]["adapter"]["configuration"]["files"] = [
-        dict(TRIPLE, sha256="not-hex")
-    ]
+    body["integration"]["adapter"]["configuration"]["files"] = [dict(TRIPLE, sha256="not-hex")]
     assert not _validator_for(active).is_valid(body)
 
 
@@ -173,9 +167,7 @@ def test_unknown_key_inside_triple_refuses() -> None:
     shape verbatim, closed."""
     active = _active_otdp_dir()
     body = _configured_shape(active)
-    body["integration"]["adapter"]["configuration"]["files"] = [
-        {**TRIPLE, "description": "extra"}
-    ]
+    body["integration"]["adapter"]["configuration"]["files"] = [{**TRIPLE, "description": "extra"}]
     assert not _validator_for(active).is_valid(body)
 
 

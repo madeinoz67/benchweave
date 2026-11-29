@@ -109,9 +109,7 @@ def test_a_foreign_api_version_refuses(tmp_path: Path) -> None:
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
     inventory["api_version"] = 99
     inventory_path.write_text(json.dumps(inventory, indent=2) + "\n", encoding="utf-8")
-    assert assets.verify_vendored_assets(root) == [
-        "vendored_inventory_api_version:99"
-    ]
+    assert assets.verify_vendored_assets(root) == ["vendored_inventory_api_version:99"]
 
 
 def test_a_directory_entry_under_assets_refuses(tmp_path: Path) -> None:

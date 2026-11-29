@@ -12,6 +12,7 @@ whose id is not ``dev-``-prefixed (or that carries a root), so the
 single-entry ``origin-main`` + ``dev-unsigned`` impersonation is
 structurally impossible, not merely untested.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -122,9 +123,7 @@ def _resolver(
 
 
 def _limits() -> AdmissionLimits:
-    return AdmissionLimits(
-        max_archive_bytes=1_000_000, max_files=100, max_unpacked_bytes=1_000_000
-    )
+    return AdmissionLimits(max_archive_bytes=1_000_000, max_files=100, max_unpacked_bytes=1_000_000)
 
 
 def _approval() -> Approval:

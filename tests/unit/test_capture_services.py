@@ -53,6 +53,7 @@ from benchweave.state.store import Store
 def adapter_permissions(descriptor: dict[str, Any]) -> frozenset[str]:
     return documents_module.adapter_permissions(descriptor)
 
+
 NOW = "2026-09-22T00:00:00Z"
 CONTEXT_KEY = "run-host-1/device-2/session-3"
 
@@ -98,18 +99,14 @@ def a_factory(store: Store, **overrides: Any) -> Any:
     content.put_document(payload, digest, RAW_DESCRIPTOR, "otdp-descriptor", NOW)
     from benchweave.content.capture_store import CaptureStagingStore
 
-    writer = CaptureStagingStore(
-        store, max_capture_bytes=1000, max_dataset_bytes=2000
-    )
+    writer = CaptureStagingStore(store, max_capture_bytes=1000, max_dataset_bytes=2000)
     settings: dict[str, Any] = {
         "descriptor_digest": digest,
         "content": content,
         "writer": writer,
         "clock": lambda: 1.0,
         "wall": CounterClock(),
-        "quota": QuotaLimits(
-            max_dataset_bytes=2000, max_evidence_entries=50, max_event_batch=10
-        ),
+        "quota": QuotaLimits(max_dataset_bytes=2000, max_evidence_entries=50, max_event_batch=10),
         "context_key": CONTEXT_KEY,
     }
     settings.update(overrides)
@@ -120,9 +117,7 @@ def a_factory(store: Store, **overrides: Any) -> Any:
 
 
 def test_adapter_permissions_reads_the_raw_full_form() -> None:
-    assert adapter_permissions(RAW_DESCRIPTOR) == frozenset(
-        {"scoped_transport", "artifact_writer"}
-    )
+    assert adapter_permissions(RAW_DESCRIPTOR) == frozenset({"scoped_transport", "artifact_writer"})
 
 
 @pytest.mark.parametrize(
@@ -157,9 +152,7 @@ def test_the_projected_view_carries_no_integration() -> None:
     )
     view = documents_module._project_full_form("dev-capture", example)
     assert "integration" not in view
-    assert adapter_permissions(example) == frozenset(
-        {"scoped_transport", "artifact_writer"}
-    )
+    assert adapter_permissions(example) == frozenset({"scoped_transport", "artifact_writer"})
 
 
 def test_the_factory_re_derives_the_raw_descriptor_by_pinned_digest(
@@ -209,10 +202,16 @@ def test_without_permission_the_capture_members_are_structurally_absent(
 ) -> None:
     negative = dict(
         RAW_DESCRIPTOR,
-        integration={"mode": "adapter", "adapter": {
-            "entry_point": "x:y", "api_version": "1.1", "version": "1.0.0",
-            "dependencies": [], "permissions": ["scoped_transport"],
-        }},
+        integration={
+            "mode": "adapter",
+            "adapter": {
+                "entry_point": "x:y",
+                "api_version": "1.1",
+                "version": "1.0.0",
+                "dependencies": [],
+                "permissions": ["scoped_transport"],
+            },
+        },
     )
     payload = json.dumps(negative, sort_keys=True).encode()
     digest = hashlib.sha256(payload).hexdigest()
@@ -307,9 +306,7 @@ def test_transport_delegates_or_refuses_loudly(store: Store) -> None:
 def test_the_bundle_drives_the_writer_and_builds_the_manifest(store: Store) -> None:
     bundle, controller = a_factory(store)
     assert controller is not None
-    controller.open_capture(
-        capture_id="cap-1", fmt="waveform_f64le", sample_count=2, max_bytes=16
-    )
+    controller.open_capture(capture_id="cap-1", fmt="waveform_f64le", sample_count=2, max_bytes=16)
     import asyncio
 
     asyncio.run(bundle.artifact_append("cap-1", b"\x01" * 8, context=None))
@@ -343,9 +340,7 @@ def test_the_bundle_drives_the_writer_and_builds_the_manifest(store: Store) -> N
 def test_finalise_validates_the_adapter_metadata(store: Store) -> None:
     bundle, controller = a_factory(store)
     assert controller is not None
-    controller.open_capture(
-        capture_id="cap-1", fmt="raw_binary", sample_count=None, max_bytes=16
-    )
+    controller.open_capture(capture_id="cap-1", fmt="raw_binary", sample_count=None, max_bytes=16)
     import asyncio
 
     asyncio.run(bundle.artifact_append("cap-1", b"\x01" * 16, context=None))
@@ -364,9 +359,7 @@ def test_finalise_validates_the_adapter_metadata(store: Store) -> None:
 def seeded_controller(store: Store) -> tuple[Any, Any, Store]:
     bundle, controller = a_factory(store)
     assert controller is not None
-    controller.open_capture(
-        capture_id="cap-1", fmt="raw_binary", sample_count=None, max_bytes=32
-    )
+    controller.open_capture(capture_id="cap-1", fmt="raw_binary", sample_count=None, max_bytes=32)
     return bundle, controller, store
 
 
@@ -428,15 +421,9 @@ def test_abort_of_an_unopened_capture_writes_nothing(store: Store) -> None:
 def test_sweep_open_aborts_still_open_captures(store: Store) -> None:
     bundle, controller = a_factory(store)
     assert controller is not None
-    controller.open_capture(
-        capture_id="cap-a", fmt="raw_binary", sample_count=None, max_bytes=16
-    )
-    controller.open_capture(
-        capture_id="cap-b", fmt="raw_binary", sample_count=None, max_bytes=16
-    )
-    controller.open_capture(
-        capture_id="cap-c", fmt="raw_binary", sample_count=None, max_bytes=16
-    )
+    controller.open_capture(capture_id="cap-a", fmt="raw_binary", sample_count=None, max_bytes=16)
+    controller.open_capture(capture_id="cap-b", fmt="raw_binary", sample_count=None, max_bytes=16)
+    controller.open_capture(capture_id="cap-c", fmt="raw_binary", sample_count=None, max_bytes=16)
     import asyncio
 
     asyncio.run(bundle.artifact_append("cap-b", b"\x01" * 8, context=None))
@@ -449,9 +436,7 @@ def test_sweep_open_aborts_still_open_captures(store: Store) -> None:
         "cap-b",
         "cap-c",
     }
-    staged = store.connection.execute(
-        "SELECT COUNT(*) FROM capture_staging"
-    ).fetchone()[0]
+    staged = store.connection.execute("SELECT COUNT(*) FROM capture_staging").fetchone()[0]
     assert staged == 0
 
 
@@ -459,9 +444,7 @@ def test_sweep_open_aborts_still_open_captures(store: Store) -> None:
 
 
 def test_quota_limits_grow_the_two_fields_with_hint_defaults() -> None:
-    limits = QuotaLimits(
-        max_dataset_bytes=2000, max_evidence_entries=50, max_event_batch=10
-    )
+    limits = QuotaLimits(max_dataset_bytes=2000, max_evidence_entries=50, max_event_batch=10)
     assert limits.max_capture_bytes == 16 * 1024 * 1024
     assert limits.max_subscriptions == 16
 

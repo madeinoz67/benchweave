@@ -96,9 +96,7 @@ from .manifest import (
 #: (the R5 leading-zero refusal), the ``-dev`` suffix, a literal ``@``, and a
 #: full 40-hex git sha — the label is the human-readable half, the sha is
 #: the address (VR-29: the pin records content identity, not only a label).
-OPT_IN_PATTERN = (
-    r"^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)-dev@[0-9a-f]{40}$"
-)
+OPT_IN_PATTERN = r"^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)-dev@[0-9a-f]{40}$"
 _OPT_IN_SHAPE = re.compile(OPT_IN_PATTERN)
 
 #: The constraints document's validating schema — gateway machinery, inline
@@ -194,9 +192,7 @@ LOCK_V2_SCHEMA: dict[str, Any] = {
                     {
                         "if": {"properties": {"stage": {"const": "released"}}},
                         "then": {
-                            "properties": {
-                                "version": {"pattern": r"^(?:\d+\.)+\d+$"}
-                            },
+                            "properties": {"version": {"pattern": r"^(?:\d+\.)+\d+$"}},
                             "not": {
                                 "anyOf": [
                                     {"required": ["git_sha"]},
@@ -470,25 +466,19 @@ def derive_move_to(row: StandardPolicy, served: Iterable[str], pin: str) -> Move
         # twin-pinned shape): its label is guidance, and a fallback that
         # names no servable target is not a downgrade claim.
         downgrade=(
-            not guidance_only
-            and pin_order is not None
-            and version_tuple(version) < pin_order
+            not guidance_only and pin_order is not None and version_tuple(version) < pin_order
         ),
         guidance_only=guidance_only,
     )
 
 
-def _move_to(
-    policy: Any, row: StandardPolicy, root: Path, standard_id: str, pin: str
-) -> MoveTo:
+def _move_to(policy: Any, row: StandardPolicy, root: Path, standard_id: str, pin: str) -> MoveTo:
     """The root-shaped wrapper: the repo tree's served set, derived."""
     served = served_versions(policy, root, standard_id)
     return derive_move_to(row, served, pin)
 
 
-def _vr37(
-    policy: Any, standard_id: str, version: str, row: StandardPolicy, root: Path
-) -> str:
+def _vr37(policy: Any, standard_id: str, version: str, row: StandardPolicy, root: Path) -> str:
     """The five VR-37 fields inline: standard, pinned, supported, move-to, note.
 
     ``migration`` is the move-to version's from-predecessor note pointer
@@ -510,9 +500,7 @@ def _vr37(
     )
 
 
-def classify_pin(
-    policy: Any, root: Path, standard_id: str, version: str
-) -> PinClassification:
+def classify_pin(policy: Any, root: Path, standard_id: str, version: str) -> PinClassification:
     """Classify one pin against the policy block and the retained tree.
 
     Yanked/retired/unknown are three answers, one comparator (design §1.1):
@@ -536,7 +524,7 @@ def classify_pin(
         raise StandardsError(
             f"dev_pin_unsupported: {standard_id} {version} names a dev head — the "
             "interval block never carries one; author a content-addressed opt-in "
-            "(opt_in entry \"<target>-dev@<git-sha>\" in contracts/constraints.json, "
+            '(opt_in entry "<target>-dev@<git-sha>" in contracts/constraints.json, '
             "or pin --opt-in) instead; "
             f"{_vr37(policy, standard_id, version, row, root)}"
         )
@@ -595,9 +583,7 @@ def parse_opt_in(value: object, where: str = "opt_in") -> tuple[str, str]:
     in any stored document.
     """
     if not isinstance(value, str):
-        raise StandardsError(
-            f"constraint_document_invalid: {where}: {value!r} is not a string"
-        )
+        raise StandardsError(f"constraint_document_invalid: {where}: {value!r} is not a string")
     if "^" in value or "~" in value:
         raise StandardsError(
             f"constraint_syntax_unexpanded: {where}: {value!r} — caret sugar is "
@@ -664,7 +650,7 @@ def load_constraints(package: Path) -> Constraints:
             raise StandardsError(
                 f"dev_pin_unsupported: {identifier}: {value!r} — the interval "
                 "block never carries a dev pin; author a content-addressed "
-                "opt-in (opt_in entry \"<target>-dev@<git-sha>\") instead"
+                'opt-in (opt_in entry "<target>-dev@<git-sha>") instead'
             )
         parse_interval(value)  # sugar + grammar refusals, before the schema
     for identifier, value in sorted(raw_opt_in.items()):
@@ -845,8 +831,7 @@ def _stored_version(value: object, where: str) -> str:
         )
     if VERSION_PATTERN.fullmatch(value) is None and _DEV_LABEL.fullmatch(value) is None:
         raise StandardsError(
-            f"lock_document_invalid: {where}: {value!r} is not pure semver or a "
-            "<target>-dev label"
+            f"lock_document_invalid: {where}: {value!r} is not pure semver or a <target>-dev label"
         )
     return value
 
@@ -1140,7 +1125,8 @@ def row_digest(
     """
     prefix = f"{standard_id}/{version}/"
     pairs = sorted(
-        pair for pair in (rows if rows is not None else _corpus_rows(root))
+        pair
+        for pair in (rows if rows is not None else _corpus_rows(root))
         if pair[0].startswith(prefix)
     )
     if not pairs:
@@ -1264,9 +1250,7 @@ def _resolve_dev_pin(
             )
         files[relative.removeprefix(prefix + "/")] = hashlib.sha256(raw).hexdigest()
     missing = [
-        relative
-        for relative in head.normative
-        if relative.removeprefix(prefix + "/") not in files
+        relative for relative in head.normative if relative.removeprefix(prefix + "/") not in files
     ]
     if missing:
         raise StandardsError(
@@ -1290,8 +1274,7 @@ def _dev_adapter_api(root: Path, dev: DevResolution) -> str:
     )
     if raw is None:
         raise StandardsError(
-            f"adapter_api_unresolved: otdp@{dev.version} has no descriptor "
-            f"schema at {dev.git_sha}"
+            f"adapter_api_unresolved: otdp@{dev.version} has no descriptor schema at {dev.git_sha}"
         )
     schema = json.loads(raw)
     try:
@@ -1345,8 +1328,7 @@ def adapter_api_for(
         ) from None
     if not isinstance(const, str):
         raise StandardsError(
-            f"adapter_api_unresolved: api_version const is not a string in "
-            f"standards/{relative}"
+            f"adapter_api_unresolved: api_version const is not a string in standards/{relative}"
         )
     return const
 
@@ -1420,9 +1402,7 @@ def otdp_file_map(
             "corpus-pin them, or extend the prior map deliberately"
         )
     if not mapping:
-        raise StandardsError(
-            f"version_directory_absent: standards/otdp/{version} carries no files"
-        )
+        raise StandardsError(f"version_directory_absent: standards/otdp/{version} carries no files")
     return mapping
 
 
@@ -1530,9 +1510,7 @@ def resolve_package(
             label, sha = parse_opt_in(
                 constraints.opt_in[standard_id], where=f"opt_in.{standard_id}"
             )
-            dev_resolutions[standard_id] = _resolve_dev_pin(
-                root, policy, standard_id, label, sha
-            )
+            dev_resolutions[standard_id] = _resolve_dev_pin(root, policy, standard_id, label, sha)
             resolved[standard_id] = label
             stages[standard_id] = "dev"
             provenance[standard_id] = SelectionProvenance(
@@ -1625,17 +1603,13 @@ def resolve_package(
         file_map = {name: digest for name, digest in dev.files.items() if "/" not in name}
     else:
         if not (root / "standards" / "otdp" / otdp_version).is_dir():
-            raise StandardsError(
-                f"version_directory_absent: standards/otdp/{otdp_version}"
-            )
+            raise StandardsError(f"version_directory_absent: standards/otdp/{otdp_version}")
         adapter_api = adapter_api_for(root, otdp_version, rows)
         file_map = otdp_file_map(root, otdp_version, prior.file_map, rows)
     dev_ids = frozenset(dev_resolutions)
     violations = _cross_violations(root, resolved, adapter_api, dev_ids)
     if violations:
-        raise StandardsError(
-            "cross_constraint_violation: " + "; ".join(violations)
-        )
+        raise StandardsError("cross_constraint_violation: " + "; ".join(violations))
     lock_rows: list[dict[str, Any]] = []
     for standard_id in sorted(resolved):
         if stages[standard_id] == "dev":
@@ -1675,9 +1649,7 @@ def resolve_package(
     }
     error = next(iter(_validator("lock-v2", LOCK_V2_SCHEMA).iter_errors(document)), None)
     if error is not None:
-        raise StandardsError(
-            f"lock_document_invalid: {error.json_path}: {error.message}"
-        )
+        raise StandardsError(f"lock_document_invalid: {error.json_path}: {error.message}")
     return Resolution(
         document=document,
         raw=canonical_json(document),
@@ -1771,14 +1743,10 @@ def list_lines(root: Path) -> list[str]:
                 "pins are content-addressed opt-in, never auto-selected)"
             )
         lines.append(f"  retained {', '.join(retained_versions(root, entry.id)) or '—'}")
-        lines.append(
-            f"  carried {', '.join(carried_versions(policy, root, entry.id)) or '—'}"
-        )
+        lines.append(f"  carried {', '.join(carried_versions(policy, root, entry.id)) or '—'}")
         lines.append(f"  served {', '.join(served_versions(policy, root, entry.id)) or '—'}")
         for record in row.yanked:
-            lines.append(
-                f"  yanked {record.version} ({record.reason}; since {record.since})"
-            )
+            lines.append(f"  yanked {record.version} ({record.reason}; since {record.since})")
         if row.retired:
             lines.append(f"  retired {', '.join(row.retired)}")
     return lines
@@ -1825,8 +1793,7 @@ def why_lines(root: Path, package: Path) -> list[str]:
         lines.append(f"  prior {prior.rows.get(standard_id) or 'absent'}")
         if prov.rung == RUNG_PRIOR_RETAINED:
             lines.append(
-                f"  retained: {prov.prior_version} still satisfies the interval "
-                "and classifies"
+                f"  retained: {prov.prior_version} still satisfies the interval and classifies"
             )
         elif prov.rung == RUNG_PRECISE_OVERRIDE:
             lines.append("  precise override: the upgrade --precise target, classified")
@@ -1853,9 +1820,7 @@ def why_lines(root: Path, package: Path) -> list[str]:
             )
     for warning in resolution.warnings:
         lines.append(f"warning {warning}")
-    resolved_map = {
-        str(row["id"]): str(row["version"]) for row in resolution.document["standards"]
-    }
+    resolved_map = {str(row["id"]): str(row["version"]) for row in resolution.document["standards"]}
     diverged = sorted(
         standard_id
         for standard_id in set(prior.rows) | set(resolved_map)
@@ -1973,9 +1938,7 @@ def _dev_head_state(root: Path, resolution: Resolution) -> None:
                     )
 
 
-def _scissors(
-    prior: PriorLock, resolution: Resolution, revision: str | None
-) -> list[str]:
+def _scissors(prior: PriorLock, resolution: Resolution, revision: str | None) -> list[str]:
     """Fold F4 (revision scissors), WRITE PATH ONLY: same-version digest
     motion against the prior map refuses unless ``--revision`` records the
     motion's revision; additions are not motion and carry the
@@ -1989,9 +1952,7 @@ def _scissors(
     beside it would be ceremony, not evidence.
     """
     lines: list[str] = []
-    derived = {
-        str(name): str(digest) for name, digest in resolution.document["sha256"].items()
-    }
+    derived = {str(name): str(digest) for name, digest in resolution.document["sha256"].items()}
     additions = sorted(name for name in derived if name not in prior.file_map)
     if additions:
         lines.append(
@@ -2124,8 +2085,5 @@ def upgrade_lock(root: Path, package: Path, standard_id: str, precise: str) -> l
     write_lock(package, resolution.raw)
     before = prior.rows.get(standard_id)
     lines = [*resolution.warnings, *_scissors(prior, resolution, None)]
-    lines.append(
-        f"{standard_id}: {before or 'unpinned'} -> {precise}; "
-        "migration guidance pending"
-    )
+    lines.append(f"{standard_id}: {before or 'unpinned'} -> {precise}; migration guidance pending")
     return lines

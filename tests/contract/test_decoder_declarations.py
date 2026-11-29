@@ -74,9 +74,7 @@ def _minimal_declaration() -> dict[str, Any]:
             {"id": "width", "default": 8},
         ],
         "annotations": [{"id": "frame", "label": "Frame"}],
-        "annotation_rows": [
-            {"id": "frames", "label": "Frames", "annotation_ids": ["frame"]}
-        ],
+        "annotation_rows": [{"id": "frames", "label": "Frames", "annotation_ids": ["frame"]}],
     }
 
 
@@ -187,9 +185,7 @@ def test_declarations_are_pinned_by_the_example_descriptor() -> None:
     import hashlib
 
     descriptor = json.loads(
-        (_active_otdp_dir() / "examples" / "class-logic_analyser.json").read_text(
-            encoding="utf-8"
-        )
+        (_active_otdp_dir() / "examples" / "class-logic_analyser.json").read_text(encoding="utf-8")
     )
     pins = descriptor.get("decoders", [])
     assert {pin["id"] for pin in pins} == {
@@ -199,9 +195,7 @@ def test_declarations_are_pinned_by_the_example_descriptor() -> None:
         "uart",
     }
     for pin in pins:
-        pinned_bytes = (
-            _active_otdp_dir() / "examples" / pin["path"]
-        ).read_bytes()
+        pinned_bytes = (_active_otdp_dir() / "examples" / pin["path"]).read_bytes()
         assert hashlib.sha256(pinned_bytes).hexdigest() == pin["sha256"], pin["id"]
         document = json.loads(pinned_bytes)
         assert document["id"] == pin["id"]
@@ -213,21 +207,18 @@ def test_decode_annotated_vector_classes_resolve_per_pin() -> None:
     decoder the vector names — the corpus evidence a generic renderer needs
     zero decoder-specific code to draw every declared row."""
     examples = _active_otdp_dir() / "examples"
-    descriptor = json.loads(
-        (examples / "class-logic_analyser.json").read_text(encoding="utf-8")
-    )
+    descriptor = json.loads((examples / "class-logic_analyser.json").read_text(encoding="utf-8"))
     declarations = {
         pin["id"]: json.loads((examples / pin["path"]).read_text(encoding="utf-8"))
         for pin in descriptor["decoders"]
     }
-    vectors = json.loads(
-        (examples / "class-action-vectors.json").read_text(encoding="utf-8")
-    )["vectors"]
+    vectors = json.loads((examples / "class-action-vectors.json").read_text(encoding="utf-8"))[
+        "vectors"
+    ]
     annotated = [
         v
         for v in vectors
-        if v["request"]["arguments"]["action_id"]
-        == "otdp.logic_analyser.decode_annotated/1.0.0"
+        if v["request"]["arguments"]["action_id"] == "otdp.logic_analyser.decode_annotated/1.0.0"
     ]
     assert annotated, "no decode_annotated vectors in the corpus"
     for vector in annotated:
@@ -241,15 +232,11 @@ def test_decode_annotated_vector_classes_resolve_per_pin() -> None:
         class_variable = next(
             variable for variable in dataset["variables"] if variable["id"] == "class"
         )
-        unresolved = [
-            value for value in class_variable["values"] if value not in annotation_ids
-        ]
+        unresolved = [value for value in class_variable["values"] if value not in annotation_ids]
         assert not unresolved, (vector["id"], unresolved)
         context = dataset.get("context", {})
         assert context.get("decoder_id") == f"{decoder}/{declaration['version']}"
-        assert context.get("channel_map") == vector["request"]["arguments"]["input"][
-            "channel_map"
-        ]
+        assert context.get("channel_map") == vector["request"]["arguments"]["input"]["channel_map"]
 
 
 def test_per_pin_descriptor_exactness_across_the_bump() -> None:

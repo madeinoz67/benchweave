@@ -78,8 +78,19 @@ class HookCensus(HTMLParser):
     is PLACEMENT-AWARE (the refute fold's F1: a count-conserving move of
     a hook onto the wrong element is a structural lie, not a pass)."""
 
-    VOID = {"meta", "br", "img", "input", "hr", "link", "line", "rect",
-            "path", "pattern", "polyline"}
+    VOID = {
+        "meta",
+        "br",
+        "img",
+        "input",
+        "hr",
+        "link",
+        "line",
+        "rect",
+        "path",
+        "pattern",
+        "polyline",
+    }
 
     def __init__(
         self,
@@ -89,25 +100,19 @@ class HookCensus(HTMLParser):
     ) -> None:
         super().__init__()
         self.hooks = hooks
-        self.containers = (
-            dict(PLACEMENT_CONTAINER) if containers is None else dict(containers)
-        )
+        self.containers = dict(PLACEMENT_CONTAINER) if containers is None else dict(containers)
         self.idiom_classes = idiom_classes
         self.counts: dict[str, dict[str, int]] = {}
         #: (theme, hook, tag, ancestors) per hook occurrence, where each
         #: ancestor is the (tag, class-tuple) pair from the open stack.
-        self.placements: list[
-            tuple[str, str, str, tuple[tuple[str, tuple[str, ...]], ...]]
-        ] = []
+        self.placements: list[tuple[str, str, str, tuple[tuple[str, tuple[str, ...]], ...]]] = []
         #: elements carrying the "control" class (the staged-output card)
         #: and any hook they carry — the cannot_derive surface.
         self.control_hooks: list[tuple[str, str, tuple[str, ...]]] = []
         #: (theme, tag, classes, bw-prefixed classes carried) per element
         #: carrying an idiom class — a non-contract idiom surface must
         #: carry NO `bw-` hook (the L13 arm).
-        self.idiom_surfaces: list[
-            tuple[str, str, tuple[str, ...], tuple[str, ...]]
-        ] = []
+        self.idiom_surfaces: list[tuple[str, str, tuple[str, ...], tuple[str, ...]]] = []
         self._theme: str | None = None
         self._stack: list[tuple[str, tuple[str, ...]]] = []
 
@@ -125,9 +130,7 @@ class HookCensus(HTMLParser):
             for hook in self.hooks:
                 if hook in class_set:
                     self.counts[self._theme][hook] += 1
-                    self.placements.append(
-                        (self._theme, hook, tag, tuple(self._stack))
-                    )
+                    self.placements.append((self._theme, hook, tag, tuple(self._stack)))
             if "control" in class_set:
                 self.control_hooks.append(
                     (
@@ -155,9 +158,7 @@ class HookCensus(HTMLParser):
             self._stack.pop()
 
 
-def hook_census(
-    mockup: Path, hooks: tuple[str, ...] = HOOKS
-) -> dict[str, dict[str, int]]:
+def hook_census(mockup: Path, hooks: tuple[str, ...] = HOOKS) -> dict[str, dict[str, int]]:
     """The per-theme hook counts of one class mockup, over the hook
     family set that mockup's class carries (the default is the readings
     classes' shared set)."""
@@ -197,9 +198,7 @@ def family_profile_ids(corpus: Path) -> list[str]:
     profile_ids: list[str] = []
     for path in sorted(root.glob("class-*.json")):
         document = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(document, dict) and str(
-            document.get("profile_id", "")
-        ).startswith("otdp."):
+        if isinstance(document, dict) and str(document.get("profile_id", "")).startswith("otdp."):
             profile_ids.append(str(document["profile_id"]))
     return profile_ids
 
@@ -265,9 +264,7 @@ def _emitted_identifier_owners(
         for layout_page in item.get("layouts", []):
             emit(
                 "layout-page",
-                f"{slug}-{layout_page['page_id']}"
-                if slug
-                else str(layout_page["page_id"]),
+                f"{slug}-{layout_page['page_id']}" if slug else str(layout_page["page_id"]),
             )
         for urn in item.get("expect", {}).get("controls", {}):
             emit("control-urn", str(urn))
@@ -284,9 +281,7 @@ def composition_findings(references: list[dict[str, Any]]) -> list[str]:
     duplicate control identifier no prefixing can separate). Sorted, so
     a refusal is byte-stable across runs."""
     findings: list[str] = []
-    for (kind, identifier), emitters in sorted(
-        _emitted_identifier_owners(references).items()
-    ):
+    for (kind, identifier), emitters in sorted(_emitted_identifier_owners(references).items()):
         if len(emitters) > 1:
             findings.append(
                 f"{kind} {identifier!r} is emitted by both "

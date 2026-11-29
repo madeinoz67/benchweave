@@ -171,9 +171,7 @@ async def _identify(
         # M6 (fold): the raw byte, never FrameType(x).name -- an
         # out-of-enum reply type would raise ValueError here and mask
         # the NegotiationFailed the caller needs.
-        raise NegotiationFailed(
-            f"identify answered type {reply.type:#04x}, not IDENTIFY_RSP"
-        )
+        raise NegotiationFailed(f"identify answered type {reply.type:#04x}, not IDENTIFY_RSP")
     return codec.parse_identify(reply.payload)
 
 
@@ -272,9 +270,7 @@ async def _attempt_v2(
         return await _fallback(
             services, parser, context, identify, events, reopen=reopen, switched=True, reason=exc
         )
-    return NegotiationResult(
-        baud=target_baud, slim=True, identify=identify, events=events
-    )
+    return NegotiationResult(baud=target_baud, slim=True, identify=identify, events=events)
 
 
 async def _fallback(
@@ -293,9 +289,7 @@ async def _fallback(
     recorded as ``legacy_confirm: unresolved`` — the fallback still
     reports)."""
     unresolved = False
-    events.append(
-        _event("v2_attempt", "fallback", f"{type(reason).__name__}: {reason}")
-    )
+    events.append(_event("v2_attempt", "fallback", f"{type(reason).__name__}: {reason}"))
     if switched:
         # M10 (fold): the fallback is surfaced even when the reopen
         # itself fails; the link is then unresolved, never a fictional
@@ -304,19 +298,13 @@ async def _fallback(
             await reopen(codec.SUPPORTED_BAUDS[0])
             events.append(_event("baud_switch", "reverted", "host reopened at 2 Mbps"))
         except Exception as exc:
-            events.append(
-                _event("baud_switch", "reverted_failed", f"{type(exc).__name__}: {exc}")
-            )
+            events.append(_event("baud_switch", "reverted_failed", f"{type(exc).__name__}: {exc}"))
             unresolved = True
     try:
         confirm = await _identify(services, parser, context)
-        events.append(
-            _event("legacy_confirm", "ok", f"proto {confirm.proto_version}")
-        )
+        events.append(_event("legacy_confirm", "ok", f"proto {confirm.proto_version}"))
     except Exception as exc:
-        events.append(
-            _event("legacy_confirm", "unresolved", f"{type(exc).__name__}: {exc}")
-        )
+        events.append(_event("legacy_confirm", "unresolved", f"{type(exc).__name__}: {exc}"))
         if switched:
             unresolved = True  # M8 (fold): the device may sit at the switched baud
     return NegotiationResult(

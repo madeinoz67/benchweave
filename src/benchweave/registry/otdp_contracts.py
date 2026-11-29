@@ -204,9 +204,7 @@ def _probe_runtime_schemas(
             roots.append((f"{catalog[0]}:{action_id}:output", spec["output_schema"]))
     if measurement is not None:
         defs = measurement[1].get("$defs", {})
-        roots.append(
-            (f"{measurement[0]}:dataset", {"$ref": "#/$defs/dataset", "$defs": defs})
-        )
+        roots.append((f"{measurement[0]}:dataset", {"$ref": "#/$defs/dataset", "$defs": defs}))
     for label, schema in roots:
         refs: list[str] = []
         _walk_refs(schema, refs)
@@ -219,9 +217,7 @@ def _probe_runtime_schemas(
             try:
                 resolver.lookup(ref)
             except Unresolvable:
-                raise ActivationRejected(
-                    f"contract_ref_unresolvable: {label}: {ref}"
-                ) from None
+                raise ActivationRejected(f"contract_ref_unresolvable: {label}: {ref}") from None
 
 
 def probe_descriptor_constraints(descriptor: dict[str, Any]) -> None:
@@ -346,12 +342,8 @@ def resolve_otdp_contracts(
     actions: dict[str, CompiledAction] = {}
     for action_id, spec in catalog[1].get("actions", {}).items():
         actions[action_id] = CompiledAction(
-            input_validator=Draft202012Validator(
-                spec["input_schema"], registry=registry
-            ),
-            output_validator=Draft202012Validator(
-                spec["output_schema"], registry=registry
-            ),
+            input_validator=Draft202012Validator(spec["input_schema"], registry=registry),
+            output_validator=Draft202012Validator(spec["output_schema"], registry=registry),
             side_effect=str(spec["side_effect"]),
             lifecycle=str(spec["lifecycle"]),
         )

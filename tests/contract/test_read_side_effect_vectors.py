@@ -69,9 +69,7 @@ def _amended_shape(version_dir: Path) -> dict[str, Any]:
     only the two layers S20 connects.
     """
     body: dict[str, Any] = json.loads(
-        (version_dir / "examples" / "reference-controller.json").read_text(
-            encoding="utf-8"
-        )
+        (version_dir / "examples" / "reference-controller.json").read_text(encoding="utf-8")
     )
     for parameter in body["parameters"]:
         if parameter["name"] in ("battery_voltage", "led_state"):

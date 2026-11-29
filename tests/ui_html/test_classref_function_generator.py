@@ -102,18 +102,14 @@ def _function_generator_census() -> dict[str, dict[str, int]]:
     return hook_census(MOCKUP, hooks=FUNCTION_GENERATOR_HOOKS)
 
 
-def _source_channels(
-    reference: dict[str, Any], descriptor: dict[str, Any]
-) -> list[dict[str, Any]]:
+def _source_channels(reference: dict[str, Any], descriptor: dict[str, Any]) -> list[dict[str, Any]]:
     """The channels the reference's outputs slot resolves — the role the
     SLOT names (never a literal role string here), declaration order."""
     where_role = str(reference["slots"]["outputs"]["where_role"])
     return [c for c in descriptor["channels"] if str(c["role"]) == where_role]
 
 
-def _structural_counters(
-    reference: dict[str, Any], descriptor: dict[str, Any]
-) -> dict[str, int]:
+def _structural_counters(reference: dict[str, Any], descriptor: dict[str, Any]) -> dict[str, int]:
     """The closed counter set over (reference x fixture): every counter is
     an expression over the fixture's declared channels and their declared
     quantities — never a count imported from the mockup."""
@@ -149,15 +145,11 @@ def _configure_schema(descriptor: dict[str, Any]) -> dict[str, Any]:
         "dict[str, Any]",
         catalog["actions"][CONFIGURE_ACTION]["input_schema"],
     )
-    constraints = descriptor["actions"][CONFIGURE_ACTION].get(
-        "input_constraints", {}
-    )
+    constraints = descriptor["actions"][CONFIGURE_ACTION].get("input_constraints", {})
     constraint_fields = constraints.get("properties", {})
     if not constraint_fields:
         return schema
-    effective = cast(
-        "dict[str, Any]", json.loads(json.dumps(schema))
-    )
+    effective = cast("dict[str, Any]", json.loads(json.dumps(schema)))
     effective.setdefault("properties", {}).update(constraint_fields)
     return effective
 
@@ -178,9 +170,7 @@ def _expected_conditional_notes(descriptor: dict[str, Any]) -> dict[str, str]:
     notes: dict[str, str] = {}
     for condition in schema.get("allOf", []):
         required = condition.get("then", {}).get("required", [])
-        function_clause = condition.get("if", {}).get("properties", {}).get(
-            "function", {}
-        )
+        function_clause = condition.get("if", {}).get("properties", {}).get("function", {})
         if "enum" in function_clause:
             wording = " or ".join(str(v) for v in function_clause["enum"])
         elif "const" in function_clause:
@@ -274,8 +264,7 @@ def test_every_hook_sits_on_its_contract_root_and_container() -> None:
             # the stack at recording time holds ANCESTORS only (the
             # current element is appended after the hook check)
             assert any(
-                container in ancestor_classes
-                for _ancestor_tag, ancestor_classes in ancestors
+                container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
             ), (theme, hook, container)
     # the idiom surfaces: present (the mockup paints them) and hook-free
     assert parser.idiom_surfaces, "the census recorded no idiom surfaces"
@@ -321,8 +310,7 @@ def test_the_count_conserving_move_of_the_table_hook_reds_placement() -> None:
         root_ok = tag == PLACEMENT_TAG[hook]
         container = parser.containers.get(hook)
         container_ok = container is None or any(
-            container in ancestor_classes
-            for _ancestor_tag, ancestor_classes in ancestors
+            container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
         )
         if not (root_ok and container_ok):
             reds += 1
@@ -345,21 +333,13 @@ def test_a_reverse_planted_hook_on_each_idiom_surface_reds(
     countable hook occurrence beyond the families the census counts, or
     conserves them exactly)."""
     html = MOCKUP.read_text(encoding="utf-8")
-    planted = html.replace(
-        f'class="{idiom_class}', f'class="{idiom_class} bw-data-table', 1
-    )
+    planted = html.replace(f'class="{idiom_class}', f'class="{idiom_class} bw-data-table', 1)
     if planted == html:
-        planted = html.replace(
-            f' {idiom_class}"', f' {idiom_class} bw-data-table"', 1
-        )
+        planted = html.replace(f' {idiom_class}"', f' {idiom_class} bw-data-table"', 1)
     assert planted != html, f"the plant must change the mockup bytes ({idiom_class})"
     parser = _census_of(planted)
     assert parser.idiom_surfaces, "the census recorded no idiom surfaces"
-    carried = [
-        bw
-        for _theme, _tag, _classes, hooks in parser.idiom_surfaces
-        for bw in hooks
-    ]
+    carried = [bw for _theme, _tag, _classes, hooks in parser.idiom_surfaces for bw in hooks]
     assert carried, "the planted idiom surface must carry the reverse-planted hook"
 
 
@@ -518,15 +498,9 @@ def test_the_upload_less_descriptor_still_selects_the_reference() -> None:
     assert selected is not None and len(selected) == 1
     assert selected[0]["profile_id"] == "otdp.function_generator/1.0.0"
 
-    full = json.loads(
-        derive_attachment(
-            DESCRIPTOR.read_bytes(), corpus=corpus_root()
-        ).manifest_raw
-    )
+    full = json.loads(derive_attachment(DESCRIPTOR.read_bytes(), corpus=corpus_root()).manifest_raw)
     reduced = json.loads(
-        derive_attachment(
-            json.dumps(fixture).encode(), corpus=corpus_root()
-        ).manifest_raw
+        derive_attachment(json.dumps(fixture).encode(), corpus=corpus_root()).manifest_raw
     )
     for manifest, label in ((full, "declared"), (reduced, "upload-less")):
         assert [page["id"] for page in manifest["pages"]] == [
@@ -555,11 +529,7 @@ def test_the_settings_field_rows_derive_from_the_catalog_schema() -> None:
     schema = _configure_schema(fixture)
     expected_rows = {
         name: (
-            "selection"
-            if "enum" in prop
-            else "text"
-            if prop.get("type") == "string"
-            else "numeric"
+            "selection" if "enum" in prop else "text" if prop.get("type") == "string" else "numeric"
         )
         for name, prop in schema["properties"].items()
         if name not in _TABLE_EXCLUDED_FIELDS
@@ -647,9 +617,7 @@ def test_the_class_page_census_entry_is_registered() -> None:
     """The page rides the PATTERNS census: kind class-page on the
     class-configuration page, row-keyed to the family's
     function_generator reference, fixture the configuration page."""
-    entry = next(
-        e for e in patterns.PATTERNS if e.page == "class-configuration"
-    )
+    entry = next(e for e in patterns.PATTERNS if e.page == "class-configuration")
     assert entry.kind == "class-page"
     assert entry.row_id == "plugin-ui-class-reference::class-function_generator"
     assert entry.fixture_id == "configuration"

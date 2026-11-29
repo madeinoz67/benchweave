@@ -41,8 +41,7 @@ def _measurement() -> dict[str, Any]:
 
     manifest = importlib.import_module("benchweave.standards.manifest")
     active = next(
-        entry.version for entry in manifest.load_manifest(_REPO).standards
-        if entry.id == "otdp"
+        entry.version for entry in manifest.load_manifest(_REPO).standards if entry.id == "otdp"
     )
     measurement: dict[str, Any] = json.loads(
         (_REPO / "standards" / "otdp" / active / "otdp-measurement.schema.json").read_bytes()
@@ -317,9 +316,7 @@ def test_payload_id_from_another_session_refused(tmp_path: Path) -> None:
         # A second bundle over the SAME store but a DIFFERENT context key.
         other = DatasetPayloadBundle(
             controller=DatasetController(contracts=_contracts()),
-            writer=CaptureStagingStore(
-                harness.store, max_capture_bytes=64, max_dataset_bytes=8192
-            ),
+            writer=CaptureStagingStore(harness.store, max_capture_bytes=64, max_dataset_bytes=8192),
             content=harness.content,
             clock=lambda: 0.0,
             wall=lambda: "2026-09-26T00:00:00Z",
@@ -388,9 +385,7 @@ def test_payload_create_outside_a_minted_operation_refuses(tmp_path: Path) -> No
     manufacture the per-operation record that admission's identity reads)."""
     harness = DatasetHarness(tmp_path)
     try:
-        with pytest.raises(
-            DatasetServiceRejected, match="no host mint exists"
-        ):
+        with pytest.raises(DatasetServiceRejected, match="no host mint exists"):
             run(harness.bundle.payload_create("u8", 8, harness.context("op-never")))
         assert harness.controller.dispatch_state("op-never") is None
         assert harness.staged_count() == 0
@@ -441,8 +436,7 @@ def test_publish_admits_validates_and_records(tmp_path: Path) -> None:
         admitted = run(harness.bundle.dataset_publish(a_valid_manifest(), harness.context()))
         assert admitted["dataset_id"] == "ds:op-a"
         charged = harness.store.connection.execute(
-            "SELECT COALESCE(SUM(charged_bytes), 0) FROM capture_staging"
-            " WHERE state = 'finalised'"
+            "SELECT COALESCE(SUM(charged_bytes), 0) FROM capture_staging WHERE state = 'finalised'"
         ).fetchone()[0]
         manifest_bytes = len(json.dumps(a_valid_manifest(), sort_keys=True, separators=(",", ":")))
         assert charged == manifest_bytes, "the manifest bytes entered the used ledger"
@@ -467,9 +461,7 @@ def test_r2_identity_refusals(tmp_path: Path) -> None:
         # #608: the no-mint refusal is now reached by the HOST binding an
         # operation it never minted — the context names nothing authoritative.
         harness.enter("op-unminted")
-        with pytest.raises(
-            DatasetServiceRejected, match="unminted operation forbids publishing"
-        ):
+        with pytest.raises(DatasetServiceRejected, match="unminted operation forbids publishing"):
             run(
                 harness.bundle.dataset_publish(
                     a_valid_manifest("ds:op-unminted"), harness.context()
@@ -497,9 +489,7 @@ def test_gw1_arm2f_member_cannot_select_a_minted_operation(tmp_path: Path) -> No
         )
         with pytest.raises(DatasetServiceRejected, match="does not carry the host-minted"):
             run(
-                harness.bundle.dataset_publish(
-                    a_valid_manifest("ds:op-b"), harness.context("op-b")
-                )
+                harness.bundle.dataset_publish(a_valid_manifest("ds:op-b"), harness.context("op-b"))
             )
         assert harness.controller.admitted_by_dataset_id("ds:op-a") is None
         assert harness.controller.admitted_by_dataset_id("ds:op-b") is None
@@ -540,16 +530,12 @@ def test_admission_files_under_the_host_minted_dataset_id(tmp_path: Path) -> Non
         forged = "ds:attacker"
         rewritten = harness.context()
         rewritten.dataset_id = forged  # the adapter-supplied lie
-        with pytest.raises(
-            DatasetServiceRejected, match="does not carry the host-minted"
-        ):
+        with pytest.raises(DatasetServiceRejected, match="does not carry the host-minted"):
             run(harness.bundle.dataset_publish(a_valid_manifest(forged), rewritten))
         assert harness.controller.admitted_by_dataset_id(forged) is None
         assert harness.controller.admitted_by_dataset_id("ds:op-a") is None
         assert evidence_rows(harness) == 0
-        admitted = run(
-            harness.bundle.dataset_publish(a_valid_manifest(), harness.context())
-        )
+        admitted = run(harness.bundle.dataset_publish(a_valid_manifest(), harness.context()))
         assert harness.controller.admitted_by_dataset_id("ds:op-a") == admitted
         assert harness.controller.admitted_by_dataset_id(forged) is None
     finally:
@@ -595,9 +581,7 @@ def test_publish_schema_refusal_carries_the_validator_message(tmp_path: Path) ->
         ),
     ],
 )
-def test_m_structural_refusals(
-    tmp_path: Path, mutate: Any, fragment: str
-) -> None:
+def test_m_structural_refusals(tmp_path: Path, mutate: Any, fragment: str) -> None:
     harness = DatasetHarness(tmp_path)
     try:
         manifest = a_valid_manifest()
@@ -657,9 +641,7 @@ def test_r8_idempotent_republish_and_divergent_refusal(tmp_path: Path) -> None:
         second = run(harness.bundle.dataset_publish(manifest, harness.context()))
         assert second == first
         assert (
-            harness.store.connection.execute(
-                "SELECT COUNT(*) FROM capture_staging"
-            ).fetchone()[0]
+            harness.store.connection.execute("SELECT COUNT(*) FROM capture_staging").fetchone()[0]
             == staging_after_first
         )
         assert evidence_rows(harness) == 1  # one row, not two
@@ -683,9 +665,7 @@ def test_gw1_arm_610a_remint_preserves_the_operation_registries(tmp_path: Path) 
     try:
         still_open = harness.controller.mint_payload_id("op-a")
         finalised = harness.controller.mint_payload_id("op-a")
-        harness.controller.note_payload_finalised(
-            "op-a", finalised, {"artifact_id": "art-610"}
-        )
+        harness.controller.note_payload_finalised("op-a", finalised, {"artifact_id": "art-610"})
         assert harness.controller.live_payload_ids("op-a") == (still_open,)
         assert "art-610" in harness.controller.finalise_records("op-a")
 
@@ -947,9 +927,7 @@ def test_one_core_publish_and_admit_are_identical(tmp_path: Path) -> None:
     try:
         # The adapter entrance.
         published_manifest = a_valid_manifest("ds:op-a")
-        published = run(
-            harness.bundle.dataset_publish(published_manifest, harness.context("op-a"))
-        )
+        published = run(harness.bundle.dataset_publish(published_manifest, harness.context("op-a")))
         assert published == published_manifest
         # The ruled result-side entrance: the same core, reached directly
         # (the bridge holds this object; the bundle's publish is a
@@ -1045,8 +1023,7 @@ def test_w2_publish_evidence_quota_refusal_charges_nothing(tmp_path: Path) -> No
         harness.enter("op-a")
         # Nothing charged: the ledger returns to the post-first state.
         assert harness.writer.used_bytes("dataset-harness-session") == after_first, (
-            "the quota-refused publish leaked its routed manifest bytes "
-            "into the used ledger"
+            "the quota-refused publish leaked its routed manifest bytes into the used ledger"
         )
         # Zero orphan staging rows and exactly ONE finalised row (the
         # first publish's); no second artifact.
@@ -1082,9 +1059,7 @@ def test_w2_m02_scalar_product_one_boundary_table(tmp_path: Path) -> None:
         for _count, values in ((0, []), (2, [1.0, 2.0]), (3, [1.0, 2.0, 3.0])):
             manifest = a_valid_manifest()
             manifest["variables"][0]["values"] = values
-            with pytest.raises(
-                DatasetServiceRejected, match="M02: .*dimension product of 1"
-            ):
+            with pytest.raises(DatasetServiceRejected, match="M02: .*dimension product of 1"):
                 run(harness.bundle.dataset_publish(manifest, harness.context()))
         # Refused: a scalar artifact whose byte_length is not one element.
         payload_id = run(harness.bundle.payload_create("f64le", 8, harness.context()))
@@ -1112,9 +1087,7 @@ def test_w2_m02_scalar_product_one_boundary_table(tmp_path: Path) -> None:
                 },
             }
         )
-        admitted = run(
-            harness.bundle.dataset_publish(derived_invalid, harness.context())
-        )
+        admitted = run(harness.bundle.dataset_publish(derived_invalid, harness.context()))
         assert admitted["variables"][0]["values"] == []
     finally:
         harness.close()
@@ -1148,9 +1121,7 @@ def test_w5_artifact_read_serves_published_variable_payloads(tmp_path: Path) -> 
         del manifest["variables"][0]["values"]
         manifest["variables"][0]["artifact"] = dict(record)
         run(harness.bundle.dataset_publish(manifest, harness.context()))
-        window = run(
-            full.artifact_read(record["artifact_id"], 0, 4, harness.context())
-        )
+        window = run(full.artifact_read(record["artifact_id"], 0, 4, harness.context()))
         assert window == b"\x06" * 4
         foreign = harness.content.put_artifact(b"foreign", "2026-09-26T00:00:00Z")
         with pytest.raises(DatasetServiceRejected, match="this run published"):

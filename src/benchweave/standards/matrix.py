@@ -57,9 +57,7 @@ HEADER = (
 )
 RULE = "| --- | --- | --- | --- | --- | --- | --- |"
 #: The per-version table's header (VR-52): one row per retained version.
-VERSION_HEADER = (
-    "| Standard | Version | Stage | Range | Yank / deprecation | Migration note |"
-)
+VERSION_HEADER = "| Standard | Version | Stage | Range | Yank / deprecation | Migration note |"
 VERSION_RULE = "| --- | --- | --- | --- | --- | --- |"
 
 #: Committed inputs the render reads (CON-12's purity clause, extended to
@@ -87,9 +85,7 @@ def _git_result(root: Path, *arguments: str) -> subprocess.CompletedProcess[byte
     start — the callers treat that as an unreadable repository, never as
     "no committed copy".
     """
-    environment = {
-        key: value for key, value in os.environ.items() if not key.startswith("GIT_")
-    }
+    environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
     try:
         return subprocess.run(  # noqa: S603 — fixed argv
             ["git", "-C", str(root), *arguments],  # noqa: S607 — PATH git is the supported invocation
@@ -211,8 +207,7 @@ def _render(view: Path) -> str:
     notes = compatibility.notes
     sources = _sources(_main_repo_url(view), _sdk_repo_url(view))
     promoted = {
-        (record.standard, record.target): record.dev_head
-        for record in load_promotion_records(view)
+        (record.standard, record.target): record.dev_head for record in load_promotion_records(view)
     }
     lines = [
         GENERATED_MARKER,
@@ -348,7 +343,11 @@ def _sdk_repo_url(root: Path) -> str:
     the caller's environment.
     """
     result = _git_result(
-        root, "config", "--file", str(root / ".gitmodules"), "--get",
+        root,
+        "config",
+        "--file",
+        str(root / ".gitmodules"),
+        "--get",
         "submodule.packages/sdk.url",
     )
     url = (

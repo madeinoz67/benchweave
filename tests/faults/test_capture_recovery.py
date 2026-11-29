@@ -44,8 +44,7 @@ def seed_staged(a_store: Store, capture_id: str, context_key: str = "session-a")
         (capture_id, context_key, NOW, NOW, NOW),
     )
     a_store.connection.execute(
-        "INSERT INTO capture_chunks (capture_id, seq, data, byte_length)"
-        " VALUES (?, 0, ?, 16)",
+        "INSERT INTO capture_chunks (capture_id, seq, data, byte_length) VALUES (?, 0, ?, 16)",
         (capture_id, b"\x01" * 16),
     )
 
@@ -119,9 +118,7 @@ def test_the_kill_window_reclaims_and_a_second_sweep_is_idempotent(
         )
         assert sorted(writer.reclaim_orphans(LATER)) == ["cap-dead-1", "cap-dead-2"]
         assert staged_count(restarted) == 0
-        chunks = restarted.connection.execute(
-            "SELECT COUNT(*) FROM capture_chunks"
-        ).fetchone()[0]
+        chunks = restarted.connection.execute("SELECT COUNT(*) FROM capture_chunks").fetchone()[0]
         assert chunks == 0
         assert writer.used_bytes("session-a") == 0  # the ledger refunded
         assert writer.reclaim_orphans(LATER) == []  # idempotent
@@ -158,9 +155,7 @@ def test_recovery_sweeps_staging_on_the_normal_path(store: Store) -> None:
     store.close()
     reopened = Store.open(str(db_path))
     try:
-        _recover_interrupted_runs(
-            reopened, FIXTURES, emit_keep=100, now_iso=lambda: NOW
-        )
+        _recover_interrupted_runs(reopened, FIXTURES, emit_keep=100, now_iso=lambda: NOW)
         assert staged_count(reopened) == 0
     finally:
         reopened.close()

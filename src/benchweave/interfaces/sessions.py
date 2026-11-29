@@ -309,9 +309,7 @@ class SessionStore:
 
     # --- staged starts and pending-cancel markers (G3b) -----------------------
 
-    def record_staged_start(
-        self, session_id: str, bench_id: str, staged: StagedStart
-    ) -> None:
+    def record_staged_start(self, session_id: str, bench_id: str, staged: StagedStart) -> None:
         """Store the staging cycle's record, keyed (session, bench); a
         re-record REPLACES it (a different binding is the new cycle;
         the caller keeps a same-binding re-stage's id stable by passing
@@ -372,9 +370,7 @@ class SessionStore:
         with self._lock:
             return self._changes.get(session_id, {}).get(change_id)
 
-    def change_views_for_bench(
-        self, session_id: str, bench_id: str
-    ) -> dict[str, ChangeView]:
+    def change_views_for_bench(self, session_id: str, bench_id: str) -> dict[str, ChangeView]:
         """This session's indexed changes for one bench — the bench admin
         region's query (a snapshot under the lock)."""
         with self._lock:
@@ -406,9 +402,7 @@ class SessionStore:
         with self._lock:
             view = self._changes.get(session_id, {}).get(change_id)
             if view is not None:
-                self._changes[session_id][change_id] = replace(
-                    view, acknowledged=True
-                )
+                self._changes[session_id][change_id] = replace(view, acknowledged=True)
 
     # --- bridges (G2c: one SSE bridge per session-and-bench, GW-33) --------
 
@@ -597,7 +591,5 @@ class SessionStore:
         construction. A used marker within its TTL is deliberately kept:
         its replay still reads ``used``.
         """
-        for key in [
-            key for key, entry in self._codes.items() if now >= entry.code_expires_at
-        ]:
+        for key in [key for key, entry in self._codes.items() if now >= entry.code_expires_at]:
             del self._codes[key]

@@ -210,9 +210,7 @@ def _corpus_pin_rows(corpus: Path) -> dict[str, str] | None:
     if not path.is_file():
         return None
     document = json.loads(path.read_bytes())
-    return {
-        str(row["path"]): str(row["sha256"]) for row in document.get("files", [])
-    }
+    return {str(row["path"]): str(row["sha256"]) for row in document.get("files", [])}
 
 
 def _verify_corpus_pin(raw: bytes, key: str, pins: dict[str, str] | None) -> str:
@@ -232,8 +230,7 @@ def _verify_corpus_pin(raw: bytes, key: str, pins: dict[str, str] | None) -> str
     digest = hashlib.sha256(raw).hexdigest()
     if digest != pinned:
         raise StandardsError(
-            f"corpus_pin_mismatch: {key} hashes to {digest} but the "
-            f"manifest pins {pinned}"
+            f"corpus_pin_mismatch: {key} hashes to {digest} but the manifest pins {pinned}"
         )
     return digest
 
@@ -260,9 +257,7 @@ def _corpus_state(corpus: Path) -> tuple[str, str]:
 
 
 @lru_cache(maxsize=8)
-def _family_documents_cached(
-    corpus_text: str, state: tuple[str, str]
-) -> dict[str, Any]:
+def _family_documents_cached(corpus_text: str, state: tuple[str, str]) -> dict[str, Any]:
     """The family's machine files, digest-verified, for one corpus state:
     the reference schema, the layout schema (the layout block's only
     validation authority — the canonical manifest validator is
@@ -290,9 +285,7 @@ def _family_documents_cached(
         "reference_schema": _read_corpus_json(
             corpus, f"{_FAMILY}/{version}/class-reference.schema.json", pins
         ),
-        "layout_schema": _read_corpus_json(
-            corpus, f"{_FAMILY}/{version}/layout.schema.json", pins
-        ),
+        "layout_schema": _read_corpus_json(corpus, f"{_FAMILY}/{version}/layout.schema.json", pins),
         "composed_schema": _read_corpus_json(
             corpus, f"{_FAMILY}/{version}/composed-action-class.schema.json", pins
         ),
@@ -327,9 +320,7 @@ def _reference_registry(corpus: Path) -> Any:
     from referencing import Registry, Resource
 
     layout = layout_schema(corpus)
-    return Registry().with_resource(
-        str(layout.get("$id")), Resource.from_contents(layout)
-    )
+    return Registry().with_resource(str(layout.get("$id")), Resource.from_contents(layout))
 
 
 def validate_reference_document(document: Any, *, corpus: Path) -> dict[str, Any]:
@@ -340,9 +331,7 @@ def validate_reference_document(document: Any, *, corpus: Path) -> dict[str, Any
     family = _family_documents(corpus)
     registry = _reference_registry(corpus)
     findings = sorted(
-        Draft202012Validator(
-            family["reference_schema"], registry=registry
-        ).iter_errors(document),
+        Draft202012Validator(family["reference_schema"], registry=registry).iter_errors(document),
         key=lambda error: list(error.path),
     )
     if findings:
@@ -352,9 +341,7 @@ def validate_reference_document(document: Any, *, corpus: Path) -> dict[str, Any
     return document  # type: ignore[no-any-return]
 
 
-def select_references(
-    corpus: Path, descriptor: Mapping[str, Any]
-) -> list[dict[str, Any]] | None:
+def select_references(corpus: Path, descriptor: Mapping[str, Any]) -> list[dict[str, Any]] | None:
     """The class references this descriptor's profiles select, or ``None``
     for the fail-open signal (no profile names a class with a reference).
 
@@ -403,9 +390,7 @@ def _find_reference(
         except StandardsError as exc:
             raise ClassRefusal(str(exc)) from exc
         except ValueError as exc:
-            raise _refuse(
-                "classref_invalid_reference", f"{relpath}: {exc}"
-            ) from exc
+            raise _refuse("classref_invalid_reference", f"{relpath}: {exc}") from exc
         if isinstance(document, dict) and str(document.get("profile_id")) == profile_id:
             return validate_reference_document(document, corpus=corpus)
     return None
@@ -461,16 +446,8 @@ def _tighter_bound(
     if catalogue_bound[0] == constraint_bound[0]:
         return (catalogue_bound[0], catalogue_bound[1] or constraint_bound[1])
     if higher_value_is_tighter:
-        return (
-            catalogue_bound
-            if catalogue_bound[0] > constraint_bound[0]
-            else constraint_bound
-        )
-    return (
-        catalogue_bound
-        if catalogue_bound[0] < constraint_bound[0]
-        else constraint_bound
-    )
+        return catalogue_bound if catalogue_bound[0] > constraint_bound[0] else constraint_bound
+    return catalogue_bound if catalogue_bound[0] < constraint_bound[0] else constraint_bound
 
 
 def _intersect_property(
@@ -497,9 +474,7 @@ def _intersect_property(
     _check_value_types(action_urn, property_name, constraint)
     _check_value_types(action_urn, property_name, catalogue_schema)
     effective = dict(catalogue_schema)
-    declared_type = (
-        catalogue_schema.get("type") if isinstance(catalogue_schema, dict) else None
-    )
+    declared_type = catalogue_schema.get("type") if isinstance(catalogue_schema, dict) else None
 
     # Bounds INTERSECT: a looser constraint can never widen the catalogue's
     # admittance — the tighter end of each side wins (on equal values the
@@ -530,9 +505,7 @@ def _intersect_property(
     if low_catalogue is None or low_constraint is None:
         low = low_catalogue if low_constraint is None else low_constraint
     else:
-        low = _tighter_bound(
-            low_catalogue, low_constraint, higher_value_is_tighter=True
-        )
+        low = _tighter_bound(low_catalogue, low_constraint, higher_value_is_tighter=True)
     high: tuple[Any, bool] | None
     if high_catalogue is None or high_constraint is None:
         # The high-bound selection reads HIGH_constraint (the mirrored
@@ -541,9 +514,7 @@ def _intersect_property(
         # unbounded catalogue row — an admittance widening).
         high = high_catalogue if high_constraint is None else high_constraint
     else:
-        high = _tighter_bound(
-            high_catalogue, high_constraint, higher_value_is_tighter=False
-        )
+        high = _tighter_bound(high_catalogue, high_constraint, higher_value_is_tighter=False)
     for keyword in ("minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"):
         effective.pop(keyword, None)
     if low is not None:
@@ -645,9 +616,7 @@ def _intersect_property(
     return effective
 
 
-def _check_admittance(
-    action_urn: str, property_name: str, effective: dict[str, Any]
-) -> None:
+def _check_admittance(action_urn: str, property_name: str, effective: dict[str, Any]) -> None:
     """A field narrowed to an empty admittance set refuses (parent record
     §3.7). M6 (mirrored): exclusivity is part of emptiness — a closed
     bound meeting an open bound at the same value admits nothing, in
@@ -674,8 +643,7 @@ def _check_admittance(
     ):
         raise _refuse(
             "classref_effective_schema_empty",
-            f"action {action_urn} field {property_name}: string length "
-            "bounds admit no value",
+            f"action {action_urn} field {property_name}: string length bounds admit no value",
         )
     if "minimum" in effective:
         low: tuple[float, bool] | None = (float(effective["minimum"]), False)
@@ -707,18 +675,18 @@ def _bounds_of(
     """The fragment's declared numeric bounds as (value, exclusive)
     pairs, the exclusive spelling winning when both appear (mirrored
     from the SDK expander at the v0.21.0 pin)."""
+
     def _one(exclusive_key: str, plain_key: str) -> tuple[float, bool] | None:
         if exclusive_key in fragment:
             return float(fragment[exclusive_key]), True
         if plain_key in fragment:
             return float(fragment[plain_key]), False
         return None
+
     return _one("exclusiveMinimum", "minimum"), _one("exclusiveMaximum", "maximum")
 
 
-def _check_value_types(
-    action_urn: str, property_name: str, fragment: dict[str, Any]
-) -> None:
+def _check_value_types(action_urn: str, property_name: str, fragment: dict[str, Any]) -> None:
     """A CONTROL keyword whose value is ill-typed refuses
     ``classref_constraint_unsupported`` (the G4 fold, mirrored): W9
     admitted keywords to the closed vocabulary without validating their
@@ -728,11 +696,11 @@ def _check_value_types(
     row-descent side alike, wherever a fragment enters. `const` admits
     any JSON value: nothing orders or lens it before the row is
     minted."""
+
     def _refuse_value(keyword: str, wanted: str, value: Any) -> ClassRefusal:
         return _refuse(
             "classref_constraint_unsupported",
-            f"action {action_urn} field {property_name}: {keyword} "
-            f"must be {wanted}, got {value!r}",
+            f"action {action_urn} field {property_name}: {keyword} must be {wanted}, got {value!r}",
         )
 
     for keyword in (
@@ -749,11 +717,7 @@ def _check_value_types(
     for keyword in ("minLength", "maxLength"):
         if keyword in fragment:
             value = fragment[keyword]
-            if (
-                isinstance(value, bool)
-                or not isinstance(value, int)
-                or value < 0
-            ):
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise _refuse_value(keyword, "a non-negative integer", value)
     if "pattern" in fragment and not isinstance(fragment["pattern"], str):
         raise _refuse_value("pattern", "a string", fragment["pattern"])
@@ -769,18 +733,12 @@ def _check_value_types(
         value = fragment["type"]
         if not (
             isinstance(value, str)
-            or (
-                isinstance(value, list)
-                and value
-                and all(isinstance(item, str) for item in value)
-            )
+            or (isinstance(value, list) and value and all(isinstance(item, str) for item in value))
         ):
             raise _refuse_value("type", "a string or a list of strings", value)
 
 
-def _check_residual_fragment(
-    action_urn: str, name: str, fragment: dict[str, Any]
-) -> None:
+def _check_residual_fragment(action_urn: str, name: str, fragment: dict[str, Any]) -> None:
     """The residual mode's gates, applied at EVERY depth (the W2 fold,
     mirrored): the closed keyword vocabulary, the empty-admittance
     refusal, and the bound/type conflicts the catalogued intersection
@@ -788,10 +746,7 @@ def _check_residual_fragment(
     declared constraint as a top-level one, and its catalogued twin
     refuses the same shape through ``_merge_deep``'s recursion."""
     for keyword in fragment:
-        if (
-            keyword in _CONSTRAINT_CONTROL_KEYWORDS
-            or keyword in _CONSTRAINT_RIDER_KEYWORDS
-        ):
+        if keyword in _CONSTRAINT_CONTROL_KEYWORDS or keyword in _CONSTRAINT_RIDER_KEYWORDS:
             continue
         raise _refuse(
             "classref_constraint_unsupported",
@@ -859,10 +814,7 @@ def _intersect_declared_values(
     low, high = _bounds_of(fragment)
     min_length = fragment.get("minLength")
     max_length = fragment.get("maxLength")
-    if (
-        low is None and high is None
-        and min_length is None and max_length is None
-    ):
+    if low is None and high is None and min_length is None and max_length is None:
         return
 
     def _admitted(value: Any) -> bool:
@@ -946,10 +898,7 @@ def _effective_action_schema(
             _check_value_types(action_urn, name, schema)
     constraint_properties = constraints.get("properties") or {}
     for keyword in constraints:
-        if (
-            keyword in _CONSTRAINT_CONTROL_KEYWORDS
-            or keyword in _CONSTRAINT_RIDER_KEYWORDS
-        ):
+        if keyword in _CONSTRAINT_CONTROL_KEYWORDS or keyword in _CONSTRAINT_RIDER_KEYWORDS:
             continue
         raise _refuse(
             "classref_constraint_unsupported",
@@ -960,8 +909,7 @@ def _effective_action_schema(
         if not isinstance(fragment, dict):
             raise _refuse(
                 "classref_constraint_unsupported",
-                f"action {action_urn} field {name}: constraint fragment must be "
-                "an object",
+                f"action {action_urn} field {name}: constraint fragment must be an object",
             )
         base = properties.get(name)
         if base is None and catalogue_action is None:
@@ -997,9 +945,7 @@ def _merge_deep(
     items_fragment = fragment.get("items")
     if isinstance(items_fragment, dict) and "properties" in items_fragment:
         items_base = dict(base.get("items") or {"type": "object"})
-        effective["items"] = _merge_deep(
-            action_urn, f"{prefix}[]", items_base, items_fragment
-        )
+        effective["items"] = _merge_deep(action_urn, f"{prefix}[]", items_base, items_fragment)
     for name, sub in constraint_props.items():
         sub_base = dict(base_props.get(name) or {"type": sub.get("type", "object")})
         if "properties" in sub or "items" in sub:
@@ -1093,9 +1039,7 @@ def _field_rows(
             rows.append(row)
         if isinstance(sub.get("properties"), dict):
             rows.extend(_field_rows(action_urn, f"{full}.", sub, seen))
-        if isinstance(sub.get("items"), dict) and isinstance(
-            sub["items"].get("properties"), dict
-        ):
+        if isinstance(sub.get("items"), dict) and isinstance(sub["items"].get("properties"), dict):
             rows.extend(_field_rows(action_urn, f"{full}[].", sub["items"], seen))
     return rows
 
@@ -1126,9 +1070,7 @@ def _ladder_level(
     return "L0"
 
 
-def _catalogue_row(
-    action_urn: str, catalog_actions: Mapping[str, Any]
-) -> dict[str, Any] | None:
+def _catalogue_row(action_urn: str, catalog_actions: Mapping[str, Any]) -> dict[str, Any] | None:
     """One action's served catalogue row, or ``None`` (the W4 fold,
     mirrored): a key ABSENT from the map is the residual mode — no
     served catalog describes the action. A key PRESENT with a
@@ -1176,15 +1118,9 @@ def _derive_controls(
             if slot_kind != "vendor_actions":
                 host_supplied = frozenset(slot.get("host_supplied") or ())
         catalogue_row = _catalogue_row(urn, catalog_actions)
-        composed_of = (
-            catalogue_row.get("composed_class")
-            if catalogue_row is not None
-            else None
-        )
+        composed_of = catalogue_row.get("composed_class") if catalogue_row is not None else None
         composed_side_effect = (
-            catalogue_row.get("side_effect")
-            if catalogue_row is not None
-            else None
+            catalogue_row.get("side_effect") if catalogue_row is not None else None
         )
         if composed_of is not None:
             resolution = "composed"
@@ -1274,9 +1210,7 @@ def _merge_references(references: list[dict[str, Any]]) -> dict[str, Any]:
             row = dict(page)
             if slug:
                 row["id"] = f"{slug}-{page['id']}"
-            row["bindings"] = [
-                slot_map.get(key, key) for key in page.get("binding_slots", [])
-            ]
+            row["bindings"] = [slot_map.get(key, key) for key in page.get("binding_slots", [])]
             row["_slot_keys"] = list(page.get("binding_slots", []))
             merged["pages"].append(row)
         for layout_page in item.get("layouts", []):
@@ -1297,11 +1231,7 @@ def _channels_slots(merged: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """Every channels slot in merge order (#556 B3: the reference's own
     and every applied composed member's injection) — per-slot lane
     resolution keys on exactly this set."""
-    return {
-        key: slot
-        for key, slot in merged["slots"].items()
-        if slot.get("kind") == "channels"
-    }
+    return {key: slot for key, slot in merged["slots"].items() if slot.get("kind") == "channels"}
 
 
 def _resolve_channels(
@@ -1315,11 +1245,7 @@ def _resolve_channels(
     resolved: dict[str, list[dict[str, Any]]] = {}
     for key, slot in _channels_slots(merged).items():
         role = str(slot.get("where_role", ""))
-        lanes = [
-            row
-            for row in descriptor.get("channels", [])
-            if str(row.get("role")) == role
-        ]
+        lanes = [row for row in descriptor.get("channels", []) if str(row.get("role")) == role]
         if not lanes:
             raise _refuse("classref_no_lanes", "0 channels carry role " + role)
         if len(lanes) > _LANE_CEILING:
@@ -1360,9 +1286,7 @@ def _member_applies(member: Mapping[str, Any], descriptor: Mapping[str, Any]) ->
     return any(str(claim) in declared for claim in member.get("claims") or ())
 
 
-def _applied_member_row(
-    member: Mapping[str, Any], descriptor: Mapping[str, Any]
-) -> dict[str, str]:
+def _applied_member_row(member: Mapping[str, Any], descriptor: Mapping[str, Any]) -> dict[str, str]:
     """The ledger row one APPLIED member lands (#556 §4's per-vocabulary
     rows): channels carry ``where_role``; the claim-carrying kinds carry
     the action — the FIRST claim the descriptor declares, in document
@@ -1391,10 +1315,7 @@ def _member_nowhere_reason(member: Mapping[str, Any]) -> str:
     mirrors the composed-class row's own wording; the claim-less channels
     half names the role no declared channel carries."""
     if member.get("kind") == "channels":
-        return (
-            "no declared channel carries role "
-            f"{str(member.get('where_role', ''))}"
-        )
+        return f"no declared channel carries role {str(member.get('where_role', ''))}"
     return "its claims name no action this descriptor declares"
 
 
@@ -1431,9 +1352,7 @@ def _composed_member_inventory(
                 continue
             applied_any = True
             vocabulary = _MEMBER_VOCABULARY[str(member.get("kind", ""))]
-            rows.setdefault(vocabulary, []).append(
-                _applied_member_row(member, descriptor)
-            )
+            rows.setdefault(vocabulary, []).append(_applied_member_row(member, descriptor))
         if not applied_any:
             unapplied.append(declaration.pin_path)
     frozen = {key: tuple(value) for key, value in rows.items()}
@@ -1462,8 +1381,7 @@ def _check_member_reference_conflicts(
     binding the page's first observation — composes."""
     pages = {str(page.get("id")) for page in merged["pages"]}
     page_kind_of = {
-        str(page.get("id")): str(page.get("kind", "readings"))
-        for page in merged["pages"]
+        str(page.get("id")): str(page.get("kind", "readings")) for page in merged["pages"]
     }
     for declaration in declarations:
         for member in declaration.members:
@@ -1471,8 +1389,7 @@ def _check_member_reference_conflicts(
             if slot in merged["slots"]:
                 raise _refuse(
                     "classref_composed_slot_conflict",
-                    f"member slot {slot} is already a slot of the composed "
-                    "reference",
+                    f"member slot {slot} is already a slot of the composed reference",
                 )
             page = str(member.get("page", ""))
             if page not in pages:
@@ -1582,8 +1499,7 @@ def _inject_composed_members(
                         kind == "dataset"
                         and isinstance(member.get("plot"), dict)
                         and page.get("plot") is None
-                        and str(page.get("kind", "readings"))
-                        in ("dataset", "readings")
+                        and str(page.get("kind", "readings")) in ("dataset", "readings")
                     ):
                         page["plot"] = dict(member["plot"])
                         page["_member_plot_of"] = slot_key
@@ -1667,9 +1583,7 @@ def _urn_for_binding(
     return None
 
 
-def _numeric_nodes(
-    binding_id: str, fields: list[dict[str, Any]]
-) -> list[dict[str, Any]]:
+def _numeric_nodes(binding_id: str, fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The numeric-only staging nodes (the preset-mediated L3 arm; the L5
     widening leaves this arm un-widened — its shape is pinned)."""
     return [
@@ -1679,9 +1593,7 @@ def _numeric_nodes(
     ]
 
 
-def _staging_nodes(
-    binding_id: str, fields: list[dict[str, Any]]
-) -> list[dict[str, Any]]:
+def _staging_nodes(binding_id: str, fields: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Per-mode staging nodes (the L5 widening, mirrored from the SDK
     expander's ``_staging_nodes``): numeric→numeric, text→text,
     enum/const→select, boolean→boolean. Inexpressible fields emit no node
@@ -1690,9 +1602,7 @@ def _staging_nodes(
     for field in fields:
         kind = _MODE_KIND.get(field["mode"])
         if kind is not None:
-            out.append(
-                {"binding_id": binding_id, "kind": kind, "field": field["field"]}
-            )
+            out.append({"binding_id": binding_id, "kind": kind, "field": field["field"]})
     return out
 
 
@@ -1784,11 +1694,7 @@ def _complete_authored_buttons(
             if node.get("kind") == "button":
                 present.add(str(node.get("binding_id", "")))
     target = next(
-        (
-            section
-            for section in sections
-            if section.get("id") == f"{page_id}-section"
-        ),
+        (section for section in sections if section.get("id") == f"{page_id}-section"),
         sections[-1],
     )
     for urn, row in sorted(plan.items()):
@@ -1801,9 +1707,7 @@ def _complete_authored_buttons(
         slug = urn.split("/")[0].rsplit(".", 1)[-1]
         if slug in present:
             continue
-        target.setdefault("children", []).append(
-            {"binding_id": slug, "kind": "button"}
-        )
+        target.setdefault("children", []).append({"binding_id": slug, "kind": "button"})
         if minted is not None:
             minted[slug] = urn
 
@@ -1887,9 +1791,7 @@ def _build_layout(
                                     "field": field_row["field"],
                                 }
                             )
-                    children.append(
-                        {"binding_id": binding_id, "kind": "data-table"}
-                    )
+                    children.append({"binding_id": binding_id, "kind": "data-table"})
             # Actions whose bindings carry no page (vendor actions) still
             # derive their controls on their plan page. A residual
             # member's controls derive into the page's CUSTOM section —
@@ -1908,11 +1810,7 @@ def _build_layout(
                 if slug in bound or plan_row["level"] == "L4":
                     continue
                 if plan_row["level"] in ("L1", "L2", "L3"):
-                    target = (
-                        custom_children
-                        if plan_row.get("resolution") == "custom"
-                        else children
-                    )
+                    target = custom_children if plan_row.get("resolution") == "custom" else children
                     if plan_row["level"] == "L3":
                         # L3 is preset-mediated; its numeric admittance
                         # renders beside the preset surface and data-table
@@ -2044,8 +1942,8 @@ class DerivedAttachment:
     #: The APPLIED composed-member set per vocabulary (#556 §3 rule 2) —
     #: the ledger-equivalent surface the disclosure channel reads (the
     #: SDK writes the same four-key map into ui/class-reference.json).
-    composed_members: Mapping[str, tuple[dict[str, str], ...]] = (
-        dataclass_field(default_factory=dict)
+    composed_members: Mapping[str, tuple[dict[str, str], ...]] = dataclass_field(
+        default_factory=dict
     )
     #: Pins whose members applied nowhere, and the dead members inside
     #: pins that applied (the B3 fold's F2) — the disclosure channel's
@@ -2092,9 +1990,7 @@ class ComposedMemberDeclaration:
     pin_path: str
 
 
-def _validate_composed_class(
-    document: Any, pin_path: Any, *, corpus: Path
-) -> dict[str, Any]:
+def _validate_composed_class(document: Any, pin_path: Any, *, corpus: Path) -> dict[str, Any]:
     """One pinned document against the digest-verified corpus composed
     schema (the mirror of the SDK's ``_validate_composed_class``): the
     claims items $ref resolves through the family's reference schema, so
@@ -2109,9 +2005,7 @@ def _validate_composed_class(
         Resource.from_contents(family["reference_schema"]),
     )
     findings = sorted(
-        Draft202012Validator(
-            family["composed_schema"], registry=registry
-        ).iter_errors(document),
+        Draft202012Validator(family["composed_schema"], registry=registry).iter_errors(document),
         key=lambda error: list(error.path),
     )
     if findings:
@@ -2124,9 +2018,7 @@ def _validate_composed_class(
     return document  # type: ignore[no-any-return]
 
 
-def _validate_member_declaration(
-    document: Any, pin_path: Any, *, corpus: Path
-) -> dict[str, Any]:
+def _validate_member_declaration(document: Any, pin_path: Any, *, corpus: Path) -> dict[str, Any]:
     """One pinned document against the corpus's served member-declaration
     schema (the mirror of the SDK's ``_validate_member_declaration``;
     every closed set in that schema is an owner's own — the reference
@@ -2284,8 +2176,7 @@ def _vendor_catalog_documents(
         if raw is None:
             raise _refuse(
                 "classref_vendor_catalog_unreadable",
-                f"pinned vendor catalog {row.get('path')} is not admitted "
-                f"(digest {pin})",
+                f"pinned vendor catalog {row.get('path')} is not admitted (digest {pin})",
             )
         if hashlib.sha256(raw).hexdigest() != pin:
             raise _refuse(
@@ -2324,10 +2215,7 @@ def _vendor_catalog_documents(
             for member in document["members"]:
                 slot = str(member.get("slot", ""))
                 plot = member.get("plot")
-                if (
-                    isinstance(plot, dict)
-                    and str(plot.get("over_slot", "")) != slot
-                ):
+                if isinstance(plot, dict) and str(plot.get("over_slot", "")) != slot:
                     raise _refuse(
                         "classref_composed_plot_slot_mismatch",
                         f"member {slot} carries plot.over_slot "
@@ -2339,8 +2227,7 @@ def _vendor_catalog_documents(
                 ComposedMemberDeclaration(
                     profile=(
                         document["profiles"][0]
-                        if isinstance(document.get("profiles"), list)
-                        and document["profiles"]
+                        if isinstance(document.get("profiles"), list) and document["profiles"]
                         else None
                     ),
                     members=tuple(document["members"]),
@@ -2395,9 +2282,7 @@ def _vendor_catalog_documents(
                     # a stray ``composed_class`` key is not composed and
                     # must not launder the label.
                     action_row = {
-                        key: value
-                        for key, value in action_row.items()
-                        if key != "composed_class"
+                        key: value for key, value in action_row.items() if key != "composed_class"
                     }
                 actions[action_urn] = action_row
                 pinned_sources[action_urn] = str(row.get("path", ""))
@@ -2421,8 +2306,7 @@ def _vendor_catalog_documents(
             if claim in served_actions:
                 raise _refuse(
                     "classref_composed_claim_conflict",
-                    f"class {cls_urn} claims {claim}, which the served "
-                    "OTDP catalog describes",
+                    f"class {cls_urn} claims {claim}, which the served OTDP catalog describes",
                 )
             if claim in actions:
                 raise _refuse(
@@ -2435,8 +2319,7 @@ def _vendor_catalog_documents(
             if holder is not None:
                 raise _refuse(
                     "classref_composed_claim_conflict",
-                    f"{claim} is claimed by both class {holder} and class "
-                    f"{cls_urn}",
+                    f"{claim} is claimed by both class {holder} and class {cls_urn}",
                 )
             claimant[claim] = cls_urn
     for cls_urn in sorted(classes):
@@ -2484,11 +2367,7 @@ def _vendor_catalog_documents(
     # One slot per member, one claim per owner — refuse, never merge.
     member_slot_owner: dict[str, str] = {}
     member_claim_owner: dict[str, str] = {}
-    class_claims = {
-        claim: cls_urn
-        for cls_urn, cls in classes.items()
-        for claim in cls.claims
-    }
+    class_claims = {claim: cls_urn for cls_urn, cls in classes.items() for claim in cls.claims}
     for declaration in member_declarations:
         for member in declaration.members:
             slot = str(member.get("slot", ""))
@@ -2515,15 +2394,13 @@ def _vendor_catalog_documents(
                 if member_holder is not None:
                     raise _refuse(
                         "classref_composed_slot_conflict",
-                        f"{claim} is claimed by both member {member_holder} "
-                        f"and member {slot}",
+                        f"{claim} is claimed by both member {member_holder} and member {slot}",
                     )
                 class_holder = class_claims.get(claim)
                 if class_holder is not None:
                     raise _refuse(
                         "classref_composed_slot_conflict",
-                        f"member {slot} claims {claim}, which composed class "
-                        f"{class_holder} claims",
+                        f"member {slot} claims {claim}, which composed class {class_holder} claims",
                     )
                 member_claim_owner[claim] = slot
     return (
@@ -2623,9 +2500,7 @@ def _assemble_triple(
     _inject_composed_members(descriptor, merged, member_declarations)
     lanes_by_slot = _resolve_channels(descriptor, merged)
     slot_for_urn = {
-        slot["action"]: (key, slot)
-        for key, slot in merged["slots"].items()
-        if slot.get("action")
+        slot["action"]: (key, slot) for key, slot in merged["slots"].items() if slot.get("action")
     }
     page_for_slot: dict[str, str] = {}
     for page in merged["pages"]:
@@ -2729,9 +2604,7 @@ def _computed_variable_detail(
             "computes no dataset variable (no dataset target derives); "
             "no tile (no parameter to read)"
         )
-    collided = sorted(
-        target for target, ids in dataset_variables.items() if member in ids
-    )
+    collided = sorted(target for target, ids in dataset_variables.items() if member in ids)
     total = len(dataset_variables)
     if len(collided) == total:
         detail = (
@@ -2745,13 +2618,8 @@ def _computed_variable_detail(
             "(no tile; no parameter to read)"
         )
     else:
-        detail = (
-            "computed variable derives into dataset variables "
-            "(no tile; no parameter to read)"
-        )
-    overflow = sorted(
-        target for target, ids in series_overflow.items() if member in ids
-    )
+        detail = "computed variable derives into dataset variables (no tile; no parameter to read)"
+    overflow = sorted(target for target, ids in series_overflow.items() if member in ids)
     if overflow:
         detail += (
             f"; no plot series on {', '.join(overflow)} (the plot's y admits "
@@ -2873,9 +2741,7 @@ def _assemble_documents(
             )
 
     dataset_slots = {
-        key: slot
-        for key, slot in merged["slots"].items()
-        if slot.get("kind") == "dataset"
+        key: slot for key, slot in merged["slots"].items() if slot.get("kind") == "dataset"
     }
     capture_key = next(iter(dataset_slots), None)
     capture_slot: Mapping[str, Any] = dataset_slots.get(capture_key or "", {})
@@ -2895,9 +2761,7 @@ def _assemble_documents(
     # member-pin-free derivations are byte-identical under the
     # generalization (the record's M6, pinned by the parity arms).
     channels_order = list(lanes_by_slot)
-    default_lanes: list[dict[str, Any]] = (
-        lanes_by_slot[channels_order[0]] if channels_order else []
-    )
+    default_lanes: list[dict[str, Any]] = lanes_by_slot[channels_order[0]] if channels_order else []
 
     def _lanes_for_page(page_id: str) -> list[dict[str, Any]]:
         placed = [
@@ -2929,9 +2793,7 @@ def _assemble_documents(
         spec = page.get("plot")
         if not spec:
             continue
-        lanes_for_over_slot[str(spec.get("over_slot", ""))] = _lanes_for_page(
-            str(page["id"])
-        )
+        lanes_for_over_slot[str(spec.get("over_slot", ""))] = _lanes_for_page(str(page["id"]))
     x_var = {"id": "t", "type": "number", "unit": "s", "shape": "vector", "axis_role": "x"}
     # The plot kind each dataset slot serves, from the reference's page
     # templates (the 0.3.0 vocabulary widening): a slot's variables are
@@ -2957,9 +2819,7 @@ def _assemble_documents(
                 str(spec.get("over_slot", "")),
                 str(spec.get("kind", "digital_lanes")),
             )
-            plot_kind_for_page.setdefault(
-                page_id, str(spec.get("kind", "digital_lanes"))
-            )
+            plot_kind_for_page.setdefault(page_id, str(spec.get("kind", "digital_lanes")))
 
     def _slot_plot_kind(slot_key: str) -> str:
         """The plot kind a dataset slot's wire shape speaks: its own plot
@@ -2969,9 +2829,7 @@ def _assemble_documents(
         own = plot_kind_for_slot.get(slot_key)
         if own is not None:
             return own
-        return plot_kind_for_page.get(
-            page_of_slot.get(slot_key, ""), "digital_lanes"
-        )
+        return plot_kind_for_page.get(page_of_slot.get(slot_key, ""), "digital_lanes")
 
     readings_slots = {
         key
@@ -2983,12 +2841,8 @@ def _assemble_documents(
     # The parameter map is descriptor-wide (channel identity to readable
     # parameter): built over every resolved lane, so a page's tiles read
     # their own lanes' parameters from one map.
-    all_lanes: list[dict[str, Any]] = [
-        row for rows in lanes_by_slot.values() for row in rows
-    ]
-    parameter_rows = (
-        _resolve_parameters(descriptor, all_lanes) if readings_slots else {}
-    )
+    all_lanes: list[dict[str, Any]] = [row for rows in lanes_by_slot.values() for row in rows]
+    parameter_rows = _resolve_parameters(descriptor, all_lanes) if readings_slots else {}
 
     def _quantity_vars(
         lane_rows: list[dict[str, Any]],
@@ -2997,9 +2851,7 @@ def _assemble_documents(
             {
                 "id": f"{row['id']}-{quantity}",
                 "type": "number",
-                "unit": (
-                    parameter_rows.get((str(row["id"]), str(quantity))) or {}
-                ).get("unit"),
+                "unit": (parameter_rows.get((str(row["id"]), str(quantity))) or {}).get("unit"),
                 "shape": "scalar",
                 "axis_role": "value",
             }
@@ -3014,9 +2866,7 @@ def _assemble_documents(
             {
                 "id": f"{row['id']}-{quantity}",
                 "type": "number",
-                "unit": (
-                    parameter_rows.get((str(row["id"]), str(quantity))) or {}
-                ).get("unit"),
+                "unit": (parameter_rows.get((str(row["id"]), str(quantity))) or {}).get("unit"),
                 "shape": "vector",
             }
             for row in lane_rows
@@ -3081,11 +2931,7 @@ def _assemble_documents(
         base_ids = {row["id"] for row in base}
         return [
             *base,
-            *[
-                {**row, "shape": wire_shape}
-                for row in computed_rows
-                if row["id"] not in base_ids
-            ],
+            *[{**row, "shape": wire_shape} for row in computed_rows if row["id"] not in base_ids],
         ]
 
     bindings: list[dict[str, Any]] = []
@@ -3116,11 +2962,7 @@ def _assemble_documents(
     decode_slot: Mapping[str, Any] = dataset_slots.get(decode_key or "", {})
     decode_declared = bool(decode_slot and str(decode_slot.get("action")) in actions)
     decode_annotated_urn = next(
-        (
-            urn
-            for urn in actions
-            if urn.split("/")[0].rsplit(".", 1)[-1] == "decode_annotated"
-        ),
+        (urn for urn in actions if urn.split("/")[0].rsplit(".", 1)[-1] == "decode_annotated"),
         None,
     )
     decoder_lanes: list[dict[str, Any]] = []
@@ -3158,11 +3000,7 @@ def _assemble_documents(
                     raise ValueError("decoder document is not an object")
                 line_ids = [
                     str(row.get("id"))
-                    for row in (
-                        document.get("optional_channels")
-                        or document.get("channels")
-                        or []
-                    )
+                    for row in (document.get("optional_channels") or document.get("channels") or [])
                     if isinstance(row, dict) and row.get("id")
                 ]
             except ValueError:
@@ -3170,10 +3008,7 @@ def _assemble_documents(
             if not line_ids or len(line_ids) > len(decode_host_lanes):
                 continue
             sources = [row["id"] for row in decode_host_lanes[: len(line_ids)]]
-            settings = {
-                str(line): source
-                for line, source in zip(line_ids, sources, strict=False)
-            }
+            settings = {str(line): source for line, source in zip(line_ids, sources, strict=False)}
             decoder_lanes.append(
                 {
                     "id": f"decode-{pin['id']}",
@@ -3235,9 +3070,7 @@ def _assemble_documents(
                 "variables": _dataset_shape(tail_key),
             }
         )
-        bindings.append(
-            {"id": tail_key, "kind": "dataset", "target_id": tail_key}
-        )
+        bindings.append({"id": tail_key, "kind": "dataset", "target_id": tail_key})
     # The readings expansion (the L11 rule; the SDK expander at the pin):
     # a readings page's rendered tiles are OBSERVATION bindings — one per
     # scalar variable of its dataset slot — each naming the descriptor
@@ -3319,9 +3152,7 @@ def _assemble_documents(
                     observation_value_ids[binding_id] = value_id
             observation_ids_for_page.setdefault(page_id, []).extend(ids)
     configuration_slots = {
-        key: slot
-        for key, slot in merged["slots"].items()
-        if slot.get("kind") == "configuration"
+        key: slot for key, slot in merged["slots"].items() if slot.get("kind") == "configuration"
     }
     settings_schema: dict[str, Any] = {"type": "object", "properties": {}}
     settings_blobs: dict[str, bytes] = {}
@@ -3373,9 +3204,7 @@ def _assemble_documents(
                 "preset_asset_ids": [],
             }
         )
-        bindings.append(
-            {"id": config_key, "kind": "configuration", "target_id": config_key}
-        )
+        bindings.append({"id": config_key, "kind": "configuration", "target_id": config_key})
     procedure_slots = {
         key: slot for key, slot in merged["slots"].items() if slot.get("kind") == "procedure"
     }
@@ -3419,9 +3248,7 @@ def _assemble_documents(
             "configuration": {"configuration", "procedure"},
             "readings": {"observation"},
         }.get(kind, {"observation"})
-        candidates = list(page.get("bindings", [])) + observation_ids_for_page.get(
-            page_id, []
-        )
+        candidates = list(page.get("bindings", [])) + observation_ids_for_page.get(page_id, [])
         rows = [
             b
             for b in dict.fromkeys(candidates)
@@ -3460,9 +3287,7 @@ def _assemble_documents(
     # ``series_overflow``.
     lane_join_overflow: dict[str, tuple[int, tuple[dict[str, Any], ...]]] = {}
     for page in pages_out:
-        template = next(
-            (row for row in merged["pages"] if str(row["id"]) == page["id"]), None
-        )
+        template = next((row for row in merged["pages"] if str(row["id"]) == page["id"]), None)
         plot_spec = (template or {}).get("plot")
         if plot_spec is None:
             continue
@@ -3482,9 +3307,7 @@ def _assemble_documents(
             # descriptor keeps its decode binding/target — the lanes
             # simply do not ride the analog plot (a disclosed residual,
             # the module docstring's).
-            if kind == "time_series" and observation_ids_for_page.get(
-                str(page["id"])
-            ):
+            if kind == "time_series" and observation_ids_for_page.get(str(page["id"])):
                 bound = observation_ids_for_page[str(page["id"])][0]
                 y_ids = [observation_value_ids[bound]]
                 x_id = "time"
@@ -3500,9 +3323,7 @@ def _assemble_documents(
                 # them). A class whose own traces already exceed the
                 # ceiling keeps the gateway's pre-existing typed arm —
                 # the documented fail-closed face the SDK lacks.
-                base_y = [
-                    identifier for identifier in y_ids if identifier not in computed_ids
-                ]
+                base_y = [identifier for identifier in y_ids if identifier not in computed_ids]
                 if len(base_y) > _ANALOG_Y_CEILING:
                     raise _refuse(
                         "classref_series_ceiling",
@@ -3510,17 +3331,11 @@ def _assemble_documents(
                         f"(ceiling {_ANALOG_Y_CEILING})",
                     )
                 budget = max(0, _ANALOG_Y_CEILING - len(base_y))
-                composed_y = [
-                    identifier for identifier in y_ids if identifier in computed_ids
-                ]
+                composed_y = [identifier for identifier in y_ids if identifier in computed_ids]
                 if len(composed_y) > budget:
                     overflow = composed_y[budget:]
                     dropped = set(overflow)
-                    y_ids = [
-                        identifier
-                        for identifier in y_ids
-                        if identifier not in dropped
-                    ]
+                    y_ids = [identifier for identifier in y_ids if identifier not in dropped]
                     series_overflow[str(over_key)] = tuple(overflow)
                 bound = over_key
             plots.append(
@@ -3622,18 +3437,14 @@ def _assemble_documents(
             if binding_kind.get(bound) == "dataset":
                 page_of_dataset_plot_binding[bound] = str(page["id"])
     for member_row in (composed_members or {}).get("datasets", ()):
-        if page_of_dataset_plot_binding.get(str(member_row["slot"])) == str(
-            member_row["page"]
-        ):
+        if page_of_dataset_plot_binding.get(str(member_row["slot"])) == str(member_row["page"]):
             plan_row = plan.get(str(member_row["action"]))
             if plan_row is not None:
                 plan_row["rendered_by"] = "the page plot"
     # --- the residual/member disclosure rows (the SDK's member_residual_rows
     # + residual_members, mirrored verbatim in wording) ---
     member_residual_rows: list[tuple[str, str, str]] = []
-    pages_with_plot = {
-        str(page.get("id")) for page in merged["pages"] if page.get("plot")
-    }
+    pages_with_plot = {str(page.get("id")) for page in merged["pages"] if page.get("plot")}
     # (#556 §4 V3 layer 2) An APPLIED channels member whose page hosts no
     # plot applies but renders nothing: its channels resolved (the B1
     # closure is quiet) yet no surface carries them. A page whose plot IS
@@ -3658,13 +3469,10 @@ def _assemble_documents(
     # (configuration pages). The injected member plots are marked, so the
     # class-template question stays answerable after injection.
     member_plot_pages = {
-        str(page.get("id"))
-        for page in merged["pages"]
-        if page.get("_member_plot_of")
+        str(page.get("id")) for page in merged["pages"] if page.get("_member_plot_of")
     }
     page_kind_of_rows = {
-        str(page.get("id")): str(page.get("kind", "readings"))
-        for page in merged["pages"]
+        str(page.get("id")): str(page.get("kind", "readings")) for page in merged["pages"]
     }
     for member_document in member_declarations:
         for member in member_document.members:
@@ -3678,8 +3486,7 @@ def _assemble_documents(
                     (
                         "composed plot",
                         str(member.get("slot", "")),
-                        f"page {page_id} already hosts a plot (the page "
-                        "keeps the class's plot)",
+                        f"page {page_id} already hosts a plot (the page keeps the class's plot)",
                     )
                 )
             elif page_kind_of_rows.get(page_id) not in ("dataset", "readings"):
@@ -3706,10 +3513,7 @@ def _assemble_documents(
             continue
         emitted = plot_binding_of_page.get(page_id)
         if emitted is not None:
-            detail = (
-                f"no plot carries its binding (the plot on page {page_id} "
-                f"binds {emitted})"
-            )
+            detail = f"no plot carries its binding (the plot on page {page_id} binds {emitted})"
         else:
             detail = f"no plot carries its binding (page {page_id} hosts no plot)"
         member_residual_rows.append(
@@ -3742,9 +3546,9 @@ def _assemble_documents(
     # lists (the one honest class-action signal; otdp.smu.arm and
     # otdp.smu.fetch are class run-verbs, never vendor settings members,
     # whatever their derived level).
-    catalog_rows_for_plan = _catalog_document(
-        corpus, _corpus_pin_rows(corpus), descriptor
-    ).get("profiles", [])
+    catalog_rows_for_plan = _catalog_document(corpus, _corpus_pin_rows(corpus), descriptor).get(
+        "profiles", []
+    )
     claimed_profiles = set(descriptor.get("profiles") or [])
     class_listed_actions = {
         str(action)
@@ -3760,17 +3564,13 @@ def _assemble_documents(
     # only, and no dataset surface names it — same classifier, same
     # class-listed exclusion.
     for urn, row in sorted(plan.items()):
-        if (
-            row.get("page") == "device-features"
-            and urn not in class_listed_actions
-        ):
+        if row.get("page") == "device-features" and urn not in class_listed_actions:
             if row.get("level") == "L2":
                 member_residual_rows.append(
                     (
                         "settings member",
                         urn,
-                        "no settings surface declared "
-                        "(controls render staged on device-features)",
+                        "no settings surface declared (controls render staged on device-features)",
                     )
                 )
             elif row.get("level") == "L1":
@@ -3796,13 +3596,11 @@ def _assemble_documents(
                     for lane in (plot.get("decoder_lanes") or [])
                 },
                 channel_roles=(
-                    str(slot.get("where_role", ""))
-                    for slot in _channels_slots(merged).values()
+                    str(slot.get("where_role", "")) for slot in _channels_slots(merged).values()
                 ),
                 dataset_variables={
                     str(target["id"]): frozenset(
-                        str(row["id"])
-                        for row in _dataset_base(str(target["id"]))[0]
+                        str(row["id"]) for row in _dataset_base(str(target["id"]))[0]
                     )
                     for target in targets
                     if target["kind"] == "dataset"
@@ -3820,9 +3618,7 @@ def _assemble_documents(
     # profile_mode action). The map rides to the layout block's mint
     # sites, page-scoped (the B4 fold's F1).
     slot_urns = {
-        key: str(slot["action"])
-        for key, slot in merged["slots"].items()
-        if slot.get("action")
+        key: str(slot["action"]) for key, slot in merged["slots"].items() if slot.get("action")
     }
     layout_block = _build_layout(
         corpus,
@@ -3914,8 +3710,7 @@ def derive_attachment(
     descriptor = json.loads(descriptor_raw)
     if references_override is not None:
         references = [
-            validate_reference_document(item, corpus=corpus)
-            for item in references_override
+            validate_reference_document(item, corpus=corpus) for item in references_override
         ]
         references.sort(key=lambda item: str(item["profile_id"]))
     else:
@@ -3954,16 +3749,14 @@ def derive_attachment(
         unapplied_classes,
         empty_action_pins,
         member_declarations,
-    ) = _vendor_catalog_documents(
-        descriptor, vendor_catalogs, catalog_actions, corpus
-    )
+    ) = _vendor_catalog_documents(descriptor, vendor_catalogs, catalog_actions, corpus)
     catalog_actions.update(vendor_actions)
     # #556 §3 rule 1: the applied member set (per vocabulary), the pins
     # whose members applied nowhere and the dead members inside pins that
     # applied (the B3 fold's F2) — computed from the descriptor here so
     # every consumer reads ONE derivation of application.
-    composed_members, unapplied_member_pins, unapplied_members = (
-        _composed_member_inventory(member_declarations, descriptor)
+    composed_members, unapplied_member_pins, unapplied_members = _composed_member_inventory(
+        member_declarations, descriptor
     )
     actions = descriptor.get("actions") or {}
     # A descriptor-declared action no served catalog describes is a
@@ -3975,14 +3768,11 @@ def derive_attachment(
     for item in references:
         slot_keys = set(item.get("slots", {}))
         for page in item.get("pages", []):
-            unknown = [
-                key for key in page.get("binding_slots", []) if key not in slot_keys
-            ]
+            unknown = [key for key in page.get("binding_slots", []) if key not in slot_keys]
             if unknown:
                 raise _refuse(
                     "classref_unknown_slot",
-                    f"page {page.get('id')!r} binds unknown slot(s) "
-                    f"{', '.join(sorted(unknown))}",
+                    f"page {page.get('id')!r} binds unknown slot(s) {', '.join(sorted(unknown))}",
                 )
     # Every claimed profile's required actions (the merge order must not
     # decide which profile gets checked — the SDK expander's M7 arm).
@@ -4034,11 +3824,7 @@ def derive_attachment(
             if not _member_applies(member, descriptor):
                 continue
             claim = next(
-                (
-                    str(row)
-                    for row in member.get("claims") or ()
-                    if str(row) in actions
-                ),
+                (str(row) for row in member.get("claims") or () if str(row) in actions),
                 None,
             )
             if claim is not None and claim not in catalog_actions:

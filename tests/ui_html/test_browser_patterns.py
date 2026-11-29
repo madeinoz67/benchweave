@@ -86,8 +86,7 @@ def test_export_census_in_the_runs_output_root(export_root: Path) -> None:
                 encoding="utf-8"
             )
             rendered_ids.update(
-                line.split('"')[0]
-                for line in html.split('data-bw-pattern-row="')[1:]
+                line.split('"')[0] for line in html.split('data-bw-pattern-row="')[1:]
             )
     for slug in (
         "c-3-refusal-mapping",
@@ -146,7 +145,7 @@ def test_planted_violation_must_red(page: Page) -> None:
     in this file:// setup (a clean run here means axe measured nothing)."""
     page.set_content(
         '<!doctype html><html><head><meta charset="utf-8"></head>'
-        "<body><button></button><a href=\"#target\"></a></body></html>"
+        '<body><button></button><a href="#target"></a></body></html>'
     )
     from axe_playwright_python.sync_playwright import Axe
 
@@ -168,9 +167,7 @@ def test_planted_violation_must_red(page: Page) -> None:
 # --- screenshots (UR-13): one per PATTERNS entry per theme ---------------------
 
 
-def test_screenshot_count_is_patterns_times_themes(
-    browser: Browser, tmp_path: Path
-) -> None:
+def test_screenshot_count_is_patterns_times_themes(browser: Browser, tmp_path: Path) -> None:
     """One screenshot per PATTERNS entry per theme, keyed by contract row +
     fixture (guide links survive re-export); each entry on its own fresh
     settled page (fold F1's determinism — the armed scene flapped 1px under
@@ -179,8 +176,7 @@ def test_screenshot_count_is_patterns_times_themes(
     assert written == len(patterns.PATTERNS) * len(patterns.THEMES)
     for theme in patterns.THEMES:
         shots = sorted(
-            path.name
-            for path in (tmp_path / "patterns" / "screenshots" / theme).glob("*.png")
+            path.name for path in (tmp_path / "patterns" / "screenshots" / theme).glob("*.png")
         )
         assert len(shots) == len(patterns.PATTERNS)
         expected = {
@@ -190,9 +186,7 @@ def test_screenshot_count_is_patterns_times_themes(
         assert set(shots) == expected, sorted(set(shots) ^ expected)[:5]
 
 
-def test_the_two_themes_pixel_differ_in_every_screenshot(
-    browser: Browser, tmp_path: Path
-) -> None:
+def test_the_two_themes_pixel_differ_in_every_screenshot(browser: Browser, tmp_path: Path) -> None:
     """Fold F1's control: every entry's light and dark PNGs must differ in
     bytes — a themed render that renders identically in both themes means
     the theme tokens are not APPLIED (lane B's refuter proved the
@@ -276,13 +270,13 @@ def test_negative_disagreement_role_absent_in_both_lanes(
     import re
 
     tree_roles = {
-        match.group(1)
-        for match in re.finditer(r"^\s*-?\s*'?([a-z]+)", snapshot, re.MULTILINE)
+        match.group(1) for match in re.finditer(r"^\s*-?\s*'?([a-z]+)", snapshot, re.MULTILINE)
     }
     resolver = ImplicitRoleResolver()
     absent_role = "table"  # in the resolver's pinned set; not on the button page
     assert resolver.has_role(html, absent_role) is False
     assert absent_role not in tree_roles
+
     # The lying-resolver control: always-True must disagree with the tree.
     class AlwaysTrue:
         def has_role(self, html: str, role: str) -> bool:
@@ -297,11 +291,7 @@ def _e1_role_cells() -> list[tuple[str, list[str]]]:
     §E.1 Required-roles column is index 3."""
     contract = parse_contract(CONTRACT.read_text(encoding="utf-8"), MANIFEST)
     table = next(table for table in contract.tables if table.slug == "e-1-components")
-    return [
-        (row.key, split_items(row.cells[3]))
-        for row in table.body
-        if split_items(row.cells[3])
-    ]
+    return [(row.key, split_items(row.cells[3])) for row in table.body if split_items(row.cells[3])]
 
 
 def test_browser_a11y_tree_agrees_with_the_implicit_role_resolver(

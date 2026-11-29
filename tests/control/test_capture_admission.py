@@ -350,9 +350,7 @@ def _lattice(
         "policy": {"id": "capture-policy", "version": "0.1.0"},
         "package_lock": {"id": "sim-lock", "version": "0.1.0"},
         "commissioning": {"id": "capture-commissioning", "version": "0.1.0"},
-        "bindings": [
-            {"role": "supply", "device_id": "demo-supply", "channels": {"output": "ch1"}}
-        ],
+        "bindings": [{"role": "supply", "device_id": "demo-supply", "channels": {"output": "ch1"}}],
     }
     for name, path in (
         ("procedure", procedure_path),
@@ -506,9 +504,7 @@ def test_static_capture_bound_tracks_the_measured_epilogue_wait(
     value per A02 and re-pins this constant)."""
     store = Store.open(tmp_path / "floor.db")
     try:
-        measured = int(
-            store.connection.execute("PRAGMA busy_timeout").fetchone()[0]
-        )
+        measured = int(store.connection.execute("PRAGMA busy_timeout").fetchone()[0])
     finally:
         store.close()
     assert measured == 5000  # today's measured value (F12: the stock default)

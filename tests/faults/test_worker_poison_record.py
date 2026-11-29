@@ -247,9 +247,9 @@ def test_poison_never_overwrites_a_landed_record(
             "the landed record must survive the poison branch byte-for-byte;"
             f" landed={fake.written!r}; after={row['terminal']!r}"
         )
-        assert not any(
-            "run_worker poison" in reason for reason in row["terminal"]["reasons"]
-        ), row["terminal"]
+        assert not any("run_worker poison" in reason for reason in row["terminal"]["reasons"]), row[
+            "terminal"
+        ]
         assert _state(store, run_id) == "terminal"
     finally:
         worker.stop()
@@ -367,8 +367,7 @@ def test_record_write_failure_never_blocks_the_drain(
             worker.submit(poisoned, "p1", dict(BINDING, id="req-poison-4"), BENCH_ID)
             worker.submit(healthy, "p1", dict(BINDING, id="req-poison-4b"), BENCH_ID)
             assert worker.join(timeout=T_OBS), (
-                "the worker did not drain both jobs — the write failure killed"
-                " the drain"
+                "the worker did not drain both jobs — the write failure killed the drain"
             )
         assert _state(store, poisoned) == "terminal", (
             "the projection must close even when the record write fails"

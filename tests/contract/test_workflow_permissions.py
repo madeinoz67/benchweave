@@ -143,17 +143,13 @@ def _skip_subtree(entries: list[_Entry], i: int) -> int:
     return j
 
 
-def _parse_permissions(
-    path: Path, entries: list[_Entry], i: int
-) -> tuple[dict[str, str], int]:
+def _parse_permissions(path: Path, entries: list[_Entry], i: int) -> tuple[dict[str, str], int]:
     """Parse the block-mapping permissions starting AT entry ``i``."""
     lineno, indent, content = entries[i]
     key, value = _split_key(content)
     assert key == "permissions"
     if value:
-        _refusal(
-            path, lineno, f"permissions in scalar/flow form not structured: {value!r}"
-        )
+        _refusal(path, lineno, f"permissions in scalar/flow form not structured: {value!r}")
     scopes: dict[str, str] = {}
     j = i + 1
     while j < len(entries) and entries[j][1] > indent:
@@ -385,8 +381,7 @@ def test_no_pr_reachable_job_holds_pages_or_oidc_write() -> None:
         print(f"  {line}")
     offenders = _rule_offenders(workflows)
     assert not offenders, (
-        "PR-reachable jobs holding a pinned write scope (issue #509):\n  "
-        + "\n  ".join(offenders)
+        "PR-reachable jobs holding a pinned write scope (issue #509):\n  " + "\n  ".join(offenders)
     )
 
 
@@ -430,22 +425,20 @@ jobs:
 
 def _hostile_offenders(tmp_path: Path, guard: str) -> list[str]:
     """Offenders for one hostile workflow whose guarded job holds both scopes."""
-    (tmp_path / "hostile.yml").write_text(
-        _HOSTILE_GUARDED.format(guard=guard), encoding="utf-8"
-    )
+    (tmp_path / "hostile.yml").write_text(_HOSTILE_GUARDED.format(guard=guard), encoding="utf-8")
     return _rule_offenders(_parse_workflows(tmp_path))
 
 
 def test_negated_recognised_exclusion_keeps_job_reachable(tmp_path: Path) -> None:
     """Fold F1: ``!(recognised)`` is TRUE on every PR — must stay reachable."""
-    guard = '"!(github.event_name == \'schedule\')"'
+    guard = "\"!(github.event_name == 'schedule')\""
     offenders = _hostile_offenders(tmp_path, guard)
     assert any("'guarded'" in o and "pages: write" in o for o in offenders), offenders
 
 
 def test_parenthesised_disjunction_keeps_job_reachable(tmp_path: Path) -> None:
     """Fold F1: a nested ``||`` group with one PR-true arm — must stay reachable."""
-    guard = '"(github.event_name == \'push\' || github.event_name == \'pull_request\')"'
+    guard = "\"(github.event_name == 'push' || github.event_name == 'pull_request')\""
     offenders = _hostile_offenders(tmp_path, guard)
     assert any("'guarded'" in o and "pages: write" in o for o in offenders), offenders
 

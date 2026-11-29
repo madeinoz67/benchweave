@@ -13,6 +13,4 @@ derives the acknowledged-pin map for VR-16's warning from this column.
 
 from __future__ import annotations
 
-STATEMENTS: tuple[str, ...] = (
-    "ALTER TABLE devices ADD COLUMN acknowledgement_json TEXT",
-)
+STATEMENTS: tuple[str, ...] = ("ALTER TABLE devices ADD COLUMN acknowledgement_json TEXT",)

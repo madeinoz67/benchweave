@@ -111,9 +111,7 @@ def test_controller_uptime_tracks_injected_clock() -> None:
     clock = Clock()
     plugin = make_sim_controller(clock)
     plugin.plugin_open(NullServices())
-    first = plugin.dispatch(
-        OperationRequest.read("op-1", parameter="uptime_s"), deadline_ns=10**12
-    )
+    first = plugin.dispatch(OperationRequest.read("op-1", parameter="uptime_s"), deadline_ns=10**12)
     assert first.data.value == 0
     clock.advance(5_000_000_000)
     second = plugin.dispatch(
@@ -522,9 +520,7 @@ def test_invoke_measure_dataset_matches_otdp_schema(psu: Any) -> None:
         deadline_ns=10**12,
     )
     dataset = result.data["result"]
-    schema = json.loads(
-        (CONTRACTS / "otdp-measurement.schema.json").read_text(encoding="utf-8")
-    )
+    schema = json.loads((CONTRACTS / "otdp-measurement.schema.json").read_text(encoding="utf-8"))
     Draft202012Validator(schema).validate(dataset)
 
 
@@ -625,9 +621,7 @@ def test_invoke_configure_trip_surfaces_as_device_rejected(psu: Any) -> None:
     assert result.status.value == "error"
     assert result.error.code.value == "DEVICE_REJECTED"
     assert result.error.dispatch_state is DispatchState.DISPATCHED
-    errors = psu.dispatch(
-        OperationRequest("op-9", OperationVerb.GET_ERRORS), deadline_ns=10**12
-    )
+    errors = psu.dispatch(OperationRequest("op-9", OperationVerb.GET_ERRORS), deadline_ns=10**12)
     assert any(entry.code == "OVP_TRIP" for entry in errors.data.entries)
 
 

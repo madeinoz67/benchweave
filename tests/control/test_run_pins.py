@@ -186,9 +186,7 @@ def test_the_pins_event_is_digest_covered_run_evidence(tmp_path: Path) -> None:
     coordinator = RunCoordinator(store, _plugins(clock), clock, clock, docs)
     record = coordinator.start_run("run-digest", "principal-a")
 
-    events_ref = next(
-        ref for ref in record["evidence_refs"] if ref["id"] == "events:run-digest"
-    )
+    events_ref = next(ref for ref in record["evidence_refs"] if ref["id"] == "events:run-digest")
     digest = hashlib.sha256(
         canonical_json(store.read_events("run:run-digest")).encode("utf-8")
     ).hexdigest()
@@ -266,9 +264,7 @@ def test_a_conforming_stored_device_logs_nothing(
     with caplog.at_level(logging.WARNING, logger="benchweave.interfaces.operations"):
         seam._device_projection(row)
     assert not [
-        record
-        for record in caplog.records
-        if "device_conformance_mismatch" in record.message
+        record for record in caplog.records if "device_conformance_mismatch" in record.message
     ]
 
 
@@ -293,25 +289,21 @@ def test_r4_an_acked_nonconforming_pin_does_not_warn(caplog: pytest.LogCaptureFi
         acked = _device_conformance("psu", raw, acknowledged_pins={"psu": "0.1.2"})
     assert acked is not None and acked["acknowledged"] is True, acked
     assert not [
-        record
-        for record in caplog.records
-        if "device_conformance_mismatch" in record.message
+        record for record in caplog.records if "device_conformance_mismatch" in record.message
     ], [record.message for record in caplog.records]
 
     with caplog.at_level(logging.WARNING, logger="benchweave.interfaces.operations"):
         unacked = _device_conformance("psu", raw, acknowledged_pins=None)
     assert unacked is not None and unacked["acknowledged"] is False, unacked
-    assert any(
-        "device_conformance_mismatch" in record.message for record in caplog.records
-    )
+    assert any("device_conformance_mismatch" in record.message for record in caplog.records)
 
     caplog.clear()
     with caplog.at_level(logging.WARNING, logger="benchweave.interfaces.operations"):
         other = _device_conformance("psu", raw, acknowledged_pins={"psu": "0.1.1"})
     assert other is not None and other["acknowledged"] is False, other
-    assert any(
-        "device_conformance_mismatch" in record.message for record in caplog.records
-    ), "an ack naming a different pin must not silence the warning"
+    assert any("device_conformance_mismatch" in record.message for record in caplog.records), (
+        "an ack naming a different pin must not silence the warning"
+    )
 
 
 def test_r5_the_classify_cache_is_bounded() -> None:
@@ -323,9 +315,7 @@ def test_r5_the_classify_cache_is_bounded() -> None:
     for minor in range(600):
         classify_descriptor_pin(f"9.{minor}.0")
     info = _classify_cached.cache_info()
-    assert info.currsize <= 512, (
-        f"the classify cache grew past its bound: currsize {info.currsize}"
-    )
+    assert info.currsize <= 512, f"the classify cache grew past its bound: currsize {info.currsize}"
 
 
 # --- review fold R10: the read path degrades, never 500s --------------------------
@@ -371,9 +361,9 @@ def test_r10_malformed_governance_bytes_do_not_500_the_devices_surface(
         "identity_state",
         "origin",  # the twin is pure over the row — governance-free
     }
-    assert any(
-        "device_conformance_unavailable" in record.message for record in caplog.records
-    ), [record.message for record in caplog.records]
+    assert any("device_conformance_unavailable" in record.message for record in caplog.records), [
+        record.message for record in caplog.records
+    ]
 
 
 def test_r10_a_legacy_row_without_a_pin_classifies_nothing(
@@ -391,7 +381,5 @@ def test_r10_a_legacy_row_without_a_pin_classifies_nothing(
         served = _device_conformance("legacy", legacy)
     assert served is None  # F4 presence rule: no pin, no field
     assert not [
-        record
-        for record in caplog.records
-        if "device_conformance_mismatch" in record.message
+        record for record in caplog.records if "device_conformance_mismatch" in record.message
     ], [record.message for record in caplog.records]

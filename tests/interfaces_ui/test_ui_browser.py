@@ -51,8 +51,11 @@ BENCH_ID = "sim-bench"
 #: axe's WCAG 2.2 AA rule set (the pattern lane's tags verbatim).
 WCAG_22_AA_TAGS = ["wcag2a", "wcag2aa", "wcag22a", "wcag22aa"]
 
-HOST_CSS = Path(__file__).resolve().parents[2].joinpath(
-    "src", "benchweave", "interfaces", "ui_static", "ui.css"
+HOST_CSS = (
+    Path(__file__)
+    .resolve()
+    .parents[2]
+    .joinpath("src", "benchweave", "interfaces", "ui_static", "ui.css")
 )
 
 
@@ -63,9 +66,7 @@ def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespace
     every page template renders with real data."""
     data_dir = tmp_path_factory.mktemp("ui-browser")
     app = build_ui_gateway(data_dir, name="browser")
-    store = Store.open(
-        str(data_dir / "state-browser.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(data_dir / "state-browser.sqlite"), check_same_thread=False)
     content = ContentStore(store)
     session = live_session(app)
     server, thread, port = boot(app)  # the lifespan admits the fixture bench
@@ -94,14 +95,10 @@ def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespace
         "version": str(binding["contract_version"]),
         "sha256": hashlib.sha256(raw).hexdigest(),
     }
-    run = operations.run_start(
-        control_identity, BENCH_ID, str(ref["id"]), ref, 1, None
-    )
+    run = operations.run_start(control_identity, BENCH_ID, str(ref["id"]), ref, 1, None)
     deadline = time.monotonic() + 60.0
     while True:
-        current: dict[str, Any] = operations.run_get(
-            control_identity, str(run["run_id"])
-        )
+        current: dict[str, Any] = operations.run_get(control_identity, str(run["run_id"]))
         if current["state"] == "terminal":
             break
         assert time.monotonic() < deadline, f"run never reached terminal: {current}"
@@ -112,7 +109,10 @@ def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespace
     document_raw = json.dumps({"browser": "document"}).encode()
     document_sha = hashlib.sha256(document_raw).hexdigest()
     content.put_document(
-        document_raw, document_sha, {"browser": "document"}, "urn:stg:admitted",
+        document_raw,
+        document_sha,
+        {"browser": "document"},
+        "urn:stg:admitted",
         "2026-10-03T00:00:00Z",
     )
     yield SimpleNamespace(
@@ -141,7 +141,6 @@ def page(browser: Browser) -> Iterator[Page]:
     context = browser.new_context()
     yield context.new_page()
     context.close()
-
 
 
 def _css_rules() -> str:
@@ -239,9 +238,7 @@ def test_planted_violation_must_red(served: SimpleNamespace, page: Page) -> None
 # --- obligation 26 (the host CSS obligations, on the real pages) ---------------
 
 
-def test_interactive_targets_meet_the_24px_minimum(
-    served: SimpleNamespace, page: Page
-) -> None:
+def test_interactive_targets_meet_the_24px_minimum(served: SimpleNamespace, page: Page) -> None:
     """Every rendered link (the pages' interactive targets) is at least
     24 px tall — the WCAG 2.2 target-size minimum the host CSS carries
     (obligation 26)."""
@@ -253,9 +250,7 @@ def test_interactive_targets_meet_the_24px_minimum(
     assert all(height >= 24 for height in heights), heights
 
 
-def test_the_host_adds_no_glow_to_reading_surfaces(
-    served: SimpleNamespace, page: Page
-) -> None:
+def test_the_host_adds_no_glow_to_reading_surfaces(served: SimpleNamespace, page: Page) -> None:
     """SR-B2: normal readings do not glow — the host's box-shadow on
     reading surfaces is none (the package's CSS owns severity glow; the
     host never adds its own). Pinned on the device page's tile region —

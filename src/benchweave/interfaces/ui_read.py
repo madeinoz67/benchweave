@@ -110,9 +110,7 @@ def register_read_pages(
             "principal": record.principal,
             "scopes": sorted(record.scopes),
             "mode_banner": None,
-            "session_warning": (
-                controls.session_warning(record) if controls is not None else None
-            ),
+            "session_warning": (controls.session_warning(record) if controls is not None else None),
             "csrf_token": record.csrf_token,
         }
 
@@ -128,12 +126,10 @@ def register_read_pages(
         record, identity = authed
         try:
             bench = operations.bench_get(identity, bench_id)
-            devices = operations.device_list(
-                identity, bench_id, limit=max_page_size, cursor=None
-            )["items"]
-            events = operations.events_get(
-                identity, bench_id, after=None, limit=_EVENTS_FIRST_PAGE
-            )
+            devices = operations.device_list(identity, bench_id, limit=max_page_size, cursor=None)[
+                "items"
+            ]
+            events = operations.events_get(identity, bench_id, after=None, limit=_EVENTS_FIRST_PAGE)
         except OperationFailure as fail:
             return failure_page(fail)
         context = _strip(record)
@@ -170,12 +166,8 @@ def register_read_pages(
 
     # --- devices and the plugin presentation page (GW-21/22/23) --------------
 
-    @router.get(
-        "/benches/{bench_id}/devices/{device_id}", include_in_schema=False
-    )
-    async def device_page(
-        bench_id: str, device_id: str, request: Request
-    ) -> Response:
+    @router.get("/benches/{bench_id}/devices/{device_id}", include_in_schema=False)
+    async def device_page(bench_id: str, device_id: str, request: Request) -> Response:
         """One device's projection plus its plugin presentation pages,
         resolved from admitted documents and validated through the
         gateway's own validator (GW-21 — SW-41's parity surface). The
@@ -188,9 +180,7 @@ def register_read_pages(
         record, identity = authed
         try:
             device = operations.device_get(identity, bench_id, device_id)
-            document = operations.document_get(
-                identity, str(device["descriptor"]["sha256"])
-            )
+            document = operations.document_get(identity, str(device["descriptor"]["sha256"]))
         except OperationFailure as fail:
             return failure_page(fail)
         descriptor_raw = base64.b64decode(document["original_utf8_base64"])
@@ -213,9 +203,7 @@ def register_read_pages(
                         item_document = operations.document_get(
                             identity, str(item["descriptor"]["sha256"])
                         )
-                    item_raw = base64.b64decode(
-                        item_document["original_utf8_base64"]
-                    )
+                    item_raw = base64.b64decode(item_document["original_utf8_base64"])
                     for parameter in json.loads(item_raw).get("parameters", []):
                         owner_key = str(parameter.get("name", ""))
                         owners[owner_key] = owners.get(owner_key, 0) + 1
@@ -251,8 +239,7 @@ def register_read_pages(
                 )
             except Exception:
                 _LOG.exception(
-                    "reading-tile join failed for bench %s device %s;"
-                    " rendering conservative tiles",
+                    "reading-tile join failed for bench %s device %s; rendering conservative tiles",
                     bench_id,
                     device_id,
                 )
@@ -297,9 +284,7 @@ def register_read_pages(
                 # run_get reports terminal.
                 sessions.clear_cancel_request(record.session_id, run_id)
             else:
-                cancel_requested = sessions.cancel_requested(
-                    record.session_id, run_id
-                )
+                cancel_requested = sessions.cancel_requested(record.session_id, run_id)
         return page(
             "run.j2",
             title=f"Run {run_id}",
@@ -325,9 +310,7 @@ def register_read_pages(
             run = operations.run_find(identity, request_id)
         except OperationFailure as fail:
             return failure_page(fail)
-        return page(
-            "request.j2", title=f"Request {request_id}", run=run, **_strip(record)
-        )
+        return page("request.j2", title=f"Request {request_id}", run=run, **_strip(record))
 
     # --- evidence, artifacts, documents (GW-60/61) ------------------------------
 
@@ -361,9 +344,7 @@ def register_read_pages(
             return unauthenticated_page(request)
         _record, identity = authed
         try:
-            first = operations.artifact_read(
-                identity, artifact_id, 0, max_chunk_bytes
-            )
+            first = operations.artifact_read(identity, artifact_id, 0, max_chunk_bytes)
             total_bytes = int(first["total_bytes"])
             if total_bytes > max_json_bytes:
                 raise OperationFailure(
@@ -389,9 +370,7 @@ def register_read_pages(
                 # does NOT defend against a seam that reports eof=false
                 # forever; that is a seam defect outside this adapter's
                 # threat model, surfaced by its own suites.
-                first = operations.artifact_read(
-                    identity, artifact_id, len(data), max_chunk_bytes
-                )
+                first = operations.artifact_read(identity, artifact_id, len(data), max_chunk_bytes)
                 data += base64.b64decode(first["base64"])
         except OperationFailure as fail:
             return failure_page(fail)
@@ -446,11 +425,7 @@ def register_read_pages(
             "document.j2",
             title="Document",
             document=document,
-            content=(
-                raw.decode("utf-8", errors="replace")
-                if len(raw) <= max_json_bytes
-                else None
-            ),
+            content=(raw.decode("utf-8", errors="replace") if len(raw) <= max_json_bytes else None),
             content_bytes=len(raw),
             page_bound=max_json_bytes,
             **_strip(record),

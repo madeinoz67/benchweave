@@ -169,6 +169,8 @@ import warnings
 from pathlib import Path
 from typing import Any
 
+# This region must stay byte-identical to the SDK twin; issue #269 #4 pins it.
+# fmt: off
 # >>> BEGIN SHARED COUNTER REGION (digest-pinned against the twin; issue #269 #4) >>>
 STANDARD_IDS = (
     "otdp", "registry", "execution", "interface",
@@ -469,6 +471,7 @@ def _fold_sites(tree: ast.Module, relative: str) -> list[dict[str, Any]]:
     return kept
 
 # <<< END SHARED COUNTER REGION <<<
+# fmt: on
 
 
 # The PROSE matcher (docs scope): three-component versions with the cheap
@@ -916,9 +919,7 @@ def _refresh_snapshot() -> dict[str, dict[str, int]]:
     return document
 
 
-def _check_docs_ratchet(
-    sites: list[dict[str, Any]], scanned: int, names: list[str]
-) -> list[str]:
+def _check_docs_ratchet(sites: list[dict[str, Any]], scanned: int, names: list[str]) -> list[str]:
     """Refuse any (file, literal) count that DIFFERS from the committed
     snapshot, in either direction (fold row 4): growth refuses because a new
     claim must be reviewed; SHRINKAGE refuses too — the snapshot is an

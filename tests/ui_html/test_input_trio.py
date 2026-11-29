@@ -160,8 +160,6 @@ def test_boolean_input_renders_the_switch_shape() -> None:
     assert "for=" in html
     assert "Staged value; use Apply to request the change" in html
 
-    off = partials.render_boolean(
-        BooleanInputData(label="Holdoff enabled", checked=False)
-    )
+    off = partials.render_boolean(BooleanInputData(label="Holdoff enabled", checked=False))
     assert 'aria-checked="false"' in off
     assert 'aria-checked="true"' not in off

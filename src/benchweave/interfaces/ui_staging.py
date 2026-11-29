@@ -69,9 +69,7 @@ def read_bench_events(
     after: str | None = None
     for _ in range(_EVENTS_PAGE_CAP):
         try:
-            page = operations.events_get(
-                identity, bench_id, after=after, limit=page_size
-            )
+            page = operations.events_get(identity, bench_id, after=after, limit=page_size)
         except OperationFailure:
             return []
         batch = list(page.get("events", []))
@@ -171,13 +169,9 @@ class StagingRoutes:
         )
 
     def _tail_events(self, identity: Identity, bench_id: str) -> list[dict[str, Any]]:
-        return read_bench_events(
-            self._operations, identity, bench_id, page_size=self._page_size
-        )
+        return read_bench_events(self._operations, identity, bench_id, page_size=self._page_size)
 
-    def _lease_remaining_ms(
-        self, record: SessionRecord, bench_id: str
-    ) -> int | None:
+    def _lease_remaining_ms(self, record: SessionRecord, bench_id: str) -> int | None:
         """The held-lease view's live remaining time, or ``None`` (no
         view, unparseable stamp, or already past): an absent view
         declares no attention window at all — never zero, which would
@@ -265,9 +259,7 @@ class StagingRoutes:
                 binding_doc, procedure_doc = _binding_chain(
                     self._operations, identity, staged_record.binding_ref
                 )
-                energy, _manual, armed_text = armed_composition(
-                    binding_doc, procedure_doc
-                )
+                energy, _manual, armed_text = armed_composition(binding_doc, procedure_doc)
                 readable = True
             except OperationFailure:
                 pass  # the chain is not readable; the panel says so itself
@@ -440,9 +432,7 @@ class StagingRoutes:
         staged = self._sessions.staged_start(record.session_id, bench_id)
         if staged is None:
             return self._failure_page(
-                OperationFailure(
-                    failure("invalid_request", "stage a binding before checking")
-                ),
+                OperationFailure(failure("invalid_request", "stage a binding before checking")),
                 request,
             )
         try:
@@ -482,9 +472,7 @@ class StagingRoutes:
         staged = self._sessions.staged_start(record.session_id, bench_id)
         if staged is None:
             return self._failure_page(
-                OperationFailure(
-                    failure("invalid_request", "nothing is staged on this bench")
-                ),
+                OperationFailure(failure("invalid_request", "nothing is staged on this bench")),
                 request,
             )
         try:
@@ -499,8 +487,7 @@ class StagingRoutes:
                 OperationFailure(
                     failure(
                         "invalid_request",
-                        "the staged procedure is the de-energising class;"
-                        " its start needs no arm",
+                        "the staged procedure is the de-energising class; its start needs no arm",
                     )
                 ),
                 request,
@@ -508,9 +495,7 @@ class StagingRoutes:
         gw56 = self._attention_failure(record, bench_id, procedure_doc)
         if gw56 is not None:
             return self._failure_page(gw56, request)
-        self._sessions.record_staged_start(
-            record.session_id, bench_id, replace(staged, armed=True)
-        )
+        self._sessions.record_staged_start(record.session_id, bench_id, replace(staged, armed=True))
         try:
             bench = self._operations.bench_get(identity, bench_id)
         except OperationFailure as fail:
@@ -530,9 +515,7 @@ class StagingRoutes:
         staged = self._sessions.staged_start(record.session_id, bench_id)
         if staged is None:
             return self._failure_page(
-                OperationFailure(
-                    failure("invalid_request", "nothing is staged on this bench")
-                ),
+                OperationFailure(failure("invalid_request", "nothing is staged on this bench")),
                 request,
             )
         self._sessions.record_staged_start(
@@ -603,8 +586,7 @@ class StagingRoutes:
                 OperationFailure(
                     failure(
                         "invalid_request",
-                        "no check is on record for the staged set — run the"
-                        " check before starting",
+                        "no check is on record for the staged set — run the check before starting",
                     )
                 ),
                 request,
@@ -614,8 +596,7 @@ class StagingRoutes:
                 OperationFailure(
                     failure(
                         "invalid_request",
-                        "the staged binding's request id is unknown — restage a"
-                        " stored binding",
+                        "the staged binding's request id is unknown — restage a stored binding",
                     )
                 ),
                 request,
@@ -655,9 +636,7 @@ class StagingRoutes:
         except ValueError:
             return self._failure_page(
                 OperationFailure(
-                    failure(
-                        "invalid_request", "expected_generation must be an integer"
-                    )
+                    failure("invalid_request", "expected_generation must be an integer")
                 ),
                 request,
             )
@@ -698,9 +677,7 @@ class StagingRoutes:
             # row, sent status UNKNOWN, the reconcile link to run_find's
             # view. An in-process adapter cannot honestly produce this;
             # the suite induces it (the G2 §7-F posture).
-            return HTMLResponse(
-                render_no_response(staged.request_id), status_code=504
-            )
+            return HTMLResponse(render_no_response(staged.request_id), status_code=504)
         # Keep-record-on-start (ruled deviation): the staged record
         # stays as the replay handle — §9 makes the resubmission
         # idempotent — and carries the started id (FOLD-3) when the
@@ -719,6 +696,4 @@ class StagingRoutes:
             bench = self._operations.bench_get(identity, bench_id)
         except OperationFailure:
             bench = {}
-        return self._fragment(
-            record, bench, bench_id, identity, started=(started_id, replayed)
-        )
+        return self._fragment(record, bench, bench_id, identity, started=(started_id, replayed))

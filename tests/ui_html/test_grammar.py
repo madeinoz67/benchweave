@@ -33,9 +33,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CONTRACT_TEXT = (REPO_ROOT / "docs" / "internal" / "ui-contract.md").read_text(encoding="utf-8")
 
 MINI_HEADING = "### §X.1 Mini"
-MINI_SPEC = ManifestTable(
-    MINI_HEADING, ("Key", "Value"), 2, "rule_proof", ("a", "b")
-)
+MINI_SPEC = ManifestTable(MINI_HEADING, ("Key", "Value"), 2, "rule_proof", ("a", "b"))
 
 
 def mini_contract(

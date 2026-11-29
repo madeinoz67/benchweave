@@ -95,8 +95,7 @@ def test_sweep_records_queued_ghost_interrupted_and_unwedges_bench(
         recovered = _sweep(store)
 
         assert recovered == ["run-q1"], (
-            f"sweep missed the queued ghost; recovered={recovered},"
-            f" run_states={_states(store)}"
+            f"sweep missed the queued ghost; recovered={recovered}, run_states={_states(store)}"
         )
         run = store.get_run("run-q1")
         assert run is not None
@@ -201,8 +200,7 @@ def test_sweep_probe_terminal_with_stale_lease_and_live_projection(
         recovered = _sweep(store)
 
         assert recovered == ["run-q4"], (
-            f"composed sweep left the wedge; recovered={recovered},"
-            f" run_states={_states(store)}"
+            f"composed sweep left the wedge; recovered={recovered}, run_states={_states(store)}"
         )
         run = store.get_run("run-q4")
         assert run is not None
@@ -272,9 +270,7 @@ def test_era_lease_held_run_terminalizes_against_its_own_version(
     try:
         store.create_run("run-era-1", ERA_BINDING, "p1", NOW)
         store.put_run_state("run-era-1", BENCH_ID, "running", NOW)
-        store.next_lease(
-            BENCH_ID, "lease-era-1", holder="run:run-era-1", expires_at=NOW
-        )
+        store.next_lease(BENCH_ID, "lease-era-1", holder="run:run-era-1", expires_at=NOW)
         recovered = _era_sweep(store)
         assert recovered == ["run-era-1"], (
             f"an era run is now terminalized and reported for projection "
@@ -354,23 +350,18 @@ def test_era_lying_echo_doc_first_composition_terminalization(
             "bench": {"sha256": "0" * 64},
         }
         raw = json.dumps(document).encode()
-        content.put_document(
-            raw, hashlib.sha256(raw).hexdigest(), document, "urn:stg:test", NOW
-        )
+        content.put_document(raw, hashlib.sha256(raw).hexdigest(), document, "urn:stg:test", NOW)
         stored = dict(binding, sha256=hashlib.sha256(raw).hexdigest())
         store.create_run("run-era-3", stored, "p1", NOW)
         store.put_run_state("run-era-3", BENCH_ID, "running", NOW)
-        store.next_lease(
-            BENCH_ID, "lease-era-3", holder="run:run-era-3", expires_at=NOW
-        )
+        store.next_lease(BENCH_ID, "lease-era-3", holder="run:run-era-3", expires_at=NOW)
         recovered = _era_sweep(store)
         run = store.get_run("run-era-3")
         assert run is not None
         assert run["terminal"] is not None, "the doc-first record lands"
         record = run["terminal"]
         assert record["contract_version"] == "0.2.0", (
-            "the doc names THIS composition — the normal record, the lying "
-            "echo ignored"
+            "the doc names THIS composition — the normal record, the lying echo ignored"
         )
         # Fold row 3 (case E): the record's binding block stamps FROM THE
         # DOCUMENT, and the disagreeing carried echo rides as a disclosure.
@@ -412,9 +403,7 @@ def test_era_doc_echo_disagreement_is_contained(
             "bench": {"sha256": "0" * 64},
         }
         raw = json.dumps(document).encode()
-        content.put_document(
-            raw, hashlib.sha256(raw).hexdigest(), document, "urn:stg:test", NOW
-        )
+        content.put_document(raw, hashlib.sha256(raw).hexdigest(), document, "urn:stg:test", NOW)
         stored = dict(
             ERA_BINDING,
             id="req-era-4",
@@ -423,12 +412,8 @@ def test_era_doc_echo_disagreement_is_contained(
         )
         store.create_run("run-era-4", stored, "p1", NOW)
         store.put_run_state("run-era-4", BENCH_ID, "running", NOW)
-        store.next_lease(
-            BENCH_ID, "lease-era-4", holder="run:run-era-4", expires_at=NOW
-        )
-        assert _busy(store) is True, (
-            "pre-condition: the contained run's live row owns the bench"
-        )
+        store.next_lease(BENCH_ID, "lease-era-4", holder="run:run-era-4", expires_at=NOW)
+        assert _busy(store) is True, "pre-condition: the contained run's live row owns the bench"
         with caplog.at_level(logging.ERROR, logger="benchweave.control.coordinator"):
             recovered = _era_sweep(store)
         assert recovered == [], f"a contained run is not reported; recovered={recovered}"
@@ -447,9 +432,9 @@ def test_era_doc_echo_disagreement_is_contained(
             and "0.2.0" in record.message
             for record in caplog.records
         ), "the containment must name both consts (row 8)"
-        assert not any(
-            SKIP_LOG in record.message for record in caplog.records
-        ), "the old prefix is retired — it names no run anymore"
+        assert not any(SKIP_LOG in record.message for record in caplog.records), (
+            "the old prefix is retired — it names no run anymore"
+        )
         # Issue #507: containment keeps the bench bookable. The projection
         # closes terminal OVER THE MISSING RECORD — the wire reads the
         # contract's outcome_unknown shape, never a fabricated outcome.
@@ -496,16 +481,13 @@ def test_caller_data_ref_version_terminalizes_as_before(tmp_path: Path) -> None:
         stored = dict(BINDING, version="1.0.0")
         store.create_run("run-cd-1", stored, "p1", NOW)
         store.put_run_state("run-cd-1", BENCH_ID, "running", NOW)
-        store.next_lease(
-            BENCH_ID, "lease-cd-1", holder="run:run-cd-1", expires_at=NOW
-        )
+        store.next_lease(BENCH_ID, "lease-cd-1", holder="run:run-cd-1", expires_at=NOW)
         recovered = _sweep(store)
         assert recovered == ["run-cd-1"], f"recovered={recovered}"
         run = store.get_run("run-cd-1")
         assert run is not None
         assert run["terminal"] is not None, (
-            "a caller-data version is not an era fact — the honest "
-            "interrupted record still lands"
+            "a caller-data version is not an era fact — the honest interrupted record still lands"
         )
         assert run["terminal"]["binding"]["version"] == "1.0.0"
         assert run["terminal"]["contract_version"] == "0.2.0"
@@ -555,9 +537,7 @@ def test_era_echo_retired_by_a_later_policy_era_stamps_from_retained_bytes(
     # outcome while carried AND after retirement.
     from benchweave.vendoring import active_contract_family
 
-    real = _recovery_record_version(
-        run, active_contract_family("execution"), _NoContent()
-    )
+    real = _recovery_record_version(run, active_contract_family("execution"), _NoContent())
     assert real.record_version == "0.1.0", real
     assert real.containment is None
 
@@ -611,12 +591,8 @@ def test_unrowed_run_record_schema_is_contained_per_run(
     try:
         store.create_run("run-era-5", ERA_BINDING, "p1", NOW)
         store.put_run_state("run-era-5", BENCH_ID, "running", NOW)
-        store.next_lease(
-            BENCH_ID, "lease-era-5", holder="run:run-era-5", expires_at=NOW
-        )
-        assert _busy(store) is True, (
-            "pre-condition: the contained run's live row owns the bench"
-        )
+        store.next_lease(BENCH_ID, "lease-era-5", holder="run:run-era-5", expires_at=NOW)
+        assert _busy(store) is True, "pre-condition: the contained run's live row owns the bench"
         with caplog.at_level(logging.ERROR, logger="benchweave.control.coordinator"):
             recovered = sweep(store)
         assert recovered == [], f"a contained run is not reported; recovered={recovered}"
@@ -750,10 +726,9 @@ def test_retained_bytes_without_corpus_row_is_contained(tmp_path: Path) -> None:
         f"unrowed retained bytes must contain, not compose: {decision}"
     )
     assert "corpus_file_unpinned" in decision.containment, decision.containment
-    assert (
-        "corpus_file_unpinned: execution/0.1.0/run-record.schema.json"
-        in decision.containment
-    ), "the refusal is quoted verbatim, prefix and path intact"
+    assert "corpus_file_unpinned: execution/0.1.0/run-record.schema.json" in decision.containment, (
+        "the refusal is quoted verbatim, prefix and path intact"
+    )
     assert decision.record_version is None, decision
 
 
@@ -836,15 +811,11 @@ def test_sweep_over_tampered_retained_corpus_contains_and_releases(
     try:
         store.create_run("run-lau-1", dict(ERA_BINDING, id="req-lau-1"), "p1", NOW)
         store.put_run_state("run-lau-1", BENCH_ID, "running", NOW)
-        store.next_lease(
-            BENCH_ID, "lease-lau-1", holder="run:run-lau-1", expires_at=NOW
-        )
+        store.next_lease(BENCH_ID, "lease-lau-1", holder="run:run-lau-1", expires_at=NOW)
         assert _busy(store) is True, "pre-condition: the live row owns the bench"
         with caplog.at_level(logging.ERROR, logger="benchweave.control.coordinator"):
             recovered = sweep(store)
-        assert recovered == [], (
-            f"a contained run is not reported recovered; recovered={recovered}"
-        )
+        assert recovered == [], f"a contained run is not reported recovered; recovered={recovered}"
         run = store.get_run("run-lau-1")
         assert run is not None
         assert run["terminal"] is None, (
@@ -896,9 +867,7 @@ def test_unrecognised_refusal_prefix_fails_closed_to_containment(
     import benchweave.control.coordinator as coordinator_module
     from benchweave.control.documents import AdmissionRejected
 
-    def _drifted(
-        corpus: Path, standard: str, version: str, document_name: str
-    ) -> Path:
+    def _drifted(corpus: Path, standard: str, version: str, document_name: str) -> Path:
         raise AdmissionRejected(
             f"future_refusal_class: {standard}/{version}/{document_name} "
             "refused for a reason this split has never seen"
@@ -949,16 +918,12 @@ def test_sweep_over_unreadable_then_repaired_corpus_recovers_on_second_boot(
     try:
         store.create_run("run-acc-1", dict(ERA_BINDING, id="req-acc-1"), "p1", NOW)
         store.put_run_state("run-acc-1", BENCH_ID, "running", NOW)
-        store.next_lease(
-            BENCH_ID, "lease-acc-1", holder="run:run-acc-1", expires_at=NOW
-        )
+        store.next_lease(BENCH_ID, "lease-acc-1", holder="run:run-acc-1", expires_at=NOW)
         assert _busy(store) is True, "pre-condition: the live row owns the bench"
         # Boot one: the corpus is unreadable — the run is left as found.
         with caplog.at_level(logging.ERROR, logger="benchweave.control.coordinator"):
             recovered = sweep(store)
-        assert recovered == [], (
-            f"an access-failed run is deferred, not recovered: {recovered}"
-        )
+        assert recovered == [], f"an access-failed run is deferred, not recovered: {recovered}"
         run = store.get_run("run-acc-1")
         assert run is not None
         assert run["terminal"] is None, "no record while access fails"
@@ -973,16 +938,15 @@ def test_sweep_over_unreadable_then_repaired_corpus_recovers_on_second_boot(
             "the crashed run's lease is left as found"
         )
         assert any(
-            "recovery_corpus_access_failed" in record.message
-            and "run-acc-1" in record.message
+            "recovery_corpus_access_failed" in record.message and "run-acc-1" in record.message
             for record in caplog.records
         ), (
             "the access failure is logged loudly, naming the run: "
             f"{[r.message for r in caplog.records]}"
         )
-        assert not any(
-            UNSOLVED_LOG in record.message for record in caplog.records
-        ), "an access failure is not containment"
+        assert not any(UNSOLVED_LOG in record.message for record in caplog.records), (
+            "an access failure is not containment"
+        )
         # Repair: the operator restores readability; nothing else changed.
         os.chmod(schema, 0o600)
         # Boot two: the same run recovers with the durable honest record.
@@ -990,9 +954,7 @@ def test_sweep_over_unreadable_then_repaired_corpus_recovers_on_second_boot(
         assert recovered == ["run-acc-1"], f"recovered={recovered}"
         run = store.get_run("run-acc-1")
         assert run is not None
-        assert run["terminal"] is not None, (
-            "the repaired boot writes the honest record"
-        )
+        assert run["terminal"] is not None, "the repaired boot writes the honest record"
         assert run["terminal"]["outcome"] == "interrupted"
         assert run["terminal"]["safe_state"] == "unknown"
         assert run["terminal"]["contract_version"] == "0.1.0", (

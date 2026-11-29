@@ -136,10 +136,7 @@ def _check_hold(snapshot: dict[str, Any]) -> dict[str, Any]:
             f"(pid {holder.get('pid', '?')}) — informational; triage proceeds"
         )
     else:
-        detail = (
-            "held; the holder body is unreadable (advisory only — the flock "
-            "is the truth)"
-        )
+        detail = "held; the holder body is unreadable (advisory only — the flock is the truth)"
     return _row("hold", "pass", detail, held=True, holder_label=label or None)
 
 
@@ -261,8 +258,7 @@ def _check_env_file(data_dir: Path) -> dict[str, Any]:
         return _row(
             "env_file",
             "fail",
-            f"env_file: {path} disappeared or became unreadable during "
-            f"the check: {error}",
+            f"env_file: {path} disappeared or became unreadable during the check: {error}",
             present=True,
         )
     note = (
@@ -271,8 +267,7 @@ def _check_env_file(data_dir: Path) -> dict[str, Any]:
     )
     if sys.platform == "win32":
         note += (
-            "; Windows: mode bits do not reach the ACL — setup enforced "
-            "owner-only at write time"
+            "; Windows: mode bits do not reach the ACL — setup enforced owner-only at write time"
         )
     note += ")"
     return _row("env_file", "pass", note, present=True)
@@ -309,8 +304,7 @@ def _check_unit(snapshot: dict[str, Any]) -> dict[str, Any]:
     path = UNIT_DEFAULT
     present = path.is_file()
     detail = (
-        "a systemd unit is installed — restart-on-crash belongs to the "
-        "service manager"
+        "a systemd unit is installed — restart-on-crash belongs to the service manager"
         if present
         else "no systemd unit at the conventional path — `start`/pidfile mode"
     )
@@ -382,8 +376,7 @@ def _check_supervision_sidecars(db: Path) -> dict[str, Any]:
             target = record.get("target_pid")
             if not isinstance(target, int):
                 details.append(
-                    "an unbound (legacy) stop request — `start` clears "
-                    "unconsumed requests"
+                    "an unbound (legacy) stop request — `start` clears unconsumed requests"
                 )
             elif supervision.probe_process(target) == "dead":
                 details.append(
@@ -548,9 +541,7 @@ def _file_tail(path: Path, lines: int, *, post_mortem: bool) -> dict[str, Any]:
     try:
         tailed = _tail_lines(path, lines)
     except OSError as error:
-        raise DiagnoseError(
-            f"{LOGS_UNREADABLE} cannot tail {path}: {error}"
-        ) from error
+        raise DiagnoseError(f"{LOGS_UNREADABLE} cannot tail {path}: {error}") from error
     payload: dict[str, Any] = {"destination": str(path), "lines": tailed}
     if post_mortem:
         payload["post_mortem"] = True
@@ -620,8 +611,7 @@ def logs(data_dir: Path, lines: int) -> dict[str, Any]:
     exist and the operator has them)."""
     if not isinstance(lines, int) or isinstance(lines, bool) or lines <= 0:
         raise DiagnoseError(
-            f"{LOGS_LINES_DOMAIN} --lines must be a positive integer "
-            f"(got {lines!r})"
+            f"{LOGS_LINES_DOMAIN} --lines must be a positive integer (got {lines!r})"
         )
     data_dir = Path(data_dir)
     db = _db(data_dir)

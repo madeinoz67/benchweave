@@ -62,13 +62,9 @@ def seam_admin(tmp_path: Path) -> Iterator[tuple[Operations, Store, ContentStore
     store = Store.open(tmp_path / "state.db")
     content = ContentStore(store)
     store.bump_generation(BENCH, NOW)  # authority: 0 -> 1
-    store.put_bench(
-        BENCH, 1, "observation", json.dumps({"id": BENCH, "version": "1"}), "", NOW
-    )
+    store.put_bench(BENCH, 1, "observation", json.dumps({"id": BENCH, "version": "1"}), "", NOW)
     for change_id in ("chg-1", "chg-2", "chg-ok"):
-        store.put_change(
-            change_id, BENCH, "trip_reset", json.dumps(TARGET_REF), 1, "fixture", NOW
-        )
+        store.put_change(change_id, BENCH, "trip_reset", json.dumps(TARGET_REF), 1, "fixture", NOW)
     ops = Operations(
         store,
         content,
@@ -191,8 +187,13 @@ def test_apply_without_authenticated_approval_fails_closed(
     ops, store, _ = seam_admin
     ref, token, _ = approval_doc
     ops.change_submit(
-        ADMIN, "req-2", "bench-1", "trip_reset",
-        {"id": "t", "version": "1", "sha256": "0" * 64}, 1, "r",
+        ADMIN,
+        "req-2",
+        "bench-1",
+        "trip_reset",
+        {"id": "t", "version": "1", "sha256": "0" * 64},
+        1,
+        "r",
     )
     with pytest.raises(errors.OperationFailure) as exc:
         ops.change_apply(ADMIN, "req-3", "chg-x-not-that-one", 1, ref)
@@ -210,8 +211,13 @@ def test_apply_with_mismatched_generation_fails_and_records(
     ops, store, _ = seam_admin
     ref, token, _ = approval_doc
     ops.change_submit(
-        ADMIN, "req-5", "bench-1", "trip_reset",
-        {"id": "t", "version": "1", "sha256": "0" * 64}, 1, "r",
+        ADMIN,
+        "req-5",
+        "bench-1",
+        "trip_reset",
+        {"id": "t", "version": "1", "sha256": "0" * 64},
+        1,
+        "r",
     )
     with pytest.raises(errors.OperationFailure):
         ops.change_apply(ADMIN, "req-6", "chg-2", 999, ref, approver_token=token)
@@ -487,14 +493,11 @@ def test_reapply_on_unknown_keeps_the_unknown_record(
 
     monkeypatch.undo()
     with pytest.raises(errors.OperationFailure) as reentered:
-        ops.change_apply(
-            ADMIN, "req-fold1-re", "chg-ok", 1, ref, approver_token=token
-        )
+        ops.change_apply(ADMIN, "req-fold1-re", "chg-ok", 1, ref, approver_token=token)
     assert reentered.value.failure.code == "conflict"
     settled = ops.change_get(ADMIN, "chg-ok")
     assert settled["state"] == "unknown", (
-        "the re-apply reclassified the undecided record:"
-        f" {settled['state']} ({settled['reasons']})"
+        f"the re-apply reclassified the undecided record: {settled['state']} ({settled['reasons']})"
     )
     assert settled["reasons"][0] == crash_reason, (
         f"the re-apply rewrote the crash evidence: {settled['reasons'][0]!r}"
@@ -518,9 +521,7 @@ def test_reapply_on_failed_keeps_the_original_reasons(
     ref, token, _ = approval_doc
     # A decided refusal first: a garbage token fails the token check.
     with pytest.raises(errors.OperationFailure) as refused:
-        ops.change_apply(
-            ADMIN, "req-fold2", "chg-ok", 1, ref, approver_token="not-a-token"
-        )
+        ops.change_apply(ADMIN, "req-fold2", "chg-ok", 1, ref, approver_token="not-a-token")
     assert refused.value.failure.code == "unauthenticated"
     failed = ops.change_get(ADMIN, "chg-ok")
     assert failed["state"] == "failed"
@@ -529,15 +530,12 @@ def test_reapply_on_failed_keeps_the_original_reasons(
     # Re-apply with the REAL token: the refusal is the two-phase state
     # conflict, and the record keeps the original audit reason.
     with pytest.raises(errors.OperationFailure) as reentered:
-        ops.change_apply(
-            ADMIN, "req-fold2-re", "chg-ok", 1, ref, approver_token=token
-        )
+        ops.change_apply(ADMIN, "req-fold2-re", "chg-ok", 1, ref, approver_token=token)
     assert reentered.value.failure.code == "conflict"
     settled = ops.change_get(ADMIN, "chg-ok")
     assert settled["state"] == "failed"
     assert settled["reasons"] == [original_reason], (
-        "the re-apply rewrote the failed record's audit reasons:"
-        f" {settled['reasons']}"
+        f"the re-apply rewrote the failed record's audit reasons: {settled['reasons']}"
     )
 
 
@@ -554,12 +552,8 @@ def _race_seam(tmp_path: Path) -> tuple[Operations, Store, ContentStore]:
     store = Store.open(tmp_path / "state-race.db", check_same_thread=False)
     content = ContentStore(store)
     store.bump_generation(BENCH, NOW)  # authority: 0 -> 1
-    store.put_bench(
-        BENCH, 1, "observation", json.dumps({"id": BENCH, "version": "1"}), "", NOW
-    )
-    store.put_change(
-        "chg-race", BENCH, "trip_reset", json.dumps(TARGET_REF), 1, "fixture", NOW
-    )
+    store.put_bench(BENCH, 1, "observation", json.dumps({"id": BENCH, "version": "1"}), "", NOW)
+    store.put_change("chg-race", BENCH, "trip_reset", json.dumps(TARGET_REF), 1, "fixture", NOW)
     ops = Operations(
         store,
         content,
@@ -616,9 +610,7 @@ def test_concurrent_crash_recorder_never_rewrites_an_applied_record(
 
     def crashing_apply() -> None:
         try:
-            ops.change_apply(
-                ADMIN, "req-race-a", "chg-race", 1, ref, approver_token=token
-            )
+            ops.change_apply(ADMIN, "req-race-a", "chg-race", 1, ref, approver_token=token)
         except errors.OperationFailure as fail:
             failures.append(fail)
 
@@ -626,9 +618,7 @@ def test_concurrent_crash_recorder_never_rewrites_an_applied_record(
     thread.start()
     assert parked.wait(timeout=10), "thread A never reached the outcome write"
     # The winning apply runs on the test thread: a full, clean apply.
-    winner = ops.change_apply(
-        ADMIN, "req-race-b", "chg-race", 1, ref, approver_token=token
-    )
+    winner = ops.change_apply(ADMIN, "req-race-b", "chg-race", 1, ref, approver_token=token)
     assert winner["state"] == "applied"
     assert winner_committed.is_set()
     release.set()
@@ -640,8 +630,7 @@ def test_concurrent_crash_recorder_never_rewrites_an_applied_record(
     record = store.get_change("chg-race")
     assert record is not None
     assert record["state"] == "applied", (
-        "the crash recorder rewrote the committed record:"
-        f" {record['state']} ({record['reasons']})"
+        f"the crash recorder rewrote the committed record: {record['state']} ({record['reasons']})"
     )
 
 
@@ -677,9 +666,7 @@ def test_concurrent_double_apply_bumps_once_and_the_loser_is_told_conflict(
     def racing_apply() -> None:
         try:
             results.append(
-                ops.change_apply(
-                    ADMIN, "req-race-a", "chg-race", 1, ref, approver_token=token
-                )
+                ops.change_apply(ADMIN, "req-race-a", "chg-race", 1, ref, approver_token=token)
             )
         except errors.OperationFailure as fail:
             failures.append(fail)
@@ -687,17 +674,14 @@ def test_concurrent_double_apply_bumps_once_and_the_loser_is_told_conflict(
     thread = threading.Thread(target=racing_apply, name="apply-A")
     thread.start()
     assert parked.wait(timeout=10), "thread A never reached the bump"
-    winner = ops.change_apply(
-        ADMIN, "req-race-b", "chg-race", 1, ref, approver_token=token
-    )
+    winner = ops.change_apply(ADMIN, "req-race-b", "chg-race", 1, ref, approver_token=token)
     assert winner["state"] == "applied"
     release.set()
     thread.join(timeout=10)
     assert not thread.is_alive(), "thread A never finished"
 
     assert store.current_generation(BENCH) == 2, (
-        "the double-apply bumped the canonical generation twice:"
-        f" {store.current_generation(BENCH)}"
+        f"the double-apply bumped the canonical generation twice: {store.current_generation(BENCH)}"
     )
     record = store.get_change("chg-race")
     assert record is not None and record["state"] == "applied"

@@ -231,8 +231,7 @@ class _Parser:
                 return ("num", float(text), text)
             except (OverflowError, ValueError) as error:
                 raise DerivationRejected(
-                    f"derivation_grammar: number {text!r} is not convertible "
-                    "to binary64"
+                    f"derivation_grammar: number {text!r} is not convertible to binary64"
                 ) from error
         if kind == "id":
             return ("id", text)
@@ -268,9 +267,7 @@ def _parse(expression: str) -> _Node:
         )
     tokens = _tokenize(expression)
     if not tokens:
-        raise DerivationRejected(
-            f"derivation_grammar: expression {expression!r} carries no tokens"
-        )
+        raise DerivationRejected(f"derivation_grammar: expression {expression!r} carries no tokens")
     return _Parser(tokens, expression).parse()
 
 
@@ -330,15 +327,11 @@ def _element_is_readable(element: Any) -> bool:
 
 def _check_declaration(entry: Any) -> tuple[str, str, _Node, list[str]]:
     if not isinstance(entry, dict):
-        raise DerivationRejected(
-            f"derivation_shape: declaration {entry!r} is not an object"
-        )
+        raise DerivationRejected(f"derivation_shape: declaration {entry!r} is not an object")
     for field in _REQUIRED_FIELDS:
         value = entry.get(field)
         if not isinstance(value, str):
-            raise DerivationRejected(
-                f"derivation_shape: declaration requires string {field}"
-            )
+            raise DerivationRejected(f"derivation_shape: declaration requires string {field}")
         if field != "expression" and not value:
             # An absent or non-string expression is a shape fault; a present
             # but empty/unparsable one is a grammar fault (the census's
@@ -349,8 +342,7 @@ def _check_declaration(entry: Any) -> tuple[str, str, _Node, list[str]]:
     identifier = entry["id"]
     if not re.fullmatch(r"[a-z][a-z0-9_]*", identifier):
         raise DerivationRejected(
-            f"derivation_shape: derived id {identifier!r} must match "
-            "^[a-z][a-z0-9_]*$"
+            f"derivation_shape: derived id {identifier!r} must match ^[a-z][a-z0-9_]*$"
         )
     node = _parse(entry["expression"])
     ordered: list[str] = []
@@ -509,9 +501,7 @@ def _operand_arrays(
             )
 
 
-def _evaluate(
-    node: _Node, values: dict[str, Any], causes: set[str]
-) -> float | None:
+def _evaluate(node: _Node, values: dict[str, Any], causes: set[str]) -> float | None:
     """Evaluate one element; ``None`` records a failed element with a cause."""
 
     kind = node[0]
@@ -561,9 +551,7 @@ def _evaluate(
     return result
 
 
-def _null_cause(
-    node: _Node, values: dict[str, Any], null_operands: set[str]
-) -> None:
+def _null_cause(node: _Node, values: dict[str, Any], null_operands: set[str]) -> None:
     """Record which identifier operands contributed nulls at this element."""
 
     if node[0] == "id":
@@ -613,9 +601,7 @@ def _derive_one(
 
     operands = {operand: variables[index_by_id[operand]] for operand in ordered}
     for operand, variable in operands.items():
-        if variable.get("dtype") != "float64" or not isinstance(
-            variable.get("values"), list
-        ):
+        if variable.get("dtype") != "float64" or not isinstance(variable.get("values"), list):
             # Increment 1 reads inline float64 only: artifact-backed or
             # non-float64 operands refuse loudly (deferred: artifact decode,
             # int/bool arithmetic and coercion semantics).
@@ -729,8 +715,7 @@ def derive_dataset_variables(
         isinstance(variable, dict) for variable in variables
     ):
         raise DerivationRefused(
-            "derivation_dataset_malformed: dataset variables must be a list "
-            "of objects"
+            "derivation_dataset_malformed: dataset variables must be a list of objects"
         )
     for variable in variables:
         _check_recorded_marker(variable)

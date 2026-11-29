@@ -84,9 +84,7 @@ MAX_DURATION_S = 253_402_300_799
 
 #: The closed capture-class vocabulary (the in-tree format vocabulary
 #: plus the report's NULL/unknown class). The evidence lane stays open.
-_CAPTURE_CLASSES = frozenset(
-    {"capture:waveform_f64le", "capture:raw_binary", "capture:unknown"}
-)
+_CAPTURE_CLASSES = frozenset({"capture:waveform_f64le", "capture:raw_binary", "capture:unknown"})
 
 
 def _rule_properties() -> dict[str, Any]:

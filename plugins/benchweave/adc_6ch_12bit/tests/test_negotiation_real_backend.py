@@ -57,9 +57,7 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[4]
 _SDK_SRC = _ROOT / "packages" / "sdk" / "src"
 sys.path.insert(0, str(_SDK_SRC))
-pytest.importorskip(
-    "serial", reason="the real lane needs pyserial (the SDK [server] extra)"
-)
+pytest.importorskip("serial", reason="the real lane needs pyserial (the SDK [server] extra)")
 pytest.importorskip(
     "benchweave_sdk_server.serial",
     reason="the real lane imports the pinned SDK backend",
@@ -149,6 +147,7 @@ class _Lane:
             SerialLink,
             negotiable_bauds,
         )
+
         self.services = SerialCaptureServices(
             SerialLink(first),
             max_frame_bytes=64,
@@ -183,9 +182,7 @@ class _Lane:
             and len(self.requests) == 2
         ):
             time.sleep(self._opener_sleep_s)
-        return serial.Serial(
-            self.slave_path, baudrate=115200, timeout=0.05, write_timeout=1.0
-        )
+        return serial.Serial(self.slave_path, baudrate=115200, timeout=0.05, write_timeout=1.0)
 
     async def reconfigure_driver(self, baud: int, context: Any) -> None:
         """The production driver: the reopen move the negotiation calls —
@@ -210,18 +207,23 @@ def _cell_context(operation_id: str, timeout_ms: int = 5000) -> Any:
     return context
 
 
-def _run_negotiation(lane: Any, context: Any, *, reopen: Any = None,
-                     target_baud: int = _TARGET,
-                     switch_timeout_s: float = 0.5) -> Any:
+def _run_negotiation(
+    lane: Any,
+    context: Any,
+    *,
+    reopen: Any = None,
+    target_baud: int = _TARGET,
+    switch_timeout_s: float = 0.5,
+) -> Any:
     """``negotiate_stream`` over the lane under the cell's context."""
 
     async def scenario() -> Any:
         return await negotiate_stream(
             lane.services,
             context,
-            reopen=reopen if reopen is not None else (
-                lambda baud: lane.reconfigure_driver(baud, context)
-            ),
+            reopen=reopen
+            if reopen is not None
+            else (lambda baud: lane.reconfigure_driver(baud, context)),
             target_baud=target_baud,
             switch_timeout_s=switch_timeout_s,
         )
@@ -337,9 +339,7 @@ def test_n4_the_reopen_latency_window_is_device_enforced_and_bounded() -> None:
             ctx.dispatched = True
 
             async def bounded() -> None:
-                await bounded_lane.services.reconfigure_link(
-                    {"baud": _TARGET}, ctx
-                )
+                await bounded_lane.services.reconfigure_link({"baud": _TARGET}, ctx)
 
             # The outer bound sits STRICTLY ABOVE the context's own
             # deadline (5 s vs timeout_ms 150): the typed TimeoutError
@@ -370,8 +370,7 @@ def test_n5_a_v1_device_never_sees_the_capability() -> None:
         assert result.baud == _BOOT_BAUD
         assert result.link_state == "ok"
         assert any(
-            row["step"] == "v2_attempt" and row["outcome"] == "skipped"
-            for row in result.events
+            row["step"] == "v2_attempt" and row["outcome"] == "skipped" for row in result.events
         ), "the v1 device skips the v2 attempt"
         assert lane.requests == [_BOOT_BAUD], "no reconfigure attempted"
         assert lane.events == [], "no link events for a v1 conversation"

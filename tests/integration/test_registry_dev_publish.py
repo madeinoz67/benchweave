@@ -19,6 +19,7 @@ signature-verified against the committed public root. The mixed closure
 (unsigned implementation over signed production descriptor/profile) is
 intentional; the package lock records both origins.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -248,9 +249,7 @@ def test_publish_admit_load_dispatch_roundtrip(tmp_path: Path) -> None:
     )
     plugin.plugin_open(_NullServices())
     try:
-        configured = plugin.dispatch(
-            _invoke(ACTION_CONFIGURE, CONFIGURE_INPUT), deadline_ns=10**12
-        )
+        configured = plugin.dispatch(_invoke(ACTION_CONFIGURE, CONFIGURE_INPUT), deadline_ns=10**12)
         assert configured.status.value == "ok"
         assert configured.data["result"]["configuration_id"] == "cfg-1"
     finally:
@@ -293,9 +292,7 @@ def test_descriptor_override_repins_dep(tmp_path: Path) -> None:
     assert deps[(DEV_ID, DEV_DESC_PACKAGE)] == dev_desc_sha
     assert dev_desc_sha != _catalogue_pins()[(ORIGIN_MAIN, CATALOGUE_DESC_PACKAGE)]
     # The profile default pin survives the override untouched.
-    assert deps[(ORIGIN_MAIN, PROFILE_PACKAGE)] == _catalogue_pins()[
-        (ORIGIN_MAIN, PROFILE_PACKAGE)
-    ]
+    assert deps[(ORIGIN_MAIN, PROFILE_PACKAGE)] == _catalogue_pins()[(ORIGIN_MAIN, PROFILE_PACKAGE)]
 
 
 def test_bad_plugin_dir_fails_clean(tmp_path: Path) -> None:

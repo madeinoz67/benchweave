@@ -44,8 +44,7 @@ ENV_FILE_HAND_NAMED_KEYS = (
 ENV_FILE_EXCLUDED_KEYS: dict[str, str] = {
     "BENCHWEAVE_DATA_DIR": "it is a locator; the file is found by it",
     "BENCHWEAVE_DB": (
-        "it is derived from the data-dir — the directory you point serve"
-        " at is the store you serve"
+        "it is derived from the data-dir — the directory you point serve at is the store you serve"
     ),
     "BENCHWEAVE_HOST": (
         "click reads it from flags/process env before the command body"
@@ -81,7 +80,7 @@ def _strip_one_quote_layer(value: str, path: Path, lineno: int, shown: str) -> s
     lines). No escape sequences, no variable expansion — a value that
     opens a quote it does not close refuses rather than half-apply."""
     first = value[:1]
-    if first not in ("\"", "'"):
+    if first not in ('"', "'"):
         return value
     if len(value) >= 2 and value[-1] == first:
         return value[1:-1]
@@ -147,13 +146,9 @@ def parse_env_file(
             # separator split (fold R4) is the only line splitting.
             text = handle.read()
     except OSError as error:
-        raise EnvFileError(
-            f"{ENV_FILE_REFUSAL_PREFIX} {path}: cannot read it: {error}"
-        ) from error
+        raise EnvFileError(f"{ENV_FILE_REFUSAL_PREFIX} {path}: cannot read it: {error}") from error
     except UnicodeDecodeError as error:
-        raise EnvFileError(
-            f"{ENV_FILE_REFUSAL_PREFIX} {path}: not valid UTF-8: {error}"
-        ) from error
+        raise EnvFileError(f"{ENV_FILE_REFUSAL_PREFIX} {path}: not valid UTF-8: {error}") from error
     entries: list[tuple[int, str, str]] = []
     first_line: dict[str, int] = {}
     for lineno, raw in enumerate(_LINE_SEPARATOR.split(text), start=1):
@@ -188,15 +183,13 @@ def parse_env_file(
             _refuse(
                 path,
                 lineno,
-                f"{shown}: value contains a control character"
-                f" (0x{ord(control.group()):02x})",
+                f"{shown}: value contains a control character (0x{ord(control.group()):02x})",
             )
         if key in first_line:
             _refuse(
                 path,
                 lineno,
-                f"{shown} appears twice (first at line {first_line[key]})"
-                " — one value per key",
+                f"{shown} appears twice (first at line {first_line[key]}) — one value per key",
             )
         first_line[key] = lineno
         entries.append((lineno, key, value))

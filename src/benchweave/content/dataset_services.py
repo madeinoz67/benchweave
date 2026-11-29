@@ -65,9 +65,7 @@ def _canonical(value: Any) -> str:
     """Canonical JSON text (sorted keys, tight separators) — the
     idempotency comparison and the routing bytes share one form; nan/inf
     are refused at serialization (M04's backstop for routed bytes)."""
-    return json.dumps(
-        value, sort_keys=True, separators=(",", ":"), allow_nan=False
-    )
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
 class DatasetServiceRejected(ValueError):
@@ -267,14 +265,10 @@ class DatasetController:
         if state is None:
             return ()
         return tuple(
-            payload_id
-            for payload_id, marker in state["payload_ids"].items()
-            if marker == "open"
+            payload_id for payload_id, marker in state["payload_ids"].items() if marker == "open"
         )
 
-    def payload_stamp_originated(
-        self, exception: BaseException, operation_id: str
-    ) -> bool:
+    def payload_stamp_originated(self, exception: BaseException, operation_id: str) -> bool:
         """The discriminator's dataset arm (R10): the writer's stamp bound
         to one of THIS operation's live payload ids. A genuine saved
         exception from ANOTHER operation's payload (same module token,
@@ -314,9 +308,7 @@ class DatasetController:
         required keys only: a dataset-shaped result is an admission
         ATTEMPT, admitted or refused by the host's own validation, never
         laundered as a plain result)."""
-        return isinstance(result, dict) and (
-            self._contracts.dataset_required_keys <= set(result)
-        )
+        return isinstance(result, dict) and (self._contracts.dataset_required_keys <= set(result))
 
     def record_admitted(
         self, operation_id: str, manifest: dict[str, Any], artifact_id: str | None = None
@@ -478,9 +470,7 @@ class DatasetAdmission:
                 f"dataset {dataset_id!r} is already admitted and immutable: "
                 "a divergent manifest under a used id is refused"
             )
-        error = next(
-            iter(self._dataset_validator().iter_errors(manifest)), None
-        )
+        error = next(iter(self._dataset_validator().iter_errors(manifest)), None)
         if error is not None:
             raise DatasetServiceRejected(
                 f"manifest violates the pinned measurement schema at "
@@ -642,8 +632,7 @@ class DatasetAdmission:
                 if (
                     element_bytes is not None
                     and not derived_invalid
-                    and int(artifact.get("byte_length", -1))
-                    != product * element_bytes
+                    and int(artifact.get("byte_length", -1)) != product * element_bytes
                 ):
                     raise DatasetServiceRejected(
                         f"M02: variable {vid!r} artifact byte_length "
@@ -658,13 +647,9 @@ class DatasetAdmission:
         from Python floats)."""
         for value in values:
             if type(value) is float and (value != value or value in (float("inf"), float("-inf"))):
-                raise DatasetServiceRejected(
-                    f"M04: {label} carry a non-finite value"
-                )
+                raise DatasetServiceRejected(f"M04: {label} carry a non-finite value")
 
-    def _check_m10_correlation(
-        self, manifest: dict[str, Any], operation_id: str
-    ) -> None:
+    def _check_m10_correlation(self, manifest: dict[str, Any], operation_id: str) -> None:
         """M10's correlation subset: the manifest's configuration_id /
         acquisition_id echo the invoke input's corresponding string fields
         when the dispatched action's pinned input schema declares them —
@@ -689,9 +674,7 @@ class DatasetAdmission:
                     f"not echo the invoke input's {expected!r}"
                 )
 
-    def _check_m11_records(
-        self, manifest: dict[str, Any], operation_id: str
-    ) -> None:
+    def _check_m11_records(self, manifest: dict[str, Any], operation_id: str) -> None:
         """M11, OPERATION-scoped (Amendment 1 MEDIUM-4): every referenced
         payload artifact is one THIS operation's writer published and
         finalised, with all four record fields agreeing — an artifact
@@ -799,9 +782,7 @@ def build_dataset_services(
         )
     raw = document["content"]
     channels = tuple(
-        str(channel.get("id"))
-        for channel in raw.get("channels", [])
-        if isinstance(channel, dict)
+        str(channel.get("id")) for channel in raw.get("channels", []) if isinstance(channel, dict)
     )
     admission = DatasetAdmission(
         controller=controller,
@@ -838,9 +819,7 @@ class _InvokeMembers:
     _controller: DatasetController
     _admission: DatasetAdmission
 
-    async def dataset_publish(
-        self, manifest: dict[str, Any], context: Any
-    ) -> dict[str, Any]:
+    async def dataset_publish(self, manifest: dict[str, Any], context: Any) -> dict[str, Any]:
         """Validate and admit one measurement manifest for this operation.
         The order, refusals and idempotent return are the admission core's
         (:meth:`DatasetAdmission.admit`); this delegation keeps the adapter
@@ -859,9 +838,7 @@ class _InvokeMembers:
             )
         return self._admission.admit(manifest, operation_id)
 
-    async def dataset_lookup(
-        self, dataset_id: str, context: Any
-    ) -> dict[str, Any]:
+    async def dataset_lookup(self, dataset_id: str, context: Any) -> dict[str, Any]:
         """The validated admitted manifest for ``dataset_id``, THIS run's
         publishes only (the cross-principal authorization model is design
         row 2's deferral). Unknown or not-this-run ids refuse."""
@@ -869,9 +846,7 @@ class _InvokeMembers:
             raise DatasetServiceRejected("dataset_lookup requires a dataset id")
         admitted = self._controller.admitted_by_dataset_id(dataset_id)
         if admitted is None:
-            raise DatasetServiceRejected(
-                f"unknown dataset id for this run: {dataset_id!r}"
-            )
+            raise DatasetServiceRejected(f"unknown dataset id for this run: {dataset_id!r}")
         private_copy: dict[str, Any] = json.loads(json.dumps(admitted))
         return private_copy  # a private copy, never the admitted state
 
@@ -913,16 +888,11 @@ class _PayloadMembers:
         row is written."""
         if encoding not in _PayloadMembers._PAYLOAD_ENCODINGS:
             raise DatasetServiceRejected(
-                f"encoding {encoding!r} is not one of the manifest artifact "
-                "encodings"
+                f"encoding {encoding!r} is not one of the manifest artifact encodings"
             )
         if type(byte_limit) is not int or not 1 <= byte_limit <= 2**53 - 1:
-            raise DatasetServiceRejected(
-                "byte_limit must be an integer in [1, 2^53-1]"
-            )
-        payload_id = self._controller.mint_payload_id(
-            getattr(context, "operation_id", "")
-        )
+            raise DatasetServiceRejected("byte_limit must be an integer in [1, 2^53-1]")
+        payload_id = self._controller.mint_payload_id(getattr(context, "operation_id", ""))
         self._writer.open_payload(
             payload_id=payload_id,
             context_key=self._context_key,
@@ -948,18 +918,14 @@ class _PayloadMembers:
             raise TimeoutError("operation cancelled: payload_append refused")
         self._writer.append(str(artifact_id), bytes(data), self._context_key)
 
-    async def payload_finalise(
-        self, artifact_id: str, context: Any
-    ) -> dict[str, Any]:
+    async def payload_finalise(self, artifact_id: str, context: Any) -> dict[str, Any]:
         """Seal the payload: the writer publishes the content-addressed
         artifact and THIS method returns the host-computed artifact object
         ``{artifact_id, encoding, byte_length, sha256}`` (G4's discipline —
         adapter-supplied digests are not inputs at all), recording the
         finalise in the controller's per-operation table for M11."""
         payload_id = str(artifact_id)
-        record = self._writer.finalise(
-            payload_id, self._wall(), self._context_key
-        )
+        record = self._writer.finalise(payload_id, self._wall(), self._context_key)
         staged = self._writer.finalise_record(payload_id)
         encoding = str(staged["format"]) if staged is not None else ""
         full = {
@@ -1023,17 +989,14 @@ class _ReaderMembers:
             raise DatasetServiceRejected("artifact_read length must be an integer >= 1")
         if not self._controller.artifact_readable(artifact_id):
             raise DatasetServiceRejected(
-                f"artifact {artifact_id!r} does not belong to a dataset "
-                "this run published"
+                f"artifact {artifact_id!r} does not belong to a dataset this run published"
             )
         try:
             chunk = self._content.artifact_chunk(artifact_id, offset, length)
         except ValueError as error:
             raise DatasetServiceRejected(f"artifact_read window refused: {error}") from error
         except KeyError as error:
-            raise DatasetServiceRejected(
-                f"unknown artifact id: {artifact_id!r}"
-            ) from error
+            raise DatasetServiceRejected(f"unknown artifact id: {artifact_id!r}") from error
         window: bytes = chunk["data"]
         return window
 

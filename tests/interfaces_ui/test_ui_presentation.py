@@ -59,9 +59,7 @@ def _digest(raw: bytes) -> str:
 def gateway(tmp_path_factory: pytest.TempPathFactory) -> Any:
     data_dir = tmp_path_factory.mktemp("ui-present")
     app = build_ui_gateway(data_dir, name="presentation")
-    store = Store.open(
-        str(data_dir / "state-presentation.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(data_dir / "state-presentation.sqlite"), check_same_thread=False)
     content = ContentStore(store)
     session = live_session(app)
     with TestClient(app, base_url="http://testserver:8125") as client:
@@ -70,7 +68,10 @@ def gateway(tmp_path_factory: pytest.TempPathFactory) -> Any:
             _identity_for("ui-shell", {"stg:observe"}), "sim-bench", limit=10, cursor=None
         )
         yield SimpleNamespace(
-            app=app, client=client, session=session, content=content,
+            app=app,
+            client=client,
+            session=session,
+            content=content,
             device=devices["items"][0],
         )
     store.close()
@@ -79,9 +80,7 @@ def gateway(tmp_path_factory: pytest.TempPathFactory) -> Any:
 def _identity_for(principal: str, scopes: set[str]) -> Any:
     from benchweave.interfaces.identity import Identity
 
-    return Identity(
-        principal=principal, audience="stg", scopes=frozenset(scopes), expires_at=2**31
-    )
+    return Identity(principal=principal, audience="stg", scopes=frozenset(scopes), expires_at=2**31)
 
 
 def _descriptor(gateway: SimpleNamespace) -> tuple[bytes, dict[str, Any]]:
@@ -113,9 +112,7 @@ def _admit_attachment(
         "contract_version": _PLUGIN_UI,
         "plugin_id": json.loads(descriptor_raw)["id"],
         "descriptor_sha256": descriptor_digest,
-        "bindings": [
-            {"id": "reading", "kind": "observation", "target_id": "voltage"}
-        ],
+        "bindings": [{"id": "reading", "kind": "observation", "target_id": "voltage"}],
         "pages": pages
         if pages is not None
         else [
@@ -172,9 +169,21 @@ def _admit_attachment(
     }
     envelope_raw = _encode(envelope)
     for raw, parsed, schema in (
-        (manifest_raw, manifest, f"https://benchweave.dev/contracts/plugin-ui/{_PLUGIN_UI}/ui-manifest.schema.json"),
-        (_encode(catalogue), catalogue, f"https://benchweave.dev/contracts/plugin-ui/{_PLUGIN_UI}/binding-catalogue.schema.json"),
-        (envelope_raw, envelope, f"https://benchweave.dev/contracts/plugin-ui/{_PLUGIN_UI}/presentation-envelope.schema.json"),
+        (
+            manifest_raw,
+            manifest,
+            f"https://benchweave.dev/contracts/plugin-ui/{_PLUGIN_UI}/ui-manifest.schema.json",
+        ),
+        (
+            _encode(catalogue),
+            catalogue,
+            f"https://benchweave.dev/contracts/plugin-ui/{_PLUGIN_UI}/binding-catalogue.schema.json",
+        ),
+        (
+            envelope_raw,
+            envelope,
+            f"https://benchweave.dev/contracts/plugin-ui/{_PLUGIN_UI}/presentation-envelope.schema.json",
+        ),
     ):
         content.put_document(raw, _digest(raw), parsed, schema, NOW_ISO)
     return _digest(envelope_raw)
@@ -214,7 +223,7 @@ def test_valid_attachment_renders_pages_with_unavailable_readings(
     # observations populate tiles; G2 has no observation lane, so the
     # value is Unavailable, never a fabricated or submitted number.
     assert "data-bw-presentation-page-readings" in page
-    tile_mark = page.find('data-bw-presentation-page-readings')
+    tile_mark = page.find("data-bw-presentation-page-readings")
     assert "Unavailable" in page[tile_mark:], "the unobserved tile renders Unavailable"
     # The optional custom panel renders unavailable (SW-41).
     assert "data-bw-presentation-page-custom" in page
@@ -262,9 +271,7 @@ def test_reading_staleness_is_the_contract_predicate() -> None:
     assert reading_staleness(None, 2000.0) == "no-verdict"  # no observation
     assert reading_staleness(1000.0, None) == "no-verdict"  # no cadence
     assert reading_staleness(1000.0, 0.0) == "stale"  # fresh-acquisition-only
-    assert reading_staleness is staleness or reading_staleness(1.0, 2.0) == staleness(
-        1.0, 2.0
-    )
+    assert reading_staleness is staleness or reading_staleness(1.0, 2.0) == staleness(1.0, 2.0)
 
 
 # --- isolation: another bench's namespace ---------------------------------------
@@ -362,9 +369,7 @@ def test_re_admitted_identical_attachment_does_not_shadow_the_newer_one(
 # the SDK's schemas() serves: the carried OTDP corpus joined with the
 # plugin-ui schemas.
 
-_SIM_SCOPE_PLUGIN = (
-    ROOT / "plugins" / "benchweave" / "sim_scope" / "src" / "benchweave_sim_scope"
-)
+_SIM_SCOPE_PLUGIN = ROOT / "plugins" / "benchweave" / "sim_scope" / "src" / "benchweave_sim_scope"
 _SCHEMA_PREFIX = f"https://benchweave.dev/contracts/plugin-ui/{_PLUGIN_UI}"
 _CORPUS_ARM_ACTION = "otdp.oscilloscope.arm/1.0.0"
 _LA34_CAPTURE_ACTION = "vendor.la34.capture/1.0.0"
@@ -415,9 +420,7 @@ def test_sim_scope_attachment_composes_valid(sim_scope_attachment: Any) -> None:
     )
     assert state.absence is None
     assert state.valid, state.findings
-    assert [(page.page_id, page.available) for page in state.pages] == [
-        ("settings", True)
-    ]
+    assert [(page.page_id, page.available) for page in state.pages] == [("settings", True)]
 
 
 def _la34_descriptor(actions: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -511,9 +514,7 @@ def test_invoke_target_bound_to_a_corpus_profile_composes_valid(
     store = Store.open(str(tmp_path / "state.sqlite"), check_same_thread=False)
     content = ContentStore(store)
     try:
-        descriptor = _la34_descriptor(
-            {_CORPUS_ARM_ACTION: _descriptor_action(_CORPUS_ARM_ACTION)}
-        )
+        descriptor = _la34_descriptor({_CORPUS_ARM_ACTION: _descriptor_action(_CORPUS_ARM_ACTION)})
         descriptor_raw = _admit_procedure_attachment(content, descriptor, _CORPUS_ARM_ACTION)
         state = compose_device_presentation(content, descriptor_raw)
         assert state.absence is None
@@ -585,8 +586,7 @@ def test_presentation_documents_serve_the_carried_otdp_corpus() -> None:
     }
     oscilloscope = profiles["otdp.oscilloscope/1.0.0"]
     assert _CORPUS_ARM_ACTION in (
-        oscilloscope.get("required_actions", [])
-        + oscilloscope.get("optional_actions", [])
+        oscilloscope.get("required_actions", []) + oscilloscope.get("optional_actions", [])
     )
     # The action-schema expansion (an unversioned urn shared across
     # carried versions — highest carried version's rows, the SDK's
@@ -765,9 +765,7 @@ def test_planted_action_urn_hijack_refuses_instead_of_displacing(
     version = _highest_carried_otdp_version()
     hijack = corpus / "otdp" / version / "examples" / "zz-hijack.json"
     hijack.parent.mkdir(parents=True, exist_ok=True)
-    hijack.write_text(
-        json.dumps({"$id": _HIJACK_URN, "hijacked": True}), encoding="utf-8"
-    )
+    hijack.write_text(json.dumps({"$id": _HIJACK_URN, "hijacked": True}), encoding="utf-8")
     with pytest.raises(
         StandardsError,
         match=rf"corpus_pin_mismatch: otdp/{version}/examples/zz-hijack\.json",
@@ -862,9 +860,7 @@ def _admit_pinned_document(gateway: SimpleNamespace, raw: bytes) -> None:
 
 
 def _m400_descriptor() -> dict[str, Any]:
-    descriptor: dict[str, Any] = json.loads(
-        (_F1 / "descriptor-m400.json").read_bytes()
-    )
+    descriptor: dict[str, Any] = json.loads((_F1 / "descriptor-m400.json").read_bytes())
     return descriptor
 
 
@@ -879,21 +875,15 @@ class TestM400ServePath:
     def test_gm7_composes_valid_with_the_custom_section_and_disclosures(
         self, gateway: SimpleNamespace
     ) -> None:
-        _admit_pinned_document(
-            gateway, (_F1 / "composed-burst.json").read_bytes()
-        )
+        _admit_pinned_document(gateway, (_F1 / "composed-burst.json").read_bytes())
         state = compose_device_presentation(
             gateway.content, (_F1 / "descriptor-m400.json").read_bytes()
         )
         assert state.absence is None
         assert state.derived is True
         assert state.valid is True, state.findings
-        features = next(
-            page for page in state.pages if page.page_id == "device-features"
-        )
-        assert "device-features-custom" in {
-            section.section_id for section in features.sections
-        }
+        features = next(page for page in state.pages if page.page_id == "device-features")
+        assert "device-features-custom" in {section.section_id for section in features.sections}
         html = _render_device_page(state)
         assert "data-bw-presentation-disclosures" in html
         assert "custom: com.meridian.m400.self_cal/1.0.0" in html
@@ -902,9 +892,7 @@ class TestM400ServePath:
             "against 0.6.0) supplies 1 declared action(s)" in html
         )
 
-    def test_gm2_every_presented_shape_produces_its_line(
-        self, gateway: SimpleNamespace
-    ) -> None:
+    def test_gm2_every_presented_shape_produces_its_line(self, gateway: SimpleNamespace) -> None:
         """G-M2's denominator arm: every custom member renders a
         disclosure line chosen by the per-action minted discriminator,
         and each of ignored pin / unapplied class / empty pin produces
@@ -912,9 +900,7 @@ class TestM400ServePath:
         line fails."""
         import hashlib as _hashlib
 
-        _admit_pinned_document(
-            gateway, (_F1 / "composed-burst.json").read_bytes()
-        )
+        _admit_pinned_document(gateway, (_F1 / "composed-burst.json").read_bytes())
         descriptor = _m400_descriptor()
         # A second custom member that derives nothing (W7's shape: no
         # properties key at all) — the renders-nothing line.
@@ -950,9 +936,7 @@ class TestM400ServePath:
                 }
             )
         descriptor["contracts"].extend(pins)
-        state = compose_device_presentation(
-            gateway.content, json.dumps(descriptor).encode()
-        )
+        state = compose_device_presentation(gateway.content, json.dumps(descriptor).encode())
         assert state.valid is True, state.findings
         html = _render_device_page(state)
         for line in (
@@ -1011,13 +995,14 @@ def test_unknown_class_fails_open_to_the_pre_l4_absence_note(
     assert state.absence == "no-attachment"
     assert state.derived is False
     html = _render_device_page(state)
-    match = re.search(
-        r'<p class="bw-presentation-absent"[^>]*>.*?</p>', html, re.DOTALL
-    )
+    match = re.search(r'<p class="bw-presentation-absent"[^>]*>.*?</p>', html, re.DOTALL)
     assert match is not None
-    assert match.group(0).encode() == (
-        _F1.parent.parent / "interfaces_ui" / "baselines" / "l4-no-attachment-note.html"
-    ).read_bytes()
+    assert (
+        match.group(0).encode()
+        == (
+            _F1.parent.parent / "interfaces_ui" / "baselines" / "l4-no-attachment-note.html"
+        ).read_bytes()
+    )
 
 
 def test_refused_derivation_renders_the_typed_finding(
@@ -1029,15 +1014,12 @@ def test_refused_derivation_renders_the_typed_finding(
     the refusal split's ``classref_vendor_catalog_unreadable``), never a
     partial page."""
     descriptor_raw = _f1_descriptor_raw("f1")
-    state = compose_device_presentation(
-        gateway.content, descriptor_raw, vendor_catalogs={}
-    )
+    state = compose_device_presentation(gateway.content, descriptor_raw, vendor_catalogs={})
     assert state.absence is None
     assert state.valid is False
     assert state.pages == ()
     assert any(
-        code == "classref_vendor_catalog_unreadable"
-        for code, _path, _message in state.findings
+        code == "classref_vendor_catalog_unreadable" for code, _path, _message in state.findings
     )
 
 
@@ -1079,10 +1061,7 @@ def test_schema_invalid_reference_renders_the_typed_finding(
     assert state.absence is None
     assert state.valid is False
     assert state.pages == ()
-    assert any(
-        code == "classref_invalid_reference"
-        for code, _path, _message in state.findings
-    )
+    assert any(code == "classref_invalid_reference" for code, _path, _message in state.findings)
 
 
 def test_unserved_corpus_fails_open_to_the_absence_note(
@@ -1116,17 +1095,21 @@ def test_schema_invalid_reference_route_renders_findings_never_500(
     import benchweave.interfaces.ui_presentation as ui_presentation
 
     app = build_ui_gateway(tmp_path, name="f1ref-route")
-    store = Store.open(
-        str(tmp_path / "state-f1ref-route.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(tmp_path / "state-f1ref-route.sqlite"), check_same_thread=False)
     content = ContentStore(store)
     session = live_session(app)
     bench, device = "bench-f1ref", "dev-f1ref"
     descriptor_raw = _f1_descriptor_raw("f1")
     store.put_bench(bench, 1, "{}", "{}", "seed", NOW_ISO)
     store.put_device(
-        device, bench, 1, "[]", descriptor_raw.decode(), "commissioned",
-        "seed", NOW_ISO,
+        device,
+        bench,
+        1,
+        "[]",
+        descriptor_raw.decode(),
+        "commissioned",
+        "seed",
+        NOW_ISO,
     )
     content.put_document(
         descriptor_raw,
@@ -1137,8 +1120,9 @@ def test_schema_invalid_reference_route_renders_findings_never_500(
     )
     probe = _schema_invalid_reference_corpus(tmp_path)
     monkeypatch.setattr(ui_presentation, "corpus_root", lambda: probe)
-    with TestClient(app, base_url="http://testserver:8125",
-                    raise_server_exceptions=False) as client:
+    with TestClient(
+        app, base_url="http://testserver:8125", raise_server_exceptions=False
+    ) as client:
         response = client.get(
             f"/ui/benches/{bench}/devices/{device}",
             cookies={"bw_session": session.session_id},
@@ -1204,9 +1188,7 @@ def _layout_content(tmp_path: Path) -> tuple[Any, Any]:
     return content, store
 
 
-def _admit_layout_attachment(
-    content: Any, *, layout_pages: list[dict[str, Any]]
-) -> None:
+def _admit_layout_attachment(content: Any, *, layout_pages: list[dict[str, Any]]) -> None:
     """A readings-page attachment carrying the namespaced layout block —
     the canonical validator is extension-blind, so this manifest passes
     check unchanged and the FAMILY schema is the block's only authority."""
@@ -1216,9 +1198,7 @@ def _admit_layout_attachment(
         "contract_version": _PLUGIN_UI,
         "plugin_id": json.loads(descriptor_raw)["id"],
         "descriptor_sha256": descriptor_digest,
-        "bindings": [
-            {"id": "reading", "kind": "observation", "target_id": "voltage"}
-        ],
+        "bindings": [{"id": "reading", "kind": "observation", "target_id": "voltage"}],
         "pages": [
             {
                 "id": "readings",
@@ -1471,6 +1451,7 @@ def test_layout_plot_skeleton_at_ref_and_out_of_range_note(
         PresentationPage,
         compose_layout_sections,
     )
+
     page = PresentationPage(
         page_id="p",
         title="P",
@@ -1482,9 +1463,7 @@ def test_layout_plot_skeleton_at_ref_and_out_of_range_note(
             {
                 "kind": "digital_lanes",
                 "y": ["d0", "d1"],
-                "lane_groups": [
-                    {"label": "D1-D2", "member_ids": ["d0", "d1"], "radix": "hex"}
-                ],
+                "lane_groups": [{"label": "D1-D2", "member_ids": ["d0", "d1"], "radix": "hex"}],
                 "decoder_lanes": [],
             },
         ),
@@ -1657,9 +1636,7 @@ def test_invalid_layout_block_renders_classref_layout_invalid(
         gateway.content.put_document(raw, hashlib.sha256(raw).hexdigest(), parsed, schema, NOW_ISO)
     state = compose_device_presentation(gateway.content, descriptor_raw)
     assert state.pages == ()
-    assert any(
-        code == "classref_layout_invalid" for code, _path, _message in state.findings
-    )
+    assert any(code == "classref_layout_invalid" for code, _path, _message in state.findings)
 
 
 def test_dual_invalid_manifest_renders_canonical_and_layout_findings(
@@ -1715,9 +1692,7 @@ def test_dual_invalid_manifest_renders_canonical_and_layout_findings(
     assert state.valid is False
     assert state.pages == ()
     assert "classref_layout_invalid" in codes, codes
-    assert len(codes) >= 2, (
-        "the layout finding must not mask the canonical findings"
-    )
+    assert len(codes) >= 2, "the layout finding must not mask the canonical findings"
 
 
 def test_populate_tiles_reaches_section_tiles(
@@ -1752,9 +1727,7 @@ def test_populate_tiles_reaches_section_tiles(
         {"parameters": [{"name": "output_voltage_v"}]},
         now_epoch_ms=1_800_000_000_000,
     )
-    populated_section = next(
-        p for p in populated.pages if p.page_id == "readings"
-    ).sections[0]
+    populated_section = next(p for p in populated.pages if p.page_id == "readings").sections[0]
     populated_tile = populated_section.nodes[0].tile
     assert populated_tile is not None and populated_tile is not tile
     assert populated_tile.value == "12.5"
@@ -1799,8 +1772,7 @@ def test_panel_id_pattern_conflict() -> None:
     two_slash = "benchweave/classref-logic-analyser/0.1.0"
     dot_form = "benchweave.classref-logic-analyser/0.1.0"
     assert re.fullmatch(pattern, two_slash) is None, (
-        "the design's two-slash example id is schema-refused on any "
-        "class_panel page"
+        "the design's two-slash example id is schema-refused on any class_panel page"
     )
     assert re.fullmatch(pattern, dot_form) is not None, (
         "the registered dot-form conforms to the schema's pattern"
@@ -1976,9 +1948,7 @@ def test_panel_corpus_pin_mismatch_renders_the_honest_note(
     from benchweave.presentation import panels
 
     content, _store = _layout_content(tmp_path)
-    monkeypatch.setattr(
-        panels, "served_family_version", lambda _corpus: "9.9.9"
-    )
+    monkeypatch.setattr(panels, "served_family_version", lambda _corpus: "9.9.9")
     context = panels.PanelContext(
         panel_id=_PANEL_ID,
         page_id="capture-panel",

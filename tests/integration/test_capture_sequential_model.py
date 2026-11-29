@@ -152,9 +152,7 @@ class CapturingAdapter:
         for _ in range(self.chunks):
             if context.is_cancelled():
                 break
-            await self.services.artifact_append(
-                capture_id, b"\x01" * self.chunk_bytes, context
-            )
+            await self.services.artifact_append(capture_id, b"\x01" * self.chunk_bytes, context)
             await asyncio.sleep(0.002)  # honest paced traffic, ~2 ms/chunk
         manifest = await self.services.artifact_finalise(
             capture_id,
@@ -223,9 +221,7 @@ class MonitoredHarness:
             # stays on the real clock. None keeps today's exact behavior.
             clock=services_clock if services_clock is not None else time.monotonic,
             wall=self.wall.now_iso,
-            quota=QuotaLimits(
-                max_dataset_bytes=8192, max_evidence_entries=50, max_event_batch=10
-            ),
+            quota=QuotaLimits(max_dataset_bytes=8192, max_evidence_entries=50, max_event_batch=10),
             context_key="seq-model-session",
         )
         assert controller is not None
@@ -397,9 +393,7 @@ def test_queued_run_delay_behind_a_capture(tmp_path: Path) -> None:
     # The completion emit anchors its bench event on the bench's
     # configuration row (operations._resolve_event_evidence refuses an
     # event with no document anchor) — seed one.
-    store.put_bench(
-        BENCH_ID, 1, "qualification", "{}", "licence", _now_iso()
-    )
+    store.put_bench(BENCH_ID, 1, "qualification", "{}", "licence", _now_iso())
     try:
         worker = RunWorker(store, content, build_run=build_run, now_iso=_now_iso)
         worker.start()
@@ -427,9 +421,7 @@ def test_queued_delay_band_refuses_a_delay_past_run1_plus_slop() -> None:
     (340 behind a 300 ms run 1) clears. Pins the shared band form the
     real test asserts, so a future widening of the slop or a direction
     flip reds here first."""
-    assert _queued_delay_breaches(800.0, 450.0), (
-        "a delay past run-1 + 300 must breach the D4' band"
-    )
+    assert _queued_delay_breaches(800.0, 450.0), "a delay past run-1 + 300 must breach the D4' band"
     assert not _queued_delay_breaches(340.0, 300.0)
 
 
@@ -518,9 +510,7 @@ def test_second_dispatch_lock_block(tmp_path: Path) -> None:
         capture_thread.join(timeout=30)
         helper.join(timeout=30)
         wait_ms = (outcome["end"] - outcome["start"]) * 1000
-        realized_dispatch_ms = (
-            (capture_result["end"] - capture_result["start"]) * 1000
-        )
+        realized_dispatch_ms = (capture_result["end"] - capture_result["start"]) * 1000
         print(
             f"\nsecond-dispatch lock-block: helper waited {wait_ms:.1f} ms"
             f" (capture realized {realized_dispatch_ms:.1f} ms)"
@@ -586,9 +576,7 @@ def test_store_contention_mid_capture_stretches_then_classifies(tmp_path: Path) 
         services_clock=lambda: time.monotonic() - DILATION_S,
     )
     try:
-        db_path = str(
-            harness.store.connection.execute("PRAGMA database_list").fetchone()[2]
-        )
+        db_path = str(harness.store.connection.execute("PRAGMA database_list").fetchone()[2])
 
         def hold_lock(seconds: float) -> None:
             contender = sqlite3.connect(db_path, timeout=5.0)
@@ -661,9 +649,7 @@ def test_store_contention_mid_capture_stretches_then_classifies(tmp_path: Path) 
         # join — so red loudly by name instead of KeyErroring on the OK
         # assert below.
         if "result" not in arm1_result:
-            pytest.fail(
-                "arm 1 dispatch did not return within the 30 s join — hung, not cut"
-            )
+            pytest.fail("arm 1 dispatch did not return within the 30 s join — hung, not cut")
         # Stamps BEFORE the asserts they diagnose (the lane replays captured
         # stdout only for failing tests — see the reference block).
         stretch_ms = (arm1_timing["end"] - arm1_timing["start"]) * 1000
@@ -674,10 +660,7 @@ def test_store_contention_mid_capture_stretches_then_classifies(tmp_path: Path) 
             f" {arm1_deadline_ms:.0f} ms on services clock dilated"
             f" -{DILATION_S:.0f} s, real cut ~{arm1_deadline_ms / 1000 + DILATION_S:.0f} s)"
         )
-        print(
-            f"arm-1 first append at {first_append_ms:.1f} ms,"
-            f" appends {arm1_appends['count']}"
-        )
+        print(f"arm-1 first append at {first_append_ms:.1f} ms, appends {arm1_appends['count']}")
         assert arm1_result["result"].status is OperationStatus.OK
         assert stretch_ms >= 110  # the hold was waited out mid-capture
 
@@ -718,9 +701,7 @@ def test_store_contention_mid_capture_stretches_then_classifies(tmp_path: Path) 
         # dilated cut returns at real ~22 s, inside the join — so red
         # loudly by name instead of KeyErroring at the stamp line below.
         if "result" not in arm2_result:
-            pytest.fail(
-                "arm 2 dispatch did not return within the 30 s join — hung, not cut"
-            )
+            pytest.fail("arm 2 dispatch did not return within the 30 s join — hung, not cut")
         # Stamps BEFORE the asserts they diagnose (see the reference block).
         arm2_wall_ms = (arm2_timing["end"] - arm2_timing["start"]) * 1000
         print(
@@ -739,8 +720,7 @@ def test_store_contention_mid_capture_stretches_then_classifies(tmp_path: Path) 
             "SELECT COUNT(*) FROM capture_staging WHERE state = 'staged'"
         ).fetchone()[0]
         forensic_at_return = harness.store.connection.execute(
-            "SELECT COUNT(*) FROM evidence WHERE kind = ?"
-            " AND content_ref_json LIKE ?",
+            "SELECT COUNT(*) FROM evidence WHERE kind = ? AND content_ref_json LIKE ?",
             ("event_log", '%"cap-contention"%'),
         ).fetchone()[0]
         assert staged_at_return == 1
@@ -756,8 +736,7 @@ def test_store_contention_mid_capture_stretches_then_classifies(tmp_path: Path) 
             "SELECT COUNT(*) FROM capture_staging WHERE state = 'staged'"
         ).fetchone()[0]
         forensic_after_close = harness.store.connection.execute(
-            "SELECT COUNT(*) FROM evidence WHERE kind = ?"
-            " AND content_ref_json LIKE ?",
+            "SELECT COUNT(*) FROM evidence WHERE kind = ? AND content_ref_json LIKE ?",
             ("event_log", '%"cap-contention"%'),
         ).fetchone()[0]
         assert staged_after_close == 0  # reclamation is eventual — and real

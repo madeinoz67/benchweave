@@ -52,9 +52,7 @@ from benchweave.interfaces.ui import (
 def test_trusted_host_truth_table(
     header: str, bound_host: str, bound_port: int, expected: bool
 ) -> None:
-    guard = TrustedHostGuard(
-        app=_passthrough_app(), bound_host=bound_host, bound_port=bound_port
-    )
+    guard = TrustedHostGuard(app=_passthrough_app(), bound_host=bound_host, bound_port=bound_port)
     assert guard.trusted(header) is expected, header
 
 
@@ -87,9 +85,7 @@ _CLIENT_BASE = "http://testserver:8125"
 
 def _get(app: FastAPI, path: str, headers: dict[str, str] | None = None) -> Any:
     # The sub-app has no lifespan; a bare TestClient drives it synchronously.
-    return TestClient(app, base_url=_CLIENT_BASE).get(
-        path, headers=headers, follow_redirects=True
-    )
+    return TestClient(app, base_url=_CLIENT_BASE).get(path, headers=headers, follow_redirects=True)
 
 
 def test_wrong_host_is_refused_with_the_full_guard_set() -> None:
@@ -132,9 +128,7 @@ def test_minus_body_cap_lets_the_oversized_header_through() -> None:
 
 def test_html_carries_csp_with_the_full_guard_set() -> None:
     response = _get(_sub_app(DEFAULT_GUARDS), "/ui")
-    assert "frame-ancestors 'none'" in response.headers.get(
-        "content-security-policy", ""
-    )
+    assert "frame-ancestors 'none'" in response.headers.get("content-security-policy", "")
 
 
 def test_minus_csp_drops_the_header() -> None:

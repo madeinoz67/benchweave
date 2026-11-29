@@ -190,9 +190,7 @@ def _arm_auto_version_ordered(
     over 0.2.2 by version order and name 0.2.1 as the yanked exclusion."""
     root = _copy_standards(tmp_path)
     _add_otdp_version(root, "0.2.10")
-    package = _plain_package(
-        root, constraints={"otdp": ">=0.2.0,<0.3.0"}, otdp_version="9.9.9"
-    )
+    package = _plain_package(root, constraints={"otdp": ">=0.2.0,<0.3.0"}, otdp_version="9.9.9")
     return root, package, {}, {"otdp": RUNG_AUTO}, True
 
 
@@ -221,9 +219,7 @@ def test_m1_rung_discrimination(tmp_path: Path, arm: Any) -> None:
         # The why render has no precise input (design §3.3: `why [--package]`),
         # so a call-time precise arm is named by the recorded provenance only.
         lines = why_lines(root, package)
-        assert any(
-            f"— {rung}" in line for standard_id, rung in expected.items() for line in lines
-        )
+        assert any(f"— {rung}" in line for standard_id, rung in expected.items() for line in lines)
     if cli_reachable and not kwargs:
         result = _run(root, "why", "--package", "plugins/acme/widget")
         assert result.returncode == 0, result.stderr
@@ -265,9 +261,7 @@ def _why_map(lines: list[str]) -> dict[str, str]:
 
 
 def _doc_map(resolution: Any) -> dict[str, str]:
-    return {
-        str(row["id"]): str(row["version"]) for row in resolution.document["standards"]
-    }
+    return {str(row["id"]): str(row["version"]) for row in resolution.document["standards"]}
 
 
 _M2_SCENARIOS = [
@@ -360,8 +354,17 @@ def test_m3_why_leaves_the_tree_clean(tmp_path: Path) -> None:
     root, sha = _git_root(tmp_path)
     package = _dev_package(root, opt_in={"otdp": f"{HEAD_LABEL}@{sha}"})
     _git(root, "add", "-A")
-    _git(root, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid",
-         "commit", "-q", "-m", "plant package")
+    _git(
+        root,
+        "-c",
+        "user.name=fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "-q",
+        "-m",
+        "plant package",
+    )
     before = _git(root, "status", "--porcelain")
     assert before == ""
     lines = why_lines(root, package)
@@ -473,16 +476,12 @@ def test_f3_the_exclusion_sweep_lines_are_pinned(tmp_path: Path) -> None:
     served versions the authored interval excludes."""
     (tmp_path / "yanked-arm").mkdir()
     (tmp_path / "range-arm").mkdir()
-    root, package, _kwargs, _expected, _cli = _arm_auto_version_ordered(
-        tmp_path / "yanked-arm"
-    )
+    root, package, _kwargs, _expected, _cli = _arm_auto_version_ordered(tmp_path / "yanked-arm")
     lines = why_lines(root, package)
     assert "  excluded 0.2.1 (yanked)" in lines
     root2 = _copy_standards(tmp_path / "range-arm")
     _add_otdp_version(root2, "0.2.10")
-    package2 = _plain_package(
-        root2, constraints={"otdp": ">=0.2.10,<0.3.0"}, otdp_version="9.9.9"
-    )
+    package2 = _plain_package(root2, constraints={"otdp": ">=0.2.10,<0.3.0"}, otdp_version="9.9.9")
     lines2 = why_lines(root2, package2)
     assert "  excluded 0.2.0 (out-of-range)" in lines2
     assert "  excluded 0.2.2 (out-of-range)" in lines2

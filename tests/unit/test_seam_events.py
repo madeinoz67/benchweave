@@ -31,11 +31,18 @@ def seam(tmp_path: Path) -> Iterator[Seam]:
     content = ContentStore(store)
     admit_startup_bench(store, content, FIXTURES, now=NOW)
     ops = operations.Operations(
-        store, content, gateway_id="gw-test",
+        store,
+        content,
+        gateway_id="gw-test",
         validator=SeamValidator(CORPUS),
-        limits={"max_json_bytes": 1048576, "max_page_size": 1000,
-                "max_chunk_bytes": 65536, "max_lease_ms": 600000,
-                "min_poll_ms": 100, "max_admission_ms": 5000},
+        limits={
+            "max_json_bytes": 1048576,
+            "max_page_size": 1000,
+            "max_chunk_bytes": 65536,
+            "max_lease_ms": 600000,
+            "min_poll_ms": 100,
+            "max_admission_ms": 5000,
+        },
         now_iso=lambda: NOW,
     )
     yield ops, store

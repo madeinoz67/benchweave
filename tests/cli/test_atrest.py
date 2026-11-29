@@ -496,9 +496,9 @@ def _sha256_bytes(raw: bytes) -> str:
 
 
 def _handled(result: Result) -> None:
-    assert result.exception is None or isinstance(
-        result.exception, SystemExit
-    ), f"must be a handled error, not a traceback: {result.exception!r}"
+    assert result.exception is None or isinstance(result.exception, SystemExit), (
+        f"must be a handled error, not a traceback: {result.exception!r}"
+    )
 
 
 def test_restore_to_a_missing_parent_dir_is_handled_not_a_traceback(tmp_path: Path) -> None:

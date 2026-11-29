@@ -330,13 +330,9 @@ class ProtectionEngine:
                     # the recorded status assertable evidence: a claimed
                     # status outside the enum's texts is a plain ``error``.
                     status_text = str(result.status.value)
-                    record["status"] = (
-                        status_text if status_text in _STATUS_TEXTS else "error"
-                    )
+                    record["status"] = status_text if status_text in _STATUS_TEXTS else "error"
                     if result.status is not OperationStatus.OK and result.error is not None:
-                        record["error"] = (
-                            f"{result.error.code.value}: {result.error.message}"
-                        )
+                        record["error"] = f"{result.error.code.value}: {result.error.message}"
                 except Exception as exc:
                     # run_body's L2-F1(c) family, protection-local (issue
                     # #506, the :286 half; the fold wave moved the result
@@ -377,8 +373,6 @@ class ProtectionEngine:
         if reason not in self._reasons:
             self._reasons.append(reason)
 
-
-
     def _verify(self, transition: dict[str, Any]) -> str:
         """Poll the verify conjunction until continuously stable or budget end.
 
@@ -416,9 +410,7 @@ class ProtectionEngine:
                 # Sample the conjunction again after at most one poll
                 # period: the window is proven by unbroken clean polls,
                 # never by waiting through it blind.
-                self._clock.wait_ns(
-                    min(poll_ns, stable_ns - held_ns, remaining)
-                )
+                self._clock.wait_ns(min(poll_ns, stable_ns - held_ns, remaining))
             else:
                 stable_since = None
                 self._clock.wait_ns(min(poll_ns, remaining))

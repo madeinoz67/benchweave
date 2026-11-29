@@ -41,9 +41,7 @@ from benchweave.vendoring import active_contract_family, contract_family, corpus
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def _scratch_corpus(
-    tmp_path: Path, document: dict[str, object], name: str = "standards"
-) -> Path:
+def _scratch_corpus(tmp_path: Path, document: dict[str, object], name: str = "standards") -> Path:
     """A minimal corpus directory carrying one manifest (unique `name` per
     corpus when one test builds several)."""
     corpus = tmp_path / name
@@ -79,16 +77,12 @@ class TestActiveVersionFromCorpus:
         )
         assert active_version_from_corpus(corpus, "otdp") == expected_otdp
         expected_registry = next(
-            entry["version"]
-            for entry in committed["standards"]
-            if entry["id"] == "registry"
+            entry["version"] for entry in committed["standards"] if entry["id"] == "registry"
         )
         assert active_version_from_corpus(corpus, "registry") == expected_registry
         assert active_version_from_corpus(corpus, "execution") == "0.2.0"
         expected_interface = next(
-            entry["version"]
-            for entry in committed["standards"]
-            if entry["id"] == "interface"
+            entry["version"] for entry in committed["standards"] if entry["id"] == "interface"
         )
         # Interface joined the derived form at the 0.1.1 bump (issue #450)
         # — the otdp precedent: the literal form retires at the bump that
@@ -136,9 +130,7 @@ class TestActiveVersionFromCorpus:
         with pytest.raises(StandardsError, match="standards_entry_duplicate: execution"):
             declared_dev_head(corpus, "execution")
 
-    def test_all_five_corruption_modes_refuse_as_standards_error(
-        self, tmp_path: Path
-    ) -> None:
+    def test_all_five_corruption_modes_refuse_as_standards_error(self, tmp_path: Path) -> None:
         """Fold row 10: the vendoring docstring's 'loud on corruption'
         claim is machine-true — every corruption mode surfaces as a
         StandardsError with a greppable prefix. RED at the fold base for
@@ -208,9 +200,7 @@ _INTERFACE_LITERAL_REGISTER: dict[str, str] = {
         "fake-tree fixtures — the literal is the test's own subject (the "
         "packaged-first resolution keys on the literal family path)"
     ),
-    "tests/standards/test_train_window.py": (
-        "synthetic scratch-tree paths — no real corpus load"
-    ),
+    "tests/standards/test_train_window.py": ("synthetic scratch-tree paths — no real corpus load"),
     "tests/standards/test_zero_literal_gate.py": (
         "the active-version equality pin — a tripwire whose subject IS the "
         "active version; a derived pin would be vacuous"
@@ -293,51 +283,37 @@ def _name_environment(tree: ast.AST) -> dict[str, str]:
         names[name] = _DYNAMIC_MARKER
     return names
 
+
 #: One evasion form per shape (issue #450 fold row 6): each builds a
 #: corpus-load path the plain-literal walk cannot see; the folded detector
 #: must name each planted loader by file and line.
 _EVASION_FORMS: dict[str, str] = {
-    "concatenation": (
-        "ROOT = None\n"
-        "CORPUS = str(ROOT) + \"/standards/interface/\" + \"0.1.0\"\n"
-    ),
-    "percent-format": (
-        "CORPUS = \"standards/interface/%s/mcp-tools.json\" % \"0.1.0\"\n"
-    ),
-    "dot-format": (
-        "CORPUS = \"standards/interface/{}/mcp-tools.json\".format(\"0.1.0\")\n"
-    ),
-    "slash-join": (
-        "CORPUS = \"/\".join([\"standards\", \"interface\", \"0.1.0\"])\n"
-    ),
+    "concatenation": ('ROOT = None\nCORPUS = str(ROOT) + "/standards/interface/" + "0.1.0"\n'),
+    "percent-format": ('CORPUS = "standards/interface/%s/mcp-tools.json" % "0.1.0"\n'),
+    "dot-format": ('CORPUS = "standards/interface/{}/mcp-tools.json".format("0.1.0")\n'),
+    "slash-join": ('CORPUS = "/".join(["standards", "interface", "0.1.0"])\n'),
     "dynamic-fstring": (
-        "version = \"0.1.0\"\n"
-        "CORPUS = f\"standards/interface/{version}/mcp-tools.json\"\n"
+        'version = "0.1.0"\nCORPUS = f"standards/interface/{version}/mcp-tools.json"\n'
     ),
     "path-segments": (
         "from pathlib import Path\n"
         "CORPUS = (\n"
         "    Path(__file__).resolve().parents[2]\n"
-        "    / \"standards\"\n"
-        "    / \"interface\"\n"
-        "    / \"0.1.0\"\n"
+        '    / "standards"\n'
+        '    / "interface"\n'
+        '    / "0.1.0"\n'
         ")\n"
     ),
     # Final-fold row 8: the inter-statement, named-separator and decode
     # shapes (the refute lanes' misses).
     "inter-statement": (
         "ROOT = None\n"
-        "VER = \"0.1.0\"\n"
-        "mid = str(ROOT) + \"/standards/interface/\"\n"
+        'VER = "0.1.0"\n'
+        'mid = str(ROOT) + "/standards/interface/"\n'
         "CORPUS = mid + VER\n"
     ),
-    "named-separator-join": (
-        "SEP = \"/\"\n"
-        "CORPUS = SEP.join([\"standards\", \"interface\", \"0.1.0\"])\n"
-    ),
-    "bytes-decode": (
-        "CORPUS = b\"standards/interface/0.1.0/mcp-tools.json\".decode()\n"
-    ),
+    "named-separator-join": ('SEP = "/"\nCORPUS = SEP.join(["standards", "interface", "0.1.0"])\n'),
+    "bytes-decode": ('CORPUS = b"standards/interface/0.1.0/mcp-tools.json".decode()\n'),
 }
 
 
@@ -516,7 +492,6 @@ def _folded_string(
     return result
 
 
-
 def _docstring_nodes(tree: ast.AST) -> set[int]:
     """Ids of docstring Constant nodes (first-statement position)."""
     nodes: set[int] = set()
@@ -620,8 +595,7 @@ class TestInterfaceLoaderLiteralGuard:
         scratch = tmp_path / "planted"
         (scratch / "tests").mkdir(parents=True)
         (scratch / "tests" / "test_planted_loader.py").write_text(
-            "from pathlib import Path\n"
-            "CORPUS = Path(__file__) / \"standards\" / \"interface/0.1.0\"\n",
+            'from pathlib import Path\nCORPUS = Path(__file__) / "standards" / "interface/0.1.0"\n',
             encoding="utf-8",
         )
         tree = ast.parse((scratch / "tests" / "test_planted_loader.py").read_text())
@@ -662,10 +636,7 @@ class TestInterfaceLoaderLiteralGuard:
             f"tests/test_planted_loader.py:{node.lineno}"
             for node in ast.walk(tree)
             if isinstance(node, (ast.BinOp, ast.JoinedStr, ast.Call))
-            and (
-                folded := _folded_string(node, {}, names)
-            )
-            is not None
+            and (folded := _folded_string(node, {}, names)) is not None
             and _FOLDED_INTERFACE_LITERAL.search(folded)
         }
         # Exactly one hit, on the CORPUS construction line itself — the
@@ -698,27 +669,24 @@ class TestInterfaceLoaderLiteralGuard:
         sources = {
             "percent-format": (
                 # %-with-dict: the named miss.
-                "CORPUS = \"standards/interface/%(v)s/mcp-tools.json\" % {\"v\": \"0.1.0\"}\n"
+                'CORPUS = "standards/interface/%(v)s/mcp-tools.json" % {"v": "0.1.0"}\n'
             ),
             "dot-format": (
                 # .format kwargs and format-spec: the named misses.
-                "a = \"standards/interface/{v}/x.json\".format(v=\"0.1.0\")\n"
-                "b = \"standards/interface/{:>4}/x.json\".format(\"0.1.0\")\n"
+                'a = "standards/interface/{v}/x.json".format(v="0.1.0")\n'
+                'b = "standards/interface/{:>4}/x.json".format("0.1.0")\n'
             ),
             "slash-join": (
                 # join over a comprehension: the named miss.
-                "parts = [\"standards\", \"interface\", \"0.1.0\"]\n"
-                "CORPUS = \"/\".join(p for p in parts)\n"
+                'parts = ["standards", "interface", "0.1.0"]\nCORPUS = "/".join(p for p in parts)\n'
             ),
             "dynamic-fstring": (
                 # No literal interface/ context: the named miss.
-                "family, version = None, None\n"
-                "CORPUS = f\"{family}/{version}/mcp-tools.json\"\n"
+                'family, version = None, None\nCORPUS = f"{family}/{version}/mcp-tools.json"\n'
             ),
             "path-segments": (
                 # os.path.join — the stdlib-constructor named miss.
-                "import os\n"
-                "CORPUS = os.path.join(\"standards\", \"interface\", \"0.1.0\")\n"
+                'import os\nCORPUS = os.path.join("standards", "interface", "0.1.0")\n'
             ),
         }
         source = sources[form]
@@ -731,9 +699,10 @@ class TestInterfaceLoaderLiteralGuard:
         for node in ast.walk(tree):
             if isinstance(node, (ast.BinOp, ast.JoinedStr, ast.Call)):
                 folded = _folded_string(node, {}, names)
-                assert folded is None or not _FOLDED_INTERFACE_LITERAL.search(
-                    folded
-                ), (form, folded)
+                assert folded is None or not _FOLDED_INTERFACE_LITERAL.search(folded), (
+                    form,
+                    folded,
+                )
 
     def test_the_final_fold_named_misses_stay_misses(self, tmp_path: Path) -> None:
         """Final-fold row 8 (G4): the shapes the extended fold still does
@@ -743,15 +712,14 @@ class TestInterfaceLoaderLiteralGuard:
         grows."""
         sources = {
             "starred-args": (
-                "from pathlib import Path\n"
-                "CORPUS = Path(*[\"standards\", \"interface\", \"0.1.0\"])\n"
+                'from pathlib import Path\nCORPUS = Path(*["standards", "interface", "0.1.0"])\n'
             ),
             "template-substitute": (
                 "from string import Template\n"
-                "CORPUS = Template(\"standards/interface/$v/x.json\").substitute(v=\"0.1.0\")\n"
+                'CORPUS = Template("standards/interface/$v/x.json").substitute(v="0.1.0")\n'
             ),
             "format-map": (
-                "CORPUS = \"standards/interface/{v}/x.json\".format_map({\"v\": \"0.1.0\"})\n"
+                'CORPUS = "standards/interface/{v}/x.json".format_map({"v": "0.1.0"})\n'
             ),
         }
         for name, source in sources.items():
@@ -763,9 +731,10 @@ class TestInterfaceLoaderLiteralGuard:
             for node in ast.walk(tree):
                 if isinstance(node, (ast.BinOp, ast.JoinedStr, ast.Call)):
                     folded = _folded_string(node, {}, _name_environment(tree))
-                    assert folded is None or not _FOLDED_INTERFACE_LITERAL.search(
-                        folded
-                    ), (name, folded)
+                    assert folded is None or not _FOLDED_INTERFACE_LITERAL.search(folded), (
+                        name,
+                        folded,
+                    )
 
     def test_the_fold_marks_dynamic_pieces_without_losing_context(self) -> None:
         """The marker's contract: a folded template keeps its literal
@@ -773,18 +742,16 @@ class TestInterfaceLoaderLiteralGuard:
         exactly, the dynamic forms fold to the marker, and no fold ever
         fabricates a version the expression does not carry."""
         module = ast.parse(
-            "a = \"standards/interface/\" + \"0.1.0\"\n"
-            "b = \"standards/interface/%s/x\" % version\n"
-            "c = f\"standards/interface/{v}/x\"\n"
+            'a = "standards/interface/" + "0.1.0"\n'
+            'b = "standards/interface/%s/x" % version\n'
+            'c = f"standards/interface/{v}/x"\n'
             "d = 4 / 2\n"
         )
         memo: dict[int, str | None] = {}
         names = _name_environment(module)
         folds: dict[str, str | None] = {}
         for statement in module.body:
-            if isinstance(statement, ast.Assign) and isinstance(
-                statement.targets[0], ast.Name
-            ):
+            if isinstance(statement, ast.Assign) and isinstance(statement.targets[0], ast.Name):
                 folds[statement.targets[0].id] = _folded_string(statement.value, memo, names)
         assert folds["a"] == "standards/interface/0.1.0"
         assert folds["b"] == f"standards/interface/{_DYNAMIC_MARKER}/x"
@@ -1068,9 +1035,7 @@ class TestDocsRatchet:
         text = target.read_text(encoding="utf-8")
         match = re.search(r"(?<![\w.])\d+\.\d+\.\d+(?!\.\d)", text)
         assert match is not None
-        lines = [
-            line for line in text.splitlines(keepends=True) if match.group(0) not in line
-        ]
+        lines = [line for line in text.splitlines(keepends=True) if match.group(0) not in line]
         target.write_text("".join(lines))
         clean = _scratch_run(scratch, "--scope", "docs")
         assert clean.returncode == 1, clean.stdout + clean.stderr
@@ -1091,9 +1056,7 @@ class TestDocsRatchet:
         assert result.returncode == 1, result.stdout + result.stderr
         assert "docs census changed:" in result.stdout
 
-    def test_ip_fragments_do_not_count_but_versions_and_widenings_do(
-        self, tmp_path: Path
-    ) -> None:
+    def test_ip_fragments_do_not_count_but_versions_and_widenings_do(self, tmp_path: Path) -> None:
         """Fold row 7: the anchored matcher refuses dotted-quad fragments
         (127.0.0 inside 127.0.0.1 — the committed snapshot carried four of
         these before the regen) and accepts the cheap widenings (v-prefix,
@@ -1116,9 +1079,7 @@ class TestDocsRatchet:
         assert counter.PATTERN_DOCS.search("candidate 1.0.0-rc2") is not None
 
     @pytest.mark.wincore
-    def test_refresh_is_an_explicit_flag_with_a_reviewable_diff(
-        self, tmp_path: Path
-    ) -> None:
+    def test_refresh_is_an_explicit_flag_with_a_reviewable_diff(self, tmp_path: Path) -> None:
         scratch = self._scratch_docs_repo(tmp_path)
         target = scratch / "docs/README.md"
         target.write_text(target.read_text(encoding="utf-8") + "\nNew claim 9.9.9 here.\n")
@@ -1168,9 +1129,7 @@ class TestScopeMembershipAndValuePins:
         assert result.returncode == 0, result.stdout + result.stderr
         assert "probe_module" not in result.stdout
 
-    def test_a_registered_value_substitution_fails_the_value_pin(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_registered_value_substitution_fails_the_value_pin(self, tmp_path: Path) -> None:
         """Fold row 6: the descriptor register pins the VALUES — a
         semantics-changing substitution (the pin declaration 0.2.2 -> 9.9.9)
         fails at unchanged cardinality. RED at the fold base: the count
@@ -1587,13 +1546,9 @@ class TestScriptsScope:
         if mutate == "zero-yanked":
             manifest["dependency_policy"]["standards"]["otdp"]["yanked"] = {}
         elif mutate == "otdp-absent":
-            manifest["standards"] = [
-                s for s in manifest["standards"] if s.get("id") != "otdp"
-            ]
+            manifest["standards"] = [s for s in manifest["standards"] if s.get("id") != "otdp"]
         elif mutate == "yanked-is-active":
-            active = next(
-                s["version"] for s in manifest["standards"] if s.get("id") == "otdp"
-            )
+            active = next(s["version"] for s in manifest["standards"] if s.get("id") == "otdp")
             manifest["dependency_policy"]["standards"]["otdp"]["yanked"] = {
                 active: {"reason": "fold-wave probe", "since": "2026-09-29"}
             }
@@ -1666,9 +1621,7 @@ class TestScriptsScope:
         assert result.returncode != 0, result.stdout + result.stderr
         assert "adc_yank_not_unique:" in result.stderr
 
-    def test_a_yanked_entry_equal_to_active_refuses_the_control(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_yanked_entry_equal_to_active_refuses_the_control(self, tmp_path: Path) -> None:
         """Fold wave row 4 (adv-lane1 F1): under yanked == active the
         derivation returns (active, active) and the substring checks pass
         against ANY output naming the active version — the anti-gaming arm
@@ -1684,9 +1637,7 @@ class TestScriptsScope:
         assert result.returncode != 0, result.stdout + result.stderr
         assert "adc_yank_is_active:" in result.stderr
 
-    def test_a_malformed_authority_refuses_with_the_adc_prefix(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_malformed_authority_refuses_with_the_adc_prefix(self, tmp_path: Path) -> None:
         """Fold wave row 8 tail: a manifest that cannot be read or parsed
         (IsADirectoryError / JSONDecodeError / FileNotFoundError) exits
         with an ``adc_policy_unreadable:`` prefix, never a raw traceback.
@@ -1723,9 +1674,7 @@ class TestScriptsScope:
         scratch = self._scratch_scripts_repo(tmp_path)
         target = scratch / "scripts/sdk_smoke.py"
         plant_line = len(target.read_text(encoding="utf-8").splitlines()) + 1
-        target.write_bytes(
-            target.read_bytes() + b'_PLANT_S6 = "execution/%s" % "9.9.9"\n'
-        )
+        target.write_bytes(target.read_bytes() + b'_PLANT_S6 = "execution/%s" % "9.9.9"\n')
         result = _scratch_run(scratch, "--scope", "scripts", "--json")
         assert result.returncode == 1, result.stdout + result.stderr
         payload = json.loads(result.stdout)
@@ -1772,12 +1721,8 @@ class TestScriptsScope:
         derived = module.ACTIVE_OTDP_RUNTIME_SCHEMA
         import json
 
-        committed = json.loads(
-            (ROOT / "standards" / "standards-manifest.json").read_bytes()
-        )
-        active = next(
-            entry["version"] for entry in committed["standards"] if entry["id"] == "otdp"
-        )
+        committed = json.loads((ROOT / "standards" / "standards-manifest.json").read_bytes())
+        active = next(entry["version"] for entry in committed["standards"] if entry["id"] == "otdp")
         expected = f"standards/otdp/{active}/otdp-runtime.schema.json"
         assert derived == expected, derived
         assert active_version_from_corpus(ROOT / "standards", "otdp") == active
@@ -1849,9 +1794,7 @@ class TestAssemblyShapesBattery:
             scratch / "standards/standards-manifest.json",
         )
         (scratch / "src/benchweave").mkdir(parents=True)
-        (scratch / "src/benchweave/assembly_shapes.py").write_text(
-            BATTERY_MODULE, encoding="utf-8"
-        )
+        (scratch / "src/benchweave/assembly_shapes.py").write_text(BATTERY_MODULE, encoding="utf-8")
         return scratch
 
     def test_every_shape_is_refused_by_the_gate(self, tmp_path: Path) -> None:
@@ -1859,9 +1802,7 @@ class TestAssemblyShapesBattery:
         result = _scratch_run(scratch, "--scope", "gateway", "--json")
         assert result.returncode == 1, result.stdout + result.stderr
         sites = json.loads(result.stdout)["scopes"]["gateway"]["sites"]
-        caught = {
-            row["line"] for row in sites if row["file"].endswith("assembly_shapes.py")
-        }
+        caught = {row["line"] for row in sites if row["file"].endswith("assembly_shapes.py")}
         lines = shape_lines(BATTERY_MODULE)
         assert len(lines) == len(SHAPE_NAMES), "the battery map lost a shape"
         missing = sorted(name for name in SHAPE_NAMES if lines[name] not in caught)
@@ -1881,16 +1822,12 @@ class TestAssemblyShapesBattery:
         result = _scratch_run(scratch, "--scope", "gateway", "--json")
         assert result.returncode == 0, result.stdout + result.stderr
         sites = json.loads(result.stdout)["scopes"]["gateway"]["sites"]
-        offenders = [
-            row for row in sites if row["file"].endswith("miss_shapes.py")
-        ]
+        offenders = [row for row in sites if row["file"].endswith("miss_shapes.py")]
         assert not offenders, (
             f"{len(offenders)} documented-miss shapes were REFUSED (the "
             f"residual list is stale or the allowlist narrowed): {offenders}"
         )
-        assert (
-            len(shape_lines(MISS_MODULE, MISS_SHAPE_NAMES)) == len(MISS_SHAPE_NAMES)
-        )
+        assert len(shape_lines(MISS_MODULE, MISS_SHAPE_NAMES)) == len(MISS_SHAPE_NAMES)
 
     def test_the_boundary_table_pins_both_caps(self, tmp_path: Path) -> None:
         """Fold wave row 5, at the MEASURED boundary: 24 chained BinOps
@@ -1917,16 +1854,15 @@ class TestAssemblyShapesBattery:
             line = caught_lines[name]
             file_sites = patterns_by_file_line.get("src/benchweave/boundary_caught.py", {})
             assert line in file_sites, f"{name} (line {line}) was not caught"
-            assert any(
-                pattern.startswith("ASM-") for pattern in file_sites[line]
-            ), f"{name} caught only textually"
+            assert any(pattern.startswith("ASM-") for pattern in file_sites[line]), (
+                f"{name} caught only textually"
+            )
         miss_lines = shape_lines(BOUNDARY_MISS_MODULE, BOUNDARY_MISS_NAMES)
         for name in BOUNDARY_MISS_NAMES:
             line = miss_lines[name]
             file_sites = patterns_by_file_line.get("src/benchweave/boundary_miss.py", {})
             assert line not in file_sites, (
-                f"{name} (line {line}) produced a site — the bounded-out "
-                "disclosure is stale"
+                f"{name} (line {line}) produced a site — the bounded-out disclosure is stale"
             )
 
     def test_the_counter_docstring_names_every_documented_miss_class(self) -> None:
@@ -1935,14 +1871,12 @@ class TestAssemblyShapesBattery:
         actually has, so the prose is regenerable from the allowlist. RED
         at the fold-wave base: the classes were unnamed (the old sentence
         claimed only 'dynamic' and os.path.join)."""
-        text = (ROOT / "scripts/standards/count_version_literals.py").read_text(
-            encoding="utf-8"
-        )
+        text = (ROOT / "scripts/standards/count_version_literals.py").read_text(encoding="utf-8")
         for token in (
             "format-spec",  # M1
             "kwargs",  # M2
             "%-with-dict",  # M3
-            'decode with argument',  # M4
+            "decode with argument",  # M4
             "conditional-expression",  # M5
             "starred",  # M6
             "os.path.join",  # M7

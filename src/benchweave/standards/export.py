@@ -131,9 +131,7 @@ def _entry(
         # plugin-ui parity code row) list in EVERY carried row of the
         # standard: the bytes are one object and cannot multi-serve (F1/D2),
         # but each row's file set stays complete across active transitions.
-        relatives += [
-            path for path in entry.normative if not path.startswith("standards/")
-        ]
+        relatives += [path for path in entry.normative if not path.startswith("standards/")]
     files = []
     for relative in relatives:
         raw = (root / relative).read_bytes()
@@ -151,9 +149,7 @@ def _entry(
             # active transition never orphans the predecessor row's file
             # set (issue #203 slice 1; the code row's own multi-serving
             # question is deferral D2).
-            raise StandardsError(
-                f"normative_bundle_path_collision: {entry.id}: {bundle_path}"
-            )
+            raise StandardsError(f"normative_bundle_path_collision: {entry.id}: {bundle_path}")
         sources[bundle_path] = relative
         files.append(
             {"path": bundle_path, "sha256": hashlib.sha256(raw).hexdigest(), "size": len(raw)}

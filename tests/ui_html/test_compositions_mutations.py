@@ -133,9 +133,7 @@ def test_m4_set_line_from_staged_input_reds_r_energise(
         html = real_render(state)
         for reading in state.readings:
             if reading.set_value is not None:
-                html = html.replace(
-                    f"Set {reading.set_value} ", f"Set {state.staged_value:g} "
-                )
+                html = html.replace(f"Set {reading.set_value} ", f"Set {state.staged_value:g} ")
         return html
 
     monkeypatch.setattr(compositions, "render_workbench", mutant_render)
@@ -172,9 +170,7 @@ def test_m6_marker_drop_keeping_attribute_reds_st_4(monkeypatch: MonkeyPatch) ->
     real_render = compositions.render_workbench
 
     def mutant_render(state: compositions.WorkbenchState) -> str:
-        return real_render(state).replace(
-            '<span class="bw-reading__stale-marker">stale</span>', ""
-        )
+        return real_render(state).replace('<span class="bw-reading__stale-marker">stale</span>', "")
 
     monkeypatch.setattr(compositions, "render_workbench", mutant_render)
     _assert_exactly_one_red("ST-4")

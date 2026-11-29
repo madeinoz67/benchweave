@@ -200,9 +200,7 @@ def _first_divergence(parsed: list[str], pinned: tuple[str, ...]) -> str:
 
 
 def _parse_table(lines: Sequence[str], spec: TableSpec) -> ParsedTable:
-    heading_index = next(
-        (i for i, line in enumerate(lines) if line.strip() == spec.heading), None
-    )
+    heading_index = next((i for i, line in enumerate(lines) if line.strip() == spec.heading), None)
     defects: list[PinDefect] = []
 
     def defect(defect_class: str, detail: str) -> PinDefect:
@@ -345,9 +343,7 @@ def _parse_table(lines: Sequence[str], spec: TableSpec) -> ParsedTable:
     # is not identity; this is the pin that catches same-shape corruption.
     parsed_keys = [literal(row[0]) for row in body_rows]
     if tuple(parsed_keys) != spec.keys:
-        defects.append(
-            defect(DEFECT_WRONG_ROW_KEYS, _first_divergence(parsed_keys, spec.keys))
-        )
+        defects.append(defect(DEFECT_WRONG_ROW_KEYS, _first_divergence(parsed_keys, spec.keys)))
 
     body = tuple(
         Row(row_id=f"{spec.slug}::{literal(row[0])}", table_slug=spec.slug, cells=tuple(row))

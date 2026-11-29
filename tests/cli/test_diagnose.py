@@ -37,9 +37,7 @@ from benchweave.cli.commands import cli
 pytestmark = [pytest.mark.wincore]
 
 REPO = Path(__file__).resolve().parents[2]
-POSIX_ONLY = pytest.mark.skipif(
-    sys.platform == "win32", reason="POSIX mode bits; W1 residual"
-)
+POSIX_ONLY = pytest.mark.skipif(sys.platform == "win32", reason="POSIX mode bits; W1 residual")
 
 
 # --- harness (the test_lifecycle.py L6 patterns) ---------------------------------
@@ -72,9 +70,7 @@ def _hold_with_body(data_dir: Path, body: dict[str, Any]) -> Any:
 @contextmanager
 def _dead_pid() -> Iterator[int]:
     """A REAL exited process's pid (waited, so it is not a zombie we own)."""
-    dead = subprocess.Popen(
-        [sys.executable, "-c", "pass"], stdout=subprocess.DEVNULL
-    )
+    dead = subprocess.Popen([sys.executable, "-c", "pass"], stdout=subprocess.DEVNULL)
     dead.wait(timeout=10)
     try:
         yield dead.pid
@@ -257,14 +253,11 @@ def test_g4_desync_fails_naming_both_pids(tmp_path: Path) -> None:
     data_dir = tmp_path / "gateway"
     _setup_store(data_dir)
     db = _db(data_dir)
-    supervision.write_pidfile(
-        db, gateway_id="gw-x", log_destination="stderr"
-    )
+    supervision.write_pidfile(db, gateway_id="gw-x", log_destination="stderr")
     other_pid = os.getpid() + 40000
     hold = _hold_with_body(
         data_dir,
-        {"pid": other_pid, "label": "gateway gw-x",
-         "acquired_at": "2026-10-09T00:00:00Z"},
+        {"pid": other_pid, "label": "gateway gw-x", "acquired_at": "2026-10-09T00:00:00Z"},
     )
     try:
         result = _doctor(data_dir, "--json")
@@ -305,8 +298,9 @@ def test_g5_not_ours_fails_stale_pid(tmp_path: Path, live_child: int) -> None:
     assert "supervision_stale_pid:" in row["detail"]
 
 
-def test_g6_unknown_exits_one(tmp_path: Path, live_child: int,
-                              monkeypatch: pytest.MonkeyPatch) -> None:
+def test_g6_unknown_exits_one(
+    tmp_path: Path, live_child: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """G6: the pidfile names a live pid whose start time cannot be read
     (ticks unobtainable, hold free) — D3 reports ``unknown`` and doctor
     EXITS 1: the load-bearing unknown-exits-nonzero pin (fork F1)."""
@@ -378,10 +372,7 @@ def test_g8_non_allowlisted_key_fails_previewing_serve(tmp_path: Path) -> None:
     # too: length is enough to find the line, and the name cannot be a secret on
     # the wire.
     assert "BENCHWEAVE_NOT_AN_ALLOWLISTED_KEY" not in row["detail"]
-    assert (
-        f"a name of {len('BENCHWEAVE_NOT_AN_ALLOWLISTED_KEY')} characters"
-        in row["detail"]
-    )
+    assert f"a name of {len('BENCHWEAVE_NOT_AN_ALLOWLISTED_KEY')} characters" in row["detail"]
     assert "hello" not in _combined(result), "values never reach output"
 
 
@@ -420,8 +411,10 @@ def test_g10_journal_torn_final_passes_torn_midfile_fails(tmp_path: Path) -> Non
     journal = supervision.journal_path(_db(data_dir))
     # Cell 1: valid rows + a torn FINAL line.
     journal.write_text(
-        _journal_row("start_requested") + "\n"
-        + _journal_row("started") + "\n"
+        _journal_row("start_requested")
+        + "\n"
+        + _journal_row("started")
+        + "\n"
         + '{"wall": "2026-10-09T00:00:01Z", "even',
         encoding="utf-8",
     )
@@ -432,8 +425,7 @@ def test_g10_journal_torn_final_passes_torn_midfile_fails(tmp_path: Path) -> Non
     assert "torn" in row["detail"].lower(), "the crash-tear note is carried"
     # Cell 2: a torn NON-final line.
     journal.write_text(
-        '{"wall": "2026-10-09T00:00:01Z", "even\n'
-        + _journal_row("started") + "\n",
+        '{"wall": "2026-10-09T00:00:01Z", "even\n' + _journal_row("started") + "\n",
         encoding="utf-8",
     )
     result = _doctor(data_dir, "--json")
@@ -452,9 +444,7 @@ def test_g11_stale_stop_request_passes_naming_start(tmp_path: Path) -> None:
     data_dir = tmp_path / "gateway"
     _setup_store(data_dir)
     with _dead_pid() as dead:
-        supervision.write_stop_request(
-            _db(data_dir), mode="plain", actor_pid=4242, target_pid=dead
-        )
+        supervision.write_stop_request(_db(data_dir), mode="plain", actor_pid=4242, target_pid=dead)
         result = _doctor(data_dir, "--json")
     assert result.exit_code == 0, _combined(result)
     row = _row(_payload(result), "supervision_sidecars")
@@ -533,13 +523,14 @@ def test_control_c_neutralized_identity_verdict_breaks_g4_g5_g6(
     # G4's shape: self pidfile + gateway-label hold naming another pid.
     data_dir = tmp_path / "gateway"
     _setup_store(data_dir)
-    supervision.write_pidfile(
-        _db(data_dir), gateway_id="gw-x", log_destination="stderr"
-    )
+    supervision.write_pidfile(_db(data_dir), gateway_id="gw-x", log_destination="stderr")
     hold = _hold_with_body(
         data_dir,
-        {"pid": os.getpid() + 40000, "label": "gateway gw-x",
-         "acquired_at": "2026-10-09T00:00:00Z"},
+        {
+            "pid": os.getpid() + 40000,
+            "label": "gateway gw-x",
+            "acquired_at": "2026-10-09T00:00:00Z",
+        },
     )
     try:
         result = _doctor(data_dir, "--json")
@@ -563,9 +554,10 @@ def test_control_c_neutralized_identity_verdict_breaks_g4_g5_g6(
     result = _doctor(data_dir, "--json")
     assert _row(_payload(result), "pid")["verdict"] not in ("fail", "unknown")
     # G6's exit-contract leg: unknown is unreachable under the neutralization.
-    assert _doctor(data_dir).exit_code != 1 or _row(
-        _payload(_doctor(data_dir, "--json")), "pid"
-    )["verdict"] != "unknown"
+    assert (
+        _doctor(data_dir).exit_code != 1
+        or _row(_payload(_doctor(data_dir, "--json")), "pid")["verdict"] != "unknown"
+    )
 
 
 def test_control_g_neutralized_journal_check_breaks_g10(
@@ -761,7 +753,12 @@ def test_x4_journal_destination_pins_the_fixed_argv_and_degrades(
     result = _logs(data_dir, "--lines", "7", "--json")
     assert result.exit_code == 0, _combined(result)
     assert captured["argv"] == [
-        "/stub/journalctl", "--no-pager", "-n", "7", "-u", "benchweave",
+        "/stub/journalctl",
+        "--no-pager",
+        "-n",
+        "7",
+        "-u",
+        "benchweave",
     ], captured["argv"]
     payload = _payload(result)
     assert payload["destination"] == "journal"
@@ -1069,8 +1066,7 @@ def test_w3_newline_terminated_unparseable_final_line_is_tampering(
     _setup_store(data_dir)
     journal = supervision.journal_path(_db(data_dir))
     journal.write_text(
-        '{"wall": "2026-10-09T00:00:00Z", "event": "started"}\n'
-        "GARBAGE-COMPLETE-LINE\n",
+        '{"wall": "2026-10-09T00:00:00Z", "event": "started"}\nGARBAGE-COMPLETE-LINE\n',
         encoding="utf-8",
     )
     result = _doctor(data_dir, "--json")
@@ -1171,10 +1167,7 @@ def test_w5a_env_destination_beats_the_journal_indicator(
     ``start``-written value) WINS over ``JOURNAL_STREAM``. Swapping the
     rungs back to journal-first makes exactly this leg fail: the
     mechanism shipped unguarded (no leg pinned the order)."""
-    assert (
-        _surface_log_destination(monkeypatch, "/abs/data.log", journal=True)
-        == "/abs/data.log"
-    )
+    assert _surface_log_destination(monkeypatch, "/abs/data.log", journal=True) == "/abs/data.log"
 
 
 def test_w5b_journal_indicator_when_no_env(
@@ -1182,9 +1175,7 @@ def test_w5b_journal_indicator_when_no_env(
 ) -> None:
     """W5 leg 2: no env value, systemd's ``JOURNAL_STREAM`` present →
     ``"journal"``."""
-    assert (
-        _surface_log_destination(monkeypatch, None, journal=True) == "journal"
-    )
+    assert _surface_log_destination(monkeypatch, None, journal=True) == "journal"
 
 
 def test_w5c_stderr_when_neither(monkeypatch: pytest.MonkeyPatch) -> None:

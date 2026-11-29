@@ -33,9 +33,7 @@ def test_acquisition_rows_are_per_trace_never_a_summed_scalar() -> None:
     rendered = RenderedComponent(partials.render_plot(fixtures.acquisition_multi_trace_plot()))
     texts = sorted(rendered.texts_of_elements(class_hook="bw-plot__acquisition"))
     assert texts == ["Acquired 100 samples · plotted 2", "Acquired 200 samples · plotted 4"]
-    rows = [
-        e for e in rendered.elements if "bw-plot__acquisition" in e.class_tokens
-    ]
+    rows = [e for e in rendered.elements if "bw-plot__acquisition" in e.class_tokens]
     by_channel = {e.attrs.get("data-bw-channel-id"): e for e in rows}
     assert by_channel["voltage"].attrs.get("data-bw-plotted") == "2"
     assert by_channel["current"].attrs.get("data-bw-plotted") == "4"
@@ -63,9 +61,7 @@ def test_lanes_plotted_is_computed_not_the_requested_columns() -> None:
 
 
 def test_accent_declared_before_slot1_still_loses() -> None:
-    rendered = RenderedComponent(
-        partials.render_plot(fixtures.hint_accent_before_slot1_plot())
-    )
+    rendered = RenderedComponent(partials.render_plot(fixtures.hint_accent_before_slot1_plot()))
     rows = {
         e.attrs.get("data-bw-channel-id"): e
         for e in rendered.elements
@@ -182,11 +178,16 @@ def test_device_averaged_without_depth_reds() -> None:
 def test_canonical_provenance_plot_still_greens() -> None:
     for row_key in ("measured", "derived", "device-averaged", "display-processed"):
         checker = artifacts._plot_rule_factory(row_key)
-        assert checker.satisfies(Row(
-            row_id=f"e-2-6-trace-provenance::{row_key}",
-            table_slug="e-2-6-trace-provenance",
-            cells=(f"`{row_key}`", "marker", "disclosure", "constraint"),
-        )) == [], row_key
+        assert (
+            checker.satisfies(
+                Row(
+                    row_id=f"e-2-6-trace-provenance::{row_key}",
+                    table_slug="e-2-6-trace-provenance",
+                    cells=(f"`{row_key}`", "marker", "disclosure", "constraint"),
+                )
+            )
+            == []
+        ), row_key
 
 
 # --- L6: checker evidence is scoped to its own element source --------------------------
@@ -198,9 +199,7 @@ def test_state_rendering_ignores_bus_hatch_cells(monkeypatch: pytest.MonkeyPatch
     satisfied) and hatched BUS cells still reds the x arm — the pre-fold
     checker read the bus cells' hatch attribute and passed."""
     stable = cast(tuple[LaneState, ...], ("1",) * 50 + ("z",) * 50)
-    toggling = cast(
-        tuple[LaneState, ...], tuple("10"[(i // 5) % 2] for i in range(100))
-    )
+    toggling = cast(tuple[LaneState, ...], tuple("10"[(i // 5) % 2] for i in range(100)))
     unstable_bus = compose_lanes(
         LanesDeclaration(
             title="Unscoped probe",
@@ -217,9 +216,7 @@ def test_state_rendering_ignores_bus_hatch_cells(monkeypatch: pytest.MonkeyPatch
         ),
         member_states={"steady": stable, "wild": toggling},
     )
-    monkeypatch.setattr(
-        fixtures, "digital_lanes", lambda: unstable_bus, raising=True
-    )
+    monkeypatch.setattr(fixtures, "digital_lanes", lambda: unstable_bus, raising=True)
     messages = artifacts._check_state_rendering("x` and `z")(
         Row(row_id="probe", table_slug="e-4-2-state-rendering", cells=("`x` and `z`", "r"))
     )
@@ -231,9 +228,7 @@ def test_unknown_bus_ignores_channel_hatch_segments(monkeypatch: pytest.MonkeyPa
     """§E.4.3's arm must take its evidence from BUS cells: a capture whose
     bus resolves stably but whose channel lanes carry x segments still reds
     the unknown-bus arm (the pre-fold checker read the channel hatch)."""
-    states = cast(
-        tuple[LaneState, ...], (("1",) * 300) + (("x",) * 200) + (("0",) * 300)
-    )
+    states = cast(tuple[LaneState, ...], (("1",) * 300) + (("x",) * 200) + (("0",) * 300))
     stable_bus = compose_lanes(
         LanesDeclaration(
             title="Stable bus probe",

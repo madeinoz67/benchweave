@@ -105,9 +105,7 @@ def _seam(tmp_path: Path) -> tuple[Operations, Store, SessionStore, str]:
         now_iso=lambda: "2026-10-03T00:00:00Z",
     )
     sessions = SessionStore(now_epoch=lambda: NOW_EPOCH)
-    code = sessions.mint_login_code(
-        Identity("p1", "stg", frozenset({"stg:observe"}), 2**31)
-    )
+    code = sessions.mint_login_code(Identity("p1", "stg", frozenset({"stg:observe"}), 2**31))
     record = sessions.exchange(code)
     return ops, store, sessions, record.session_id
 
@@ -352,9 +350,7 @@ def test_cursor_expired_restarts_dedupes_and_renders_advisory(
     ops._emit("run_changed", BENCH_ID, "run-1")  # sequence 5, unseen
     notice = _stream(gen)  # the first cursor-bearing poll raises
     assert notice.startswith("event: bw-cursor\n")
-    notice_data = json.loads(
-        notice.removeprefix("event: bw-cursor\ndata: ").strip()
-    )
+    notice_data = json.loads(notice.removeprefix("event: bw-cursor\ndata: ").strip())
     assert set(notice_data) == {
         "findings",
         "current_revision",
@@ -530,24 +526,16 @@ def test_sse_message_frames_only_sse_line_terminators() -> None:
     the frame on the SSE terminators and rejoin the data lines."""
     from benchweave.interfaces.ui_stream import sse_message
 
-    payload = (
-        "line one twothree\vfour\ffive\x1csix\x1dseven\x1eeight"
-        " then crlf\r\nand\rlf\nlast"
-    )
+    payload = "line one twothree\vfour\ffive\x1csix\x1dseven\x1eeight then crlf\r\nand\rlf\nlast"
     frame = sse_message(payload)
     # Parse per the SSE grammar: lines split ONLY on \n (the framing
     # emitted \n after every data line); data lines rejoin with \n —
     # CR/CRLF are SSE terminators and legitimately normalize to \n,
     # the Unicode separators are NOT and must pass through byte-exact.
     lines = re.split(r"\n", frame)
-    data_lines = [
-        line.removeprefix("data: ") for line in lines if line.startswith("data: ")
-    ]
+    data_lines = [line.removeprefix("data: ") for line in lines if line.startswith("data: ")]
     reassembled = "\n".join(data_lines)
-    expected = (
-        "line one twothree\vfour\ffive\x1csix\x1dseven\x1eeight"
-        " then crlf\nand\nlf\nlast"
-    )
+    expected = "line one twothree\vfour\ffive\x1csix\x1dseven\x1eeight then crlf\nand\nlf\nlast"
     assert reassembled == expected, (reassembled, expected)
 
 
@@ -559,9 +547,7 @@ def test_sse_message_round_trips_plain_newlines() -> None:
     payload = "row one\nrow two\r\nrow three\rrow four"
     frame = sse_message(payload)
     lines = re.split(r"\n", frame)
-    data_lines = [
-        line.removeprefix("data: ") for line in lines if line.startswith("data: ")
-    ]
+    data_lines = [line.removeprefix("data: ") for line in lines if line.startswith("data: ")]
     # All three break kinds are SSE terminators: each frames its own
     # data line and the reassembly joins with \n (the spec-normalized
     # form — not a corruption, the defined behavior).
@@ -585,9 +571,7 @@ def slow_poll_gateway(
     data_dir = tmp_path_factory.mktemp("ui-stream-gap")
     limits = dict(LIMITS)
     limits["min_poll_ms"] = 5000
-    store = Store.open(
-        str(data_dir / "state-gap.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(data_dir / "state-gap.sqlite"), check_same_thread=False)
     app = create_app(
         store=store,
         content=ContentStore(store),
@@ -669,9 +653,7 @@ def test_route_level_event_gap_over_the_wire(
         assert 'data-bw-refusal-code="event_gap"' in continued
         assert "Retained window: sequences 6" in continued
         # Dedupe: nothing delivered twice across the whole stream.
-        delivered = re.findall(
-            r'data-bw-event-sequence="(\d+)"', head + gap + continued
-        )
+        delivered = re.findall(r'data-bw-event-sequence="(\d+)"', head + gap + continued)
         assert len(delivered) == len(set(delivered)), delivered
 
 
@@ -735,9 +717,7 @@ def test_no_ui_response_body_contains_a_cursor(tmp_path: Path) -> None:
             "/ui/evidence/ev-1",
             "/ui/documents/" + "0" * 64,
         )
-        bodies: list[str] = [
-            client.get(path, cookies=cookie).text for path in pages
-        ]
+        bodies: list[str] = [client.get(path, cookies=cookie).text for path in pages]
         # A stream body that crossed a batch boundary (the cursor
         # advances server-side between polls — the scan covers it).
         with client.stream(

@@ -15,6 +15,7 @@ PRD-03: every fault vector — wrong trust root, tampered manifest, revocation,
 status rollback, origin collision — is rejected before anything is activated:
 no cache directory, no lock file.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -107,9 +108,9 @@ def _origins(
         "origin-main": OriginConfig(
             registry_id="origin-main",
             root=main_root if main_root is not None else _main_root(),
-            source=main_source if main_source is not None else LocalDirectorySource(
-                REG / "origin-main"
-            ),
+            source=main_source
+            if main_source is not None
+            else LocalDirectorySource(REG / "origin-main"),
             namespaces=("benchweave",),
         )
     }
@@ -131,9 +132,7 @@ def _resolve(
     high_water: dict[Key, int] | None = None,
     include_origin_b: bool = False,
 ) -> ResolvedClosure:
-    return Resolver(
-        _origins(main_source=source, include_origin_b=include_origin_b)
-    ).resolve(
+    return Resolver(_origins(main_source=source, include_origin_b=include_origin_b)).resolve(
         "origin-main",
         SIM_PSU,
         "1.0.0",
@@ -300,9 +299,7 @@ def test_second_clean_install_reuses_same_digests_and_runs(tmp_path: Path) -> No
     assert plugin.simulation.simulated is True
     plugin.plugin_open(_NullServices())
     try:
-        configured = plugin.dispatch(
-            _invoke(ACTION_CONFIGURE, CONFIGURE_INPUT), deadline_ns=10**12
-        )
+        configured = plugin.dispatch(_invoke(ACTION_CONFIGURE, CONFIGURE_INPUT), deadline_ns=10**12)
         assert configured.status.value == "ok"
         assert configured.data["result"]["configuration_id"] == "cfg-1"
         output = plugin.dispatch(
@@ -323,9 +320,7 @@ def test_second_clean_install_reuses_same_digests_and_runs(tmp_path: Path) -> No
         assert dataset["kind"] == "scalar_set"
         assert [v["id"] for v in dataset["variables"]] == ["voltage", "current", "power"]
         scalars = {v["id"]: v["values"][0] for v in dataset["variables"]}
-        assert all(
-            isinstance(value, float) and math.isfinite(value) for value in scalars.values()
-        )
+        assert all(isinstance(value, float) and math.isfinite(value) for value in scalars.values())
         assert scalars["voltage"] == 5.0
     finally:
         plugin.plugin_close()
@@ -399,7 +394,14 @@ def test_control_stack_run_on_cached_plugin(
         # devices_pinned: the VR-46 run-evidence record (issue #217).
         assert {event["kind"] for event in store.read_events(f"run:{RUN_ID}")} == {
             "devices_pinned",
-            "invoke", "read", "write", "delay", "sample", "assert", "if", "repeat",
+            "invoke",
+            "read",
+            "write",
+            "delay",
+            "sample",
+            "assert",
+            "if",
+            "repeat",
         }
     finally:
         store.close()

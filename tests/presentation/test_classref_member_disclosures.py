@@ -27,7 +27,6 @@ from benchweave.presentation.classref import (
 FIXTURES = Path(__file__).parent / "classref_fixtures"
 
 
-
 def _member_corpus(tmp_path: Path) -> Path:
     """The scratch corpus carrying a member-declaration schema at the
     ACTIVE family version (see classref_members_support for the
@@ -44,23 +43,17 @@ def _disclosures(derived: DerivedAttachment) -> tuple[str, ...]:
 
 
 def _m400() -> dict[str, Any]:
-    document: dict[str, Any] = json.loads(
-        (FIXTURES / "descriptor-m400.json").read_bytes()
-    )
+    document: dict[str, Any] = json.loads((FIXTURES / "descriptor-m400.json").read_bytes())
     return document
 
 
 def _f6_smu() -> dict[str, Any]:
-    document: dict[str, Any] = json.loads(
-        (FIXTURES / "descriptor-f6-smu.json").read_bytes()
-    )
+    document: dict[str, Any] = json.loads((FIXTURES / "descriptor-f6-smu.json").read_bytes())
     return document
 
 
 def _f2() -> dict[str, Any]:
-    document: dict[str, Any] = json.loads(
-        (FIXTURES / "descriptor-f2.json").read_bytes()
-    )
+    document: dict[str, Any] = json.loads((FIXTURES / "descriptor-f2.json").read_bytes())
     return document
 
 
@@ -146,9 +139,7 @@ class TestAppliedNowhereRows:
     the dead members inside pins that applied — the SDK gate's own
     wording, one row each, never silent and never a finding."""
 
-    def test_a_pin_that_applied_nowhere_discloses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_pin_that_applied_nowhere_discloses(self, tmp_path: Path) -> None:
         descriptor = _m400()
         document = _members_document(
             [
@@ -162,13 +153,9 @@ class TestAppliedNowhereRows:
         )
         catalogs = _vendor_catalogs() | _pin(descriptor, document)
         lines = _lines(_derive_document(descriptor, catalogs, _member_corpus(tmp_path)))
-        assert (
-            "composed member declaration members.json applied nowhere" in lines
-        ), lines
+        assert "composed member declaration members.json applied nowhere" in lines, lines
 
-    def test_a_dead_member_inside_an_applied_pin_discloses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_dead_member_inside_an_applied_pin_discloses(self, tmp_path: Path) -> None:
         descriptor = _m400()
         _declare(
             descriptor,
@@ -212,13 +199,9 @@ class TestAppliedNowhereRows:
             "applied nowhere (its claims name no action this descriptor "
             "declares)" in lines
         ), lines
-        assert (
-            "composed member declaration members.json applied nowhere" not in lines
-        )
+        assert "composed member declaration members.json applied nowhere" not in lines
 
-    def test_a_dead_channels_member_names_the_role(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_dead_channels_member_names_the_role(self, tmp_path: Path) -> None:
         descriptor = _m400()
         document = _members_document(
             [
@@ -234,8 +217,7 @@ class TestAppliedNowhereRows:
         lines = _lines(_derive_document(descriptor, catalogs, _member_corpus(tmp_path)))
         assert (
             "composed member declaration members.json member trigger-lanes "
-            "applied nowhere (no declared channel carries role trigger_bus)"
-            in lines
+            "applied nowhere (no declared channel carries role trigger_bus)" in lines
         ), lines
 
 
@@ -245,9 +227,7 @@ class TestPlacementAndResidualRows:
     EMITTED binding as its reason, the join-overflow rows, the settings
     and dataset control rows, and the V2/V3 residual closures."""
 
-    def test_a_plot_on_a_page_that_already_hosts_one_discloses(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_plot_on_a_page_that_already_hosts_one_discloses(self, tmp_path: Path) -> None:
         """The 2026-10-25 capacity-versus-declaration ruling: a placement
         limit the declaration cannot see is a disclosure, never a refusal
         — the page keeps the class's plot."""
@@ -275,9 +255,7 @@ class TestPlacementAndResidualRows:
             "(the page keeps the class's plot)" in lines
         ), lines
 
-    def test_a_plot_on_a_configuration_page_discloses_the_page_kind(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_plot_on_a_configuration_page_discloses_the_page_kind(self, tmp_path: Path) -> None:
         descriptor = _m400()
         _declare(descriptor, "com.meridian.m400.wave/1.0.0")
         document = _members_document(
@@ -327,9 +305,7 @@ class TestPlacementAndResidualRows:
             "(the plot on page capture binds capture)" in lines
         ), lines
 
-    def test_the_join_overflow_discloses_one_row_per_dropped_lane(
-        self, tmp_path: Path
-    ) -> None:
+    def test_the_join_overflow_discloses_one_row_per_dropped_lane(self, tmp_path: Path) -> None:
         descriptor = _f2()
         for index in range(40):
             descriptor["channels"].append(
@@ -361,9 +337,7 @@ class TestPlacementAndResidualRows:
             "plot's y admits 64)" in lines
         ), lines
 
-    def test_a_staged_unclaimed_action_carries_the_settings_row(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_staged_unclaimed_action_carries_the_settings_row(self, tmp_path: Path) -> None:
         """The classifier is the derived state: an action with a
         catalogue side derives L2 staging, and unclaimed (device-features)
         it carries the settings row — a custom action with constraints
@@ -378,32 +352,24 @@ class TestPlacementAndResidualRows:
                     "input_schema": {
                         "$id": "urn:meridian:action:staged:input",
                         "type": "object",
-                        "properties": {
-                            "dwell_ms": {"type": "integer", "minimum": 1}
-                        },
+                        "properties": {"dwell_ms": {"type": "integer", "minimum": 1}},
                         "required": ["dwell_ms"],
                     },
                     "side_effect": "none",
                 }
             },
         }
-        catalogs = _vendor_catalogs() | _pin(
-            descriptor, vendor_row, name="vendor-extra.json"
-        )
+        catalogs = _vendor_catalogs() | _pin(descriptor, vendor_row, name="vendor-extra.json")
         lines = _lines(_derive_document(descriptor, catalogs, _member_corpus(tmp_path)))
         assert (
             "settings member com.meridian.m400.staged/1.0.0: no settings "
-            "surface declared (controls render staged on device-features)"
-            in lines
+            "surface declared (controls render staged on device-features)" in lines
         ), lines
         assert not any(
-            line.startswith("dataset member com.meridian.m400.staged")
-            for line in lines
+            line.startswith("dataset member com.meridian.m400.staged") for line in lines
         ), lines
 
-    def test_a_class_listed_run_verb_never_carries_the_settings_row(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_class_listed_run_verb_never_carries_the_settings_row(self, tmp_path: Path) -> None:
         """The B4 fold's F5: a claimed profile's served row listing is the
         one honest class-action signal — otdp.smu.arm stages on
         device-features and stays off this row."""
@@ -411,9 +377,7 @@ class TestPlacementAndResidualRows:
         settings_rows = [line for line in lines if line.startswith("settings member ")]
         assert not any("otdp.smu." in row for row in settings_rows), settings_rows
 
-    def test_an_unclaimed_bare_button_carries_the_dataset_row(
-        self, tmp_path: Path
-    ) -> None:
+    def test_an_unclaimed_bare_button_carries_the_dataset_row(self, tmp_path: Path) -> None:
         descriptor = _m400()
         _declare(descriptor, "com.meridian.m400.ping/1.0.0")
         vendor_row = {
@@ -433,13 +397,10 @@ class TestPlacementAndResidualRows:
         lines = _lines(_derive_document(descriptor, catalogs, _member_corpus(tmp_path)))
         assert (
             "dataset member com.meridian.m400.ping/1.0.0: no dataset surface "
-            "declared (the action's control renders on device-features)"
-            in lines
+            "declared (the action's control renders on device-features)" in lines
         ), lines
 
-    def test_an_unresolved_channel_role_reports_every_run(
-        self, tmp_path: Path
-    ) -> None:
+    def test_an_unresolved_channel_role_reports_every_run(self, tmp_path: Path) -> None:
         """The B1 closure: a channel whose role matches no resolved
         channels slot derives nothing and reports — never silent."""
         descriptor = _m400()
@@ -452,14 +413,10 @@ class TestPlacementAndResidualRows:
                 "parameter_names": [],
             }
         )
-        lines = _lines(
-            _derive_document(descriptor, _vendor_catalogs(), _member_corpus(tmp_path))
-        )
+        lines = _lines(_derive_document(descriptor, _vendor_catalogs(), _member_corpus(tmp_path)))
         assert "channel aux1 (role aux): resolves to no lanes surface" in lines, lines
 
-    def test_an_unhosted_decoder_names_the_plot_kind(
-        self, tmp_path: Path
-    ) -> None:
+    def test_an_unhosted_decoder_names_the_plot_kind(self, tmp_path: Path) -> None:
         descriptor = _m400()
         decoder_raw = (FIXTURES / "decoder-uart.json").read_bytes()
         descriptor["decoders"] = [
@@ -469,17 +426,13 @@ class TestPlacementAndResidualRows:
                 "sha256": hashlib.sha256(decoder_raw).hexdigest(),
             }
         ]
-        lines = _lines(
-            _derive_document(descriptor, _vendor_catalogs(), _member_corpus(tmp_path))
-        )
+        lines = _lines(_derive_document(descriptor, _vendor_catalogs(), _member_corpus(tmp_path)))
         assert (
             "custom decoder uart-decoder: no lane host (this class's plot "
             "is waveform; lanes host in digital_lanes plots alone)" in lines
         ), lines
 
-    def test_a_computed_variable_states_its_composed_surface(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_computed_variable_states_its_composed_surface(self, tmp_path: Path) -> None:
         descriptor = _m400()
         descriptor["derived_variables"] = [
             {
@@ -489,9 +442,7 @@ class TestPlacementAndResidualRows:
                 "expression": "rms(ch1)",
             }
         ]
-        lines = _lines(
-            _derive_document(descriptor, _vendor_catalogs(), _member_corpus(tmp_path))
-        )
+        lines = _lines(_derive_document(descriptor, _vendor_catalogs(), _member_corpus(tmp_path)))
         assert (
             "observation variable rms_v: computed variable derives into "
             "dataset variables (no tile; no parameter to read)" in lines
@@ -531,9 +482,7 @@ class TestTheSeam:
                     "input_schema": {
                         "$id": "urn:meridian:action:profile_mode:input",
                         "type": "object",
-                        "properties": {
-                            "mode": {"type": "string", "enum": ["fast", "precise"]}
-                        },
+                        "properties": {"mode": {"type": "string", "enum": ["fast", "precise"]}},
                     },
                     "side_effect": "none",
                 }
@@ -545,17 +494,13 @@ class TestTheSeam:
         derived = _derive_document(descriptor, catalogs, _member_corpus(tmp_path))
         return derived, descriptor, catalogs
 
-    def test_a_composed_target_validates_through_the_merged_documents(
-        self, tmp_path: Path
-    ) -> None:
+    def test_a_composed_target_validates_through_the_merged_documents(self, tmp_path: Path) -> None:
         from benchweave.interfaces.ui_presentation import _pin_scoped_documents
         from benchweave.presentation.admission import validate_attachment
         from benchweave.presentation.classref import pinned_contract_documents
         from benchweave.presentation.contracts import merge_pinned_documents
 
-        derived, descriptor, admitted = self._composed_settings_derivation(
-            _member_corpus(tmp_path)
-        )
+        derived, descriptor, admitted = self._composed_settings_derivation(_member_corpus(tmp_path))
         documents = merge_pinned_documents(
             _pin_scoped_documents(descriptor),
             pinned_contract_documents(descriptor, admitted),
@@ -572,9 +517,7 @@ class TestTheSeam:
         )
         assert report.valid, [str(f) for f in report.findings]
 
-    def test_the_pinned_rows_are_load_bearing(
-        self, tmp_path: Path
-    ) -> None:
+    def test_the_pinned_rows_are_load_bearing(self, tmp_path: Path) -> None:
         """The negative control (the B3 first-commit arm's shape): without
         the merge the same derivation fails validation on the vendor
         target — the composed profile row is what admits it."""

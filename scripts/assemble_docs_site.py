@@ -118,8 +118,7 @@ REPO = Path(__file__).resolve().parent.parent
 # copies every non-dev corpus family beside the prose, so the derived path
 # exists in the built tree by construction.
 ACTIVE_OTDP_RUNTIME_SCHEMA = (
-    f"standards/otdp/{active_version_from_corpus(corpus_root(), 'otdp')}"
-    "/otdp-runtime.schema.json"
+    f"standards/otdp/{active_version_from_corpus(corpus_root(), 'otdp')}/otdp-runtime.schema.json"
 )
 GITHUB_BLOB = "https://github.com/madeinoz67/benchweave/blob/main/"
 GITHUB_TREE = "https://github.com/madeinoz67/benchweave/tree/main/"
@@ -313,9 +312,7 @@ def run(
     return proc.stdout or ""
 
 
-def _forward_and_mark(
-    proc: subprocess.Popen[str], marked: dict[str, float], marker: str
-) -> None:
+def _forward_and_mark(proc: subprocess.Popen[str], marked: dict[str, float], marker: str) -> None:
     """Daemon reader: forward every child line to stdout, flushed (the live
     build output issue #475 fought for), and time-stamp the first sight of
     the call site's completion marker. "inproc": the FAIL banner is checked
@@ -462,9 +459,7 @@ def _run_marker_guarded(
         bufsize=1,
     )
     marked: dict[str, float] = {"ok": 0.0, "fail": 0.0, "head": 0.0}
-    reader = threading.Thread(
-        target=_forward_and_mark, args=(proc, marked, marker), daemon=True
-    )
+    reader = threading.Thread(target=_forward_and_mark, args=(proc, marked, marker), daemon=True)
     reader.start()
     started = time.monotonic()
     while True:
@@ -784,12 +779,9 @@ _SVG_ATTRS = (
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'
 )
 _TICK_ICON = f'<svg {_SVG_ATTRS}><path d="M20 6 9 17l-5-5"/></svg>'
-_CLOCK_ICON = (
-    f'<svg {_SVG_ATTRS}><circle cx="12" cy="12" r="10"/>'
-    '<path d="M12 6v6l4 2"/></svg>'
-)
+_CLOCK_ICON = f'<svg {_SVG_ATTRS}><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>'
 _LINK_ICON = (
-    f'<svg {_SVG_ATTRS}>'
+    f"<svg {_SVG_ATTRS}>"
     '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>'
     '<path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>'
 )
@@ -832,9 +824,7 @@ def classref_classes() -> list[dict[str, str]]:
     classes: list[dict[str, str]] = []
     for path in sorted(root.glob("class-*.json")):
         document = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(document, dict) and str(
-            document.get("profile_id", "")
-        ).startswith("otdp."):
+        if isinstance(document, dict) and str(document.get("profile_id", "")).startswith("otdp."):
             classes.append(
                 {
                     "slug": path.name[len("class-") : -len(".json")],
@@ -947,38 +937,36 @@ def render_device_classes_page(rows: list[dict[str, str]]) -> str:
             preview_label = escape(f"Preview the {row['title']} class page")
             preview_href = f"{PREVIEW_DIR_NAME}/class-{row['slug']}.html"
             lines.append(
-                f"| `{row['slug']}` <span class=\"dc-title\">{title}</span> "
-                f"| <span class=\"dc-state\" data-state=\"implemented\" "
-                f"role=\"img\" aria-label=\"Implemented\" "
-                f"title=\"Implemented\">{_TICK_ICON}</span> "
-                f"| <a class=\"dc-preview\" data-preview=\"{preview_href}\" "
-                f"href=\"{preview_href}\" aria-label=\"{preview_label}\" "
-                f"title=\"{preview_label}\">{_LINK_ICON}</a> |"
+                f'| `{row["slug"]}` <span class="dc-title">{title}</span> '
+                f'| <span class="dc-state" data-state="implemented" '
+                f'role="img" aria-label="Implemented" '
+                f'title="Implemented">{_TICK_ICON}</span> '
+                f'| <a class="dc-preview" data-preview="{preview_href}" '
+                f'href="{preview_href}" aria-label="{preview_label}" '
+                f'title="{preview_label}">{_LINK_ICON}</a> |'
             )
         else:
             label = escape(f"Planned (post-MVP, future slot {row['slot']})")
             lines.append(
                 f"| `{row['slug']}` "
-                f"| <span class=\"dc-state dc-state-planned\" "
-                f"data-state=\"planned\" data-slot=\"{row['slot']}\" "
-                f"role=\"img\" aria-label=\"{label}\" "
-                f"title=\"{label}\">{_CLOCK_ICON}</span> "
-                f"| <span class=\"dc-preview dc-preview-none\" "
-                f"data-preview=\"none\" role=\"img\" "
-                f"aria-label=\"No preview yet\" "
-                f"title=\"No preview yet\">{_DASH_ICON}</span> |"
+                f'| <span class="dc-state dc-state-planned" '
+                f'data-state="planned" data-slot="{row["slot"]}" '
+                f'role="img" aria-label="{label}" '
+                f'title="{label}">{_CLOCK_ICON}</span> '
+                f'| <span class="dc-preview dc-preview-none" '
+                f'data-preview="none" role="img" '
+                f'aria-label="No preview yet" '
+                f'title="No preview yet">{_DASH_ICON}</span> |'
             )
     lines += [
         "",
         _TABLE_STYLE_BLOCK,
         "",
-        "The state column is derived from the corpus, so the table cannot "
-        "become stale by hand.",
+        "The state column is derived from the corpus, so the table cannot become stale by hand.",
         "The planned classes are post-MVP. Each planned row names the future "
         "sweep slot that will deliver the class. No date is set for this work "
         "yet.",
-        "To add a class to the corpus, read [Add a device class]"
-        "(adding-a-device-class.md).",
+        "To add a class to the corpus, read [Add a device class](adding-a-device-class.md).",
         "",
     ]
     return "\n".join(lines)
@@ -1735,9 +1723,7 @@ def verify_tree(
     # the render map (fold A-F1): a release tag's bucket build produces its
     # own preview set, so the root (the latest tag's bucket) legitimately
     # lacks previews for a class that landed after that tag.
-    for slug in (
-        row["slug"] for row in device_class_rows() if row["state"] == "implemented"
-    ):
+    for slug in (row["slug"] for row in device_class_rows() if row["state"] == "implemented"):
         preview = f"user-guide/{PREVIEW_DIR_NAME}/class-{slug}.html"
         if not (current / preview).is_file():
             failures.append(f"{rendered_at}/{preview} missing")

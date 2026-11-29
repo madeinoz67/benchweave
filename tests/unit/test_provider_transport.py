@@ -77,9 +77,7 @@ def _registry(tmp_path: Path, *, crossbound: bool = False) -> Any:
                 "document": "reference-provider.json",
             }
         ],
-        "connections": [
-            {"connection_key": "power_meter", "provider_id": contract["id"]}
-        ],
+        "connections": [{"connection_key": "power_meter", "provider_id": contract["id"]}],
     }
     if crossbound:
         other = json.loads(json.dumps(contract))
@@ -97,9 +95,7 @@ def _registry(tmp_path: Path, *, crossbound: bool = False) -> Any:
                 "document": "meter-probe.json",
             }
         )
-        settings["connections"] = [
-            {"connection_key": "power_meter", "provider_id": other["id"]}
-        ]
+        settings["connections"] = [{"connection_key": "power_meter", "provider_id": other["id"]}]
     path = package / "transport-settings.json"
     path.write_text(json.dumps(settings, indent=2) + "\n")
     return load_transport_settings(path)
@@ -107,9 +103,7 @@ def _registry(tmp_path: Path, *, crossbound: bool = False) -> Any:
 
 def _provider_descriptor(permissions: list[str]) -> dict[str, Any]:
     """The corpus reference-hid-meter descriptor with a permission override."""
-    descriptor: dict[str, Any] = json.loads(
-        (EXAMPLES / "reference-hid-meter.json").read_text()
-    )
+    descriptor: dict[str, Any] = json.loads((EXAMPLES / "reference-hid-meter.json").read_text())
     descriptor["integration"]["adapter"]["permissions"] = permissions
     return descriptor
 
@@ -121,9 +115,7 @@ def store(tmp_path: Path) -> Iterator[Store]:
     opened.close()
 
 
-def _factory(
-    store: Store, tmp_path: Path, descriptor: dict[str, Any], **overrides: Any
-) -> Any:
+def _factory(store: Store, tmp_path: Path, descriptor: dict[str, Any], **overrides: Any) -> Any:
     content = ContentStore(store)
     payload = json.dumps(descriptor, sort_keys=True).encode()
     digest = hashlib.sha256(payload).hexdigest()
@@ -137,9 +129,7 @@ def _factory(
         "writer": writer,
         "clock": lambda: 1.0,
         "wall": lambda: NOW,
-        "quota": QuotaLimits(
-            max_dataset_bytes=2000, max_evidence_entries=50, max_event_batch=10
-        ),
+        "quota": QuotaLimits(max_dataset_bytes=2000, max_evidence_entries=50, max_event_batch=10),
         "context_key": CONTEXT_KEY,
     }
     settings.update(overrides)
@@ -181,9 +171,7 @@ def test_out_of_grammar_kind_refused_before_any_runtime(store: Store) -> None:
     # guard forwards them to the runtime's own §8.1 ladder, so without a
     # runtime the refusal is the lane's, still before any transfer ran.
     with pytest.raises(NotImplementedError, match="provider runtime"):
-        asyncio.run(
-            guard.transfer({"kind": "stream_send", "data": "aGk="}, context=None)
-        )
+        asyncio.run(guard.transfer({"kind": "stream_send", "data": "aGk="}, context=None))
 
     for transaction in (
         {"kind": "watt_link_query", "voltage": 1.0},  # unknown provider kind
@@ -239,16 +227,12 @@ def test_malformed_runtime_result_refused(store: Store) -> None:
 class _FakeRuntime:
     """The injected host-side runtime double: records transactions."""
 
-    def __init__(
-        self, seen: list[dict[str, Any]], *, result: dict[str, Any] | None = None
-    ) -> None:
+    def __init__(self, seen: list[dict[str, Any]], *, result: dict[str, Any] | None = None) -> None:
         self._seen = seen
         self._result: dict[str, Any] = dict(result) if result is not None else {}
         self.closed = False
 
-    async def transfer(
-        self, transaction: dict[str, Any], context: Any
-    ) -> dict[str, Any]:
+    async def transfer(self, transaction: dict[str, Any], context: Any) -> dict[str, Any]:
         self._seen.append(transaction)
         return dict(self._result)
 
@@ -259,9 +243,7 @@ class _FakeRuntime:
 # --- arms 2–5: the gate's named refusals ----------------------------------
 
 
-def test_no_scoped_transport_refuses_naming_the_permission(
-    store: Store, tmp_path: Path
-) -> None:
+def test_no_scoped_transport_refuses_naming_the_permission(store: Store, tmp_path: Path) -> None:
     bundle, _controller = _factory(
         store,
         tmp_path,
@@ -274,25 +256,19 @@ def test_no_scoped_transport_refuses_naming_the_permission(
         asyncio.run(bundle.transfer(dict(OUTPUT_REPORT), context=None))
 
 
-def test_unadmitted_triple_refuses_naming_the_triple(
-    store: Store, tmp_path: Path
-) -> None:
+def test_unadmitted_triple_refuses_naming_the_triple(store: Store, tmp_path: Path) -> None:
     descriptor = _provider_descriptor(["scoped_transport"])
     # Unadmitted triple: the descriptor declares a digest the registry
     # never admitted (the gate re-checks; it does not trust its caller).
     descriptor["transport"]["provider"]["sha256"] = "c" * 64
-    bundle, _controller = _factory(
-        store, tmp_path, descriptor, providers=_registry(tmp_path)
-    )
+    bundle, _controller = _factory(store, tmp_path, descriptor, providers=_registry(tmp_path))
     import asyncio
 
     with pytest.raises(NotImplementedError, match="not admitted"):
         asyncio.run(bundle.transfer(dict(OUTPUT_REPORT), context=None))
 
 
-def test_crossbound_connection_key_refuses_naming_the_key(
-    store: Store, tmp_path: Path
-) -> None:
+def test_crossbound_connection_key_refuses_naming_the_key(store: Store, tmp_path: Path) -> None:
     bundle, _controller = _factory(
         store,
         tmp_path,
@@ -320,9 +296,7 @@ def test_empty_registry_refuses(store: Store, tmp_path: Path) -> None:
         asyncio.run(bundle.transfer(dict(OUTPUT_REPORT), context=None))
 
 
-def test_a_providerless_descriptor_is_untouched_by_the_gate(
-    store: Store, tmp_path: Path
-) -> None:
+def test_a_providerless_descriptor_is_untouched_by_the_gate(store: Store, tmp_path: Path) -> None:
     """The gate applies only to provider-declaring descriptors: a
     provider-less raw descriptor keeps the caller's transport (here None →
     the bundle's existing generic refusal), registry or not."""
@@ -341,9 +315,7 @@ def test_a_providerless_descriptor_is_untouched_by_the_gate(
         },
         "transport": {"type": "serial", "connection_key": "power_meter"},
     }
-    bundle, _controller = _factory(
-        store, tmp_path, raw, providers=_registry(tmp_path)
-    )
+    bundle, _controller = _factory(store, tmp_path, raw, providers=_registry(tmp_path))
     import asyncio
 
     with pytest.raises(NotImplementedError, match="no transport is bound"):

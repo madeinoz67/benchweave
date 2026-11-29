@@ -62,14 +62,11 @@ def _family_references() -> dict[str, dict[str, Any]]:
     """Every family class's reference, selected through the REAL path
     (a one-profile synthetic descriptor per class)."""
     return {
-        profile: compose_pair(CORPUS, (profile,))[0][0]
-        for profile in family_profile_ids(CORPUS)
+        profile: compose_pair(CORPUS, (profile,))[0][0] for profile in family_profile_ids(CORPUS)
     }
 
 
-def _target_class(
-    references: dict[str, dict[str, Any]]
-) -> tuple[str, dict[str, Any]]:
+def _target_class(references: dict[str, dict[str, Any]]) -> tuple[str, dict[str, Any]]:
     """The refusal arms' target, re-derived from the CURRENT family (the
     first class carrying a ``capture`` slot — ``otdp.daq`` today), never
     named from a design record."""
@@ -91,9 +88,7 @@ def _rename_slot(document: dict[str, Any], old: str, new: str) -> dict[str, Any]
     return document
 
 
-def _rename_into_namespace(
-    document: dict[str, Any], namespace_profile_id: str
-) -> dict[str, Any]:
+def _rename_into_namespace(document: dict[str, Any], namespace_profile_id: str) -> dict[str, Any]:
     """Rename one slot, one page id and one layout page id into another
     class's prefixed namespace — the ``{slug}-`` shape the merge gives a
     later profile. This is the authoring assumption the gate refuses: a
@@ -133,9 +128,11 @@ def _synthetic_class(
 def _collides_verbatim(findings: list[str]) -> bool:
     """The three identifier findings a ``capture``-slot class renamed
     into another class's namespace must produce, verbatim checks."""
-    return len(findings) == 3 and {
-        finding.split(" ", 1)[0] for finding in findings
-    } == {"slot", "page", "layout-page"}
+    return len(findings) == 3 and {finding.split(" ", 1)[0] for finding in findings} == {
+        "slot",
+        "page",
+        "layout-page",
+    }
 
 
 class TestFamilyComposition:
@@ -154,9 +151,7 @@ class TestFamilyComposition:
         for first, second in combinations(profiles, 2):
             references, merged = compose_pair(CORPUS, (first, second))
             findings = composition_findings(references)
-            assert findings == [], (
-                f"{first} + {second} collides under the merge: {findings}"
-            )
+            assert findings == [], f"{first} + {second} collides under the merge: {findings}"
             # The re-derived prediction and the real merge output agree:
             # a collision the merge would overwrite silently must not
             # pass through either surface.
@@ -180,9 +175,7 @@ class TestFamilyComposition:
         seen: set[str] = set()
         for first, second in pairs:
             seen.update((first, second))
-        assert seen == set(profiles), (
-            f"unpaired classes: {sorted(set(profiles) - seen)}"
-        )
+        assert seen == set(profiles), f"unpaired classes: {sorted(set(profiles) - seen)}"
 
 
 class TestGateRefuses:
@@ -227,8 +220,7 @@ class TestGateRefuses:
         findings = composition_findings(ordered)
         assert _collides_verbatim(findings), findings
         assert all(
-            _SYNTHETIC_FIRST in finding and target_profile in finding
-            for finding in findings
+            _SYNTHETIC_FIRST in finding and target_profile in finding for finding in findings
         ), findings
 
     def test_existing_class_edit_collides_with_new_class(self) -> None:
@@ -239,9 +231,7 @@ class TestGateRefuses:
         references = _family_references()
         target_profile, target_reference = _target_class(references)
         assert target_profile < _SYNTHETIC_LAST, "sort geometry drifted"
-        edited = _rename_into_namespace(
-            copy.deepcopy(target_reference), _SYNTHETIC_LAST
-        )
+        edited = _rename_into_namespace(copy.deepcopy(target_reference), _SYNTHETIC_LAST)
         newcomer = _synthetic_class(target_reference, _SYNTHETIC_LAST, controls={})
         validate_reference_document(edited, corpus=CORPUS)
         validate_reference_document(newcomer, corpus=CORPUS)
@@ -264,16 +254,10 @@ class TestGateRefuses:
             into_namespace=target_profile,
             controls={},
         )
-        findings_first = composition_findings(
-            merge_selected([on_first, target_reference])[0]
-        )
-        on_second = _rename_into_namespace(
-            copy.deepcopy(target_reference), _SYNTHETIC_LAST
-        )
+        findings_first = composition_findings(merge_selected([on_first, target_reference])[0])
+        on_second = _rename_into_namespace(copy.deepcopy(target_reference), _SYNTHETIC_LAST)
         newcomer = _synthetic_class(target_reference, _SYNTHETIC_LAST, controls={})
-        findings_second = composition_findings(
-            merge_selected([on_second, newcomer])[0]
-        )
+        findings_second = composition_findings(merge_selected([on_second, newcomer])[0])
         assert _collides_verbatim(findings_first), findings_first
         assert _collides_verbatim(findings_second), findings_second
         kinds_first = sorted(f.split(" ", 1)[0] for f in findings_first)
@@ -286,17 +270,12 @@ class TestGateRefuses:
         no prefixing can separate."""
         references = _family_references()
         target_profile, target_reference = _target_class(references)
-        urns = sorted(
-            str(urn)
-            for urn in target_reference.get("expect", {}).get("controls", {})
-        )
+        urns = sorted(str(urn) for urn in target_reference.get("expect", {}).get("controls", {}))
         assert urns, "the target class claims no controls"
         probe = _synthetic_class(
             target_reference,
             _SYNTHETIC_LAST,
-            controls=dict(
-                target_reference.get("expect", {}).get("controls", {})
-            ),
+            controls=dict(target_reference.get("expect", {}).get("controls", {})),
         )
         validate_reference_document(probe, corpus=CORPUS)
         ordered, _merged = merge_selected([probe, target_reference])
@@ -318,9 +297,7 @@ class TestGateRefuses:
         clean = _synthetic_class(target_reference, _SYNTHETIC_LAST, controls={})
         validate_reference_document(clean, corpus=CORPUS)
         for profile in sorted(references):
-            ordered, merged = merge_selected(
-                [clean, copy.deepcopy(references[profile])]
-            )
+            ordered, merged = merge_selected([clean, copy.deepcopy(references[profile])])
             findings = composition_findings(ordered)
             assert findings == [], (profile, findings)
             emitted = sum(len(item.get("slots", {})) for item in ordered)

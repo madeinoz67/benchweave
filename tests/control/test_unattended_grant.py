@@ -95,9 +95,7 @@ def _passing_unattended_evidence() -> dict[str, Any]:
         "tested_at": "2026-09-11T00:00:00Z",
         "scope": "Simulator unattended-mode endurance: gateway-owned body over the sim lattice.",
         "result": "passed",
-        "limitations": [
-            "simulator-only"
-        ],
+        "limitations": ["simulator-only"],
     }
 
 
@@ -132,24 +130,15 @@ def _grant_lattice(
     ).hexdigest()
 
     commissioning = json.loads((directory / "commissioning.json").read_bytes())
-    commissioning["modes"] = (
-        modes if modes is not None else ["supervised", "unattended"]
-    )
+    commissioning["modes"] = modes if modes is not None else ["supervised", "unattended"]
     commissioning["evidence"] = (
-        evidence
-        if evidence is not None
-        else [_envelope_evidence(), _passing_unattended_evidence()]
+        evidence if evidence is not None else [_envelope_evidence(), _passing_unattended_evidence()]
     )
     commissioning["expires_at"] = expires_at
     for reference in commissioning["procedure_refs"]:
-        if (
-            reference["id"] == proc["id"]
-            and reference["version"] == proc["version"]
-        ):
+        if reference["id"] == proc["id"] and reference["version"] == proc["version"]:
             reference["sha256"] = proc_digest
-    (directory / "commissioning.json").write_text(
-        json.dumps(commissioning, indent=2)
-    )
+    (directory / "commissioning.json").write_text(json.dumps(commissioning, indent=2))
     commissioning_digest = hashlib.sha256(
         (directory / "commissioning.json").read_bytes()
     ).hexdigest()
@@ -203,9 +192,7 @@ class _Cell:
             if real_factory
             else (lambda *a: None)
         )
-        self.worker = RunWorker(
-            self.store, content, build_run=build, now_iso=lambda: worker_clock
-        )
+        self.worker = RunWorker(self.store, content, build_run=build, now_iso=lambda: worker_clock)
         self.ops = Operations(
             self.store,
             content,
@@ -248,14 +235,9 @@ def _nothing_persisted(cell: _Cell) -> None:
     """D9 discipline for every refused start: no §9 request key, no run."""
     assert cell.worker.submitted == 0
     assert (
-        cell.store.find_request(
-            scoped_request_key("p1", "run_start", str(cell.ref["id"]))
-        )
-        is None
+        cell.store.find_request(scoped_request_key("p1", "run_start", str(cell.ref["id"]))) is None
     )
-    assert not [
-        row for row in cell.store.list_run_states(BENCH_ID) if row["state"] != "terminal"
-    ]
+    assert not [row for row in cell.store.list_run_states(BENCH_ID) if row["state"] != "terminal"]
 
 
 # --- illegal cells: the seam refuses, typed, with the named prefix -------------
@@ -418,9 +400,7 @@ def test_legal_gateway_owned_grant_ok_lease_absent_admits_and_completes(
     cell = _Cell(tmp_path, "legal1")
     try:
         cell.worker.start()
-        result = cell.ops.run_start(
-            _ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None
-        )
+        result = cell.ops.run_start(_ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None)
         assert result["state"] == "accepted", result
         cell.worker.join(timeout=10)
         record = _complete_through_factory(cell, "run-legal1")
@@ -479,9 +459,7 @@ def test_legal_manual_with_lease_admits_and_completes(tmp_path: Path) -> None:
         )
         assert result["state"] == "accepted", result
         cell.worker.join(timeout=10)
-        record = _complete_through_factory(
-            cell, "run-legal3", lease_authority=True
-        )
+        record = _complete_through_factory(cell, "run-legal3", lease_authority=True)
         assert record["outcome"] == "passed", record
     finally:
         cell.close()
@@ -513,9 +491,7 @@ def test_legal_manual_without_unattended_grant_admits_and_completes(
         )
         assert result["state"] == "accepted", result
         cell.worker.join(timeout=10)
-        record = _complete_through_factory(
-            cell, "run-legal4", lease_authority=True
-        )
+        record = _complete_through_factory(cell, "run-legal4", lease_authority=True)
         assert record["outcome"] == "passed", record
     finally:
         cell.close()
@@ -670,9 +646,7 @@ def test_low2_manual_lease_through_the_real_worker_thread_completes(
     cell = _Cell(tmp_path, "low2a", procedure_mode="manual", real_factory=True)
     try:
         cell.worker.start()
-        lease = cell.ops.lease_create(
-            _ident(), BENCH_ID, "lease-low2a", 1, 600_000
-        )
+        lease = cell.ops.lease_create(_ident(), BENCH_ID, "lease-low2a", 1, 600_000)
         result = cell.ops.run_start(
             _ident(),
             BENCH_ID,
@@ -721,9 +695,7 @@ def test_low2_marginal_window_refuses_at_the_worker_after_seam_accepts(
     try:
         cell.worker.start()
         with caplog.at_level(logging.ERROR, logger="benchweave.interfaces.worker"):
-            result = cell.ops.run_start(
-                _ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None
-            )
+            result = cell.ops.run_start(_ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None)
             assert result["state"] == "accepted", result
             assert cell.worker.join(timeout=10), "the real worker did not drain"
         projection = cell.ops.run_get(_ident(), str(result["run_id"]))
@@ -737,8 +709,7 @@ def test_low2_marginal_window_refuses_at_the_worker_after_seam_accepts(
         assert row is not None and row["terminal"] is not None, row
         assert row["terminal"]["outcome"] == "outcome_unknown", row["terminal"]
         assert any(
-            "qualification_window_exceeded" in reason
-            for reason in row["terminal"]["reasons"]
+            "qualification_window_exceeded" in reason for reason in row["terminal"]["reasons"]
         ), row["terminal"]
         assert "run_worker poison" in caplog.text, caplog.text
         assert "qualification_window_exceeded" in caplog.text, caplog.text
@@ -802,9 +773,7 @@ def test_control_neutralized_gate_no_illegal_cell_refuses(
         try:
             lease_id: str | None = None
             if name == "ctl-1b":
-                lease = cell.ops.lease_create(
-                    _ident(), BENCH_ID, f"lease-{name}", 1, 600_000
-                )
+                lease = cell.ops.lease_create(_ident(), BENCH_ID, f"lease-{name}", 1, 600_000)
                 lease_id = str(lease["lease_id"])
             result = cell.ops.run_start(
                 _ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, lease_id
@@ -842,9 +811,7 @@ def test_control_prechange_counterexample_admits_without_the_gate(
     # c183db4:fixtures/execution/commissioning.json` is the authority these
     # reproduce.
     origin_main_modes = ["supervised"]
-    procedure = json.loads(
-        (FIXTURES / "procedure-voltage-check.json").read_bytes()
-    )
+    procedure = json.loads((FIXTURES / "procedure-voltage-check.json").read_bytes())
     assert procedure["mode"] == "gateway_owned", procedure["mode"]
 
     cell = _Cell(
@@ -854,9 +821,7 @@ def test_control_prechange_counterexample_admits_without_the_gate(
         evidence=[_envelope_evidence()],
     )
     try:
-        result = cell.ops.run_start(
-            _ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None
-        )
+        result = cell.ops.run_start(_ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None)
         assert result["state"] == "accepted", result
     finally:
         cell.close()
@@ -865,9 +830,7 @@ def test_control_prechange_counterexample_admits_without_the_gate(
 # --- the inverted guard and the ordering pins -----------------------------------
 
 
-def _cell_with_unstored_pin(
-    tmp_path: Path, name: str, *, pin: str
-) -> tuple[_Cell, ContentStore]:
+def _cell_with_unstored_pin(tmp_path: Path, name: str, *, pin: str) -> tuple[_Cell, ContentStore]:
     """A grant-ABSENT lattice whose binding pins an UNSTORED digest for
     ``pin`` (procedure or commissioning) — if the gate ran it would refuse,
     so acceptance proves the skip."""
@@ -891,9 +854,7 @@ def test_unstored_procedure_skips_the_gate_and_202s(tmp_path: Path) -> None:
     the start 202-accepts and the worker's authority owns it."""
     cell, _content = _cell_with_unstored_pin(tmp_path, "skip-proc", pin="procedure")
     try:
-        result = cell.ops.run_start(
-            _ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None
-        )
+        result = cell.ops.run_start(_ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None)
         assert result["state"] == "accepted", result
     finally:
         cell.close()
@@ -902,13 +863,9 @@ def test_unstored_procedure_skips_the_gate_and_202s(tmp_path: Path) -> None:
 def test_unstored_commissioning_skips_the_gate_and_202s(tmp_path: Path) -> None:
     """The inverted guard (commissioning leg): same skip for an unstored
     commissioning document."""
-    cell, _content = _cell_with_unstored_pin(
-        tmp_path, "skip-comm", pin="commissioning"
-    )
+    cell, _content = _cell_with_unstored_pin(tmp_path, "skip-comm", pin="commissioning")
     try:
-        result = cell.ops.run_start(
-            _ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None
-        )
+        result = cell.ops.run_start(_ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None)
         assert result["state"] == "accepted", result
     finally:
         cell.close()
@@ -924,25 +881,17 @@ def test_unstored_at_seam_refuses_at_the_worker_once_stored(
     layers admit)."""
     cell, content = _cell_with_unstored_pin(tmp_path, "worker-owns", pin="commissioning")
     try:
-        result = cell.ops.run_start(
-            _ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None
-        )
+        result = cell.ops.run_start(_ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None)
         assert result["state"] == "accepted", result
         # The commissioning document lands under the digest the ORIGINAL
         # lattice binding pins (bootstrap stored that binding too).
         commissioning_raw = (cell.lattice / "commissioning.json").read_bytes()
-        content_sha(
-            content, commissioning_raw, json.loads(commissioning_raw), NOW
-        )
+        content_sha(content, commissioning_raw, json.loads(commissioning_raw), NOW)
         original_ref = _binding_ref(cell.lattice)
-        factory = _build_run_factory(
-            cell.lattice, lambda: NOW, limits=QUOTA_LIMITS
-        )
+        factory = _build_run_factory(cell.lattice, lambda: NOW, limits=QUOTA_LIMITS)
         with pytest.raises(AdmissionRejected) as raised:
             factory("run-worker-owns", "p1", original_ref, cell.store)
-        assert str(raised.value).startswith("unattended_grant_absent:"), (
-            str(raised.value)
-        )
+        assert str(raised.value).startswith("unattended_grant_absent:"), str(raised.value)
     finally:
         cell.close()
 
@@ -954,12 +903,8 @@ def test_replay_of_a_live_run_precedes_the_gate(tmp_path: Path) -> None:
     cell = _Cell(tmp_path, "replay")
     try:
         cell.worker.start()
-        first = cell.ops.run_start(
-            _ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None
-        )
-        replay = cell.ops.run_start(
-            _ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None
-        )
+        first = cell.ops.run_start(_ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None)
+        replay = cell.ops.run_start(_ident(), BENCH_ID, str(cell.ref["id"]), cell.ref, 1, None)
         assert replay["run_id"] == first["run_id"], (first, replay)
         assert cell.worker.submitted == 1
         cell.worker.join(timeout=10)

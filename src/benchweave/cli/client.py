@@ -174,13 +174,9 @@ class GatewayClient:
             payload["ttl_seconds"] = ttl_seconds
         return self._unwrap(self.post("/ui/login-codes", payload), "/ui/login-codes")
 
-    def events_get(
-        self, bench_id: str, *, after: str = "", limit: int = 100
-    ) -> dict[str, Any]:
+    def events_get(self, bench_id: str, *, after: str = "", limit: int = 100) -> dict[str, Any]:
         """GET ``/v1/benches/{bench_id}/events`` → the bench event stream page
         (``after`` = the cursor from the previous page; empty = from the start —
         the Task 12 live view polls it incrementally)."""
         path = f"/v1/benches/{bench_id}/events"
-        return self._unwrap(
-            self.get(path, params={"after": after, "limit": str(limit)}), path
-        )
+        return self._unwrap(self.get(path, params={"after": after, "limit": str(limit)}), path)

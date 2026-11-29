@@ -56,9 +56,7 @@ class WheelInstall:
 
     binary: Path
 
-    def run(
-        self, *args: str, timeout: float = 360.0
-    ) -> subprocess.CompletedProcess[str]:
+    def run(self, *args: str, timeout: float = 360.0) -> subprocess.CompletedProcess[str]:
         """Run the real binary; the outer test environment cannot leak into
         the fresh install's defaults: ``BENCHWEAVE_*`` config (the fixture
         scrubs) is stripped, and so is ``PYTHONPATH``/``PYTHONHOME`` — the
@@ -72,8 +70,7 @@ class WheelInstall:
         env = {
             key: value
             for key, value in os.environ.items()
-            if not key.startswith("BENCHWEAVE_")
-            and key not in ("PYTHONPATH", "PYTHONHOME")
+            if not key.startswith("BENCHWEAVE_") and key not in ("PYTHONPATH", "PYTHONHOME")
         }
         return subprocess.run(
             [str(self.binary), *args],
@@ -204,8 +201,7 @@ def test_clean_install_operator_flow(wheel: WheelInstall, tmp_path: Path) -> Non
             f"the fresh-install demo run did not pass "
             f"(mode={demo.get('mode')} state={demo.get('state')} "
             f"safe_state={demo.get('safe_state')} "
-            f"run_id={demo.get('run_id')}):\n"
-            + dump_at_rest_runs(scratch / "state.sqlite")
+            f"run_id={demo.get('run_id')}):\n" + dump_at_rest_runs(scratch / "state.sqlite")
         )
     assert demo["safe_state"] == "verified"
     assert demo["run_id"].startswith("run-")
@@ -218,9 +214,9 @@ def test_clean_install_operator_flow(wheel: WheelInstall, tmp_path: Path) -> Non
     # neither touches the credential nor writes one of its own.
     assert not scratch.is_relative_to(data_root)
     assert not credential.is_relative_to(scratch_root)
-    assert not any(
-        path.name == "benchweave.env" for path in scratch_root.rglob("*")
-    ), "the demo must never write a credential file under its scratch root"
+    assert not any(path.name == "benchweave.env" for path in scratch_root.rglob("*")), (
+        "the demo must never write a credential file under its scratch root"
+    )
     assert credential.read_bytes() == secret_before, "the credential survived untouched"
     assert (scratch / "state.sqlite").is_file(), "--keep retains the demo store"
 
@@ -266,18 +262,14 @@ def test_clean_install_operator_flow(wheel: WheelInstall, tmp_path: Path) -> Non
     assert _sha256(live_db) != clean_digest, "the damage must change the artifact"
 
     # Step 6 — restore: the verified archive is swapped in, healing the damage.
-    result = wheel.run(
-        "restore", "--archive", str(archive), "--data-dir", str(scratch), "--json"
-    )
+    result = wheel.run("restore", "--archive", str(archive), "--data-dir", str(scratch), "--json")
     assert result.returncode == 0, result.stderr
     restored = json.loads(result.stdout)
     assert restored["archive"] == str(archive)
     assert _sha256(scratch / "state.sqlite") == manifest["files"]["state.sqlite"], (
         "restore must heal the corrupted artifact with the snapshot's bytes"
     )
-    assert not (scratch / "benchweave.env").exists(), (
-        "restore never writes a credential (T10 note)"
-    )
+    assert not (scratch / "benchweave.env").exists(), "restore never writes a credential (T10 note)"
 
     # Step 7 — verify: exit 0 on the restored directory.
     result = wheel.run("verify", "--data-dir", str(scratch), "--json")
@@ -305,9 +297,7 @@ def test_clean_install_operator_flow(wheel: WheelInstall, tmp_path: Path) -> Non
 
 
 @pytest.mark.slow
-def test_wheel_demo_default_fixtures_refuse_truthfully(
-    wheel: WheelInstall, tmp_path: Path
-) -> None:
+def test_wheel_demo_default_fixtures_refuse_truthfully(wheel: WheelInstall, tmp_path: Path) -> None:
     """The T11 disclosure pinned at the wheel level: with no ``--fixtures``
     (and no ``BENCHWEAVE_FIXTURES`` — the fixture scrubs it), the demo's
     repo-relative default does not exist in a wheel install, and the

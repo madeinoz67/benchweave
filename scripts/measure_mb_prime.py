@@ -75,7 +75,6 @@ def _require(condition: object, message: str) -> None:
         raise RuntimeError("M-B' precondition failed: " + str(message))
 
 
-
 def _instrumented_source() -> str:
     """The harness adapter with the measurement-only signal arm spliced
     into the capture lane. String-exact against the harness source; the
@@ -94,9 +93,9 @@ def _instrumented_source() -> str:
         "                    if _t.monotonic() > _deadline:\n"
         '                        raise AssertionError("measurer never armed the holder")\n'
         "                    await asyncio.sleep(0.002)\n"
-        "            capture_id = arguments[\"capture_id\"]\n"
-        "            waveform = arguments[\"format\"] == \"waveform_f64le\"\n"
-        "            data = bytes(arguments[\"sample_count\"] * 8 if waveform else 8)\n"
+        '            capture_id = arguments["capture_id"]\n'
+        '            waveform = arguments["format"] == "waveform_f64le"\n'
+        '            data = bytes(arguments["sample_count"] * 8 if waveform else 8)\n'
         "            try:\n"
         "                await context.services.artifact_append(capture_id, data, context)\n"
         "            except Exception:\n"
@@ -104,7 +103,7 @@ def _instrumented_source() -> str:
         '                    with open(_os.path.join(_sig, "append_raise"), "w") as f:\n'
         "                        f.write(repr(_t.monotonic()))\n"
         "                raise\n"
-        '            if _sig:\n'
+        "            if _sig:\n"
         '                with open(_os.path.join(_sig, "append_ok"), "w") as f:\n'
         "                    f.write(repr(_t.monotonic()))\n"
         "            manifest = await context.services.artifact_finalise(\n"
@@ -188,10 +187,7 @@ def _reader_count(db_path: str, sql: str, params: tuple[str, ...]) -> int:
         conn.close()
 
 
-_FORENSIC_SQL = (
-    "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'"
-    " AND content_ref_json LIKE ?"
-)
+_FORENSIC_SQL = "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log' AND content_ref_json LIKE ?"
 
 
 def _read_capture_event(db_path: str, run_id: str) -> dict[str, Any]:
@@ -301,9 +297,7 @@ def _trial(root: Path, index: int) -> dict[str, Any]:
         "stretch_ms": stretch_ms,
         "run_ms": (time.monotonic() - run_start) * 1000,
         "append_bound": (
-            "deadline-clamp"
-            if append_wait_ms < STEP_TIMEOUT_MS + 300
-            else "default-cap"
+            "deadline-clamp" if append_wait_ms < STEP_TIMEOUT_MS + 300 else "default-cap"
         ),
         "epilogue_bound": "holder-release-inside-floor",
     }
@@ -368,9 +362,7 @@ def _queued_run_once(root: Path) -> float:
     )
     # The completion emit anchors its bench event on the bench's
     # configuration row - seed one (the seq-model harness precedent).
-    store.put_bench(
-        tcr.BENCH_ID, 1, "qualification", "{}", "licence", SystemClock().now_iso()
-    )
+    store.put_bench(tcr.BENCH_ID, 1, "qualification", "{}", "licence", SystemClock().now_iso())
     factory = harness.build_run()
     starts: dict[str, float] = {}
     submitted: dict[str, float] = {}
@@ -398,9 +390,7 @@ def _queued_run_once(root: Path) -> float:
     submitted["run-cap"] = time.monotonic()
     worker.submit("run-cap", "principal-mb", harness.binding_ref(), tcr.BENCH_ID)
     submitted["run-queued"] = time.monotonic()
-    worker.submit(
-        "run-queued", "principal-mb", queued_harness.binding_ref(), tcr.BENCH_ID
-    )
+    worker.submit("run-queued", "principal-mb", queued_harness.binding_ref(), tcr.BENCH_ID)
 
     # Arm the holder when run-cap's adapter signals the gate; run-queued
     # sits in the queue behind the contended capture the whole time.
@@ -437,9 +427,7 @@ _M_C_TRIALS = 3
 def _queued_run(root: Path) -> dict[str, float]:
     """M-C' at N=3 (critic fold: one number cannot prove "no unbounded
     path"): the repetition delay in ms, with min/median/max."""
-    delays = [
-        _queued_run_once(root / ("rep" + str(i))) for i in range(_M_C_TRIALS)
-    ]
+    delays = [_queued_run_once(root / ("rep" + str(i))) for i in range(_M_C_TRIALS)]
     return {
         "min": min(delays),
         "median": statistics.median(delays),

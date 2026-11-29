@@ -88,18 +88,18 @@ STATE_CELL_RE = re.compile(
     r'data-state="(?P<state>implemented|planned)"'
     r'(?: data-slot="(?P<slot>L\d+)")? '
     r'role="img" aria-label="(?P<label>[^"]+)" title="[^"]+">'
-    r'<svg [^>]*>.*</svg></span>$'
+    r"<svg [^>]*>.*</svg></span>$"
 )
 PREVIEW_LINK_CELL_RE = re.compile(
     r'^<a class="dc-preview" '
     r'data-preview="(?P<href>device-classes/class-(?P<slug>[a-z0-9_]+)\.html)" '
     r'href="(?P=href)" aria-label="[^"]+" title="[^"]+">'
-    r'<svg [^>]*>.*</svg></a>$'
+    r"<svg [^>]*>.*</svg></a>$"
 )
 PREVIEW_NONE_CELL_RE = re.compile(
     r'^<span class="dc-preview dc-preview-none" data-preview="none" '
     r'role="img" aria-label="[^"]+" title="[^"]+">'
-    r'<svg [^>]*>.*</svg></span>$'
+    r"<svg [^>]*>.*</svg></span>$"
 )
 #: The Class cell keeps the machine slug in a code span and moves the
 #: corpus title into a wrappable title span — the parenthetical title in
@@ -155,9 +155,7 @@ def _corpus_class_files() -> list[str]:
         (ROOT / "standards/plugin-ui-class-reference" / version).glob("class-*.json")
     ):
         document = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(document, dict) and str(
-            document.get("profile_id", "")
-        ).startswith("otdp."):
+        if isinstance(document, dict) and str(document.get("profile_id", "")).startswith("otdp."):
             names.append(path.name)
     return names
 
@@ -181,9 +179,7 @@ def _synthetic_tree(tmp_path: Path, *, mockups: list[str], classes: list[str], p
     manifest["standards"] = [
         {"id": "plugin-ui-class-reference", "version": "9.9.9", "status": "stable"}
     ]
-    (root / "standards/standards-manifest.json").write_text(
-        json.dumps(manifest), encoding="utf-8"
-    )
+    (root / "standards/standards-manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     (family / "class-reference.schema.json").write_text("{}", encoding="utf-8")
     for slug in classes:
         (family / f"class-{slug}.json").write_text(
@@ -213,9 +209,7 @@ def _bind_repo(monkeypatch: pytest.MonkeyPatch, root: Path) -> None:
 
 def test_t1_rows_derive_from_corpus_and_plan() -> None:
     rows = _asm.device_class_rows()
-    corpus = {
-        name[len("class-") : -len(".json")] for name in _corpus_class_files()
-    }
+    corpus = {name[len("class-") : -len(".json")] for name in _corpus_class_files()}
     plan = json.loads((ROOT / "docs/internal/classref-sweep-plan.json").read_text("utf-8"))
     planned = {row["slug"] for row in plan["planned"]} - corpus
     by_slug = {row["slug"]: row for row in rows}
@@ -322,9 +316,7 @@ def test_t2d_the_page_carries_its_table_style() -> None:
     assert TABLE_STYLE_MARK in page, "the generated page carries its table style block"
     block = page[page.index(TABLE_STYLE_MARK) :]
     assert "table:has(.dc-state)" in block, "the block scopes its rules to the icon table"
-    assert ".dc-state" in block and ".dc-preview" in block, (
-        "the block styles both icon kinds"
-    )
+    assert ".dc-state" in block and ".dc-preview" in block, "the block styles both icon kinds"
 
 
 def test_t2c_the_planned_set_is_labelled_post_mvp() -> None:
@@ -343,9 +335,7 @@ def test_t2c_the_planned_set_is_labelled_post_mvp() -> None:
 def test_t3_every_mockup_is_exactly_one_implemented_row() -> None:
     rows = {r["slug"]: r for r in _asm.device_class_rows()}
     for slug in _mockups():
-        assert slug in rows, (
-            f"the class-{slug}.html mockup has no table row — an orphan preview"
-        )
+        assert slug in rows, f"the class-{slug}.html mockup has no table row — an orphan preview"
         assert rows[slug]["state"] == "implemented", (
             f"the class-{slug}.html mockup's row must be state=implemented — a "
             "mockup cannot claim to be planned"
@@ -373,9 +363,7 @@ def test_t4_orphan_mockup_refuses(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
         _asm.publish_device_class_previews(tmp_path / "docs_out")
 
 
-def test_t4b_class_without_mockup_refuses(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_t4b_class_without_mockup_refuses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = _synthetic_tree(
         tmp_path,
         mockups=["widget"],
@@ -417,9 +405,7 @@ def test_t5_malformed_plan_records_refuse(
         _asm.device_class_rows()
 
 
-def test_t5b_absent_plan_record_refuses(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_t5b_absent_plan_record_refuses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root = _synthetic_tree(tmp_path, mockups=["widget"], classes=["widget"], plan=None)
     _bind_repo(monkeypatch, root)
     with pytest.raises(SystemExit, match="classref_sweep_plan_absent:"):
@@ -460,9 +446,10 @@ def test_t6_preview_copy_is_byte_identical_and_total(tmp_path: Path) -> None:
     for src in srcs:
         dst = out / "user-guide/device-classes" / src.name
         assert dst.is_file(), f"{src.name} was not copied"
-        assert hashlib.sha256(src.read_bytes()).hexdigest() == hashlib.sha256(
-            dst.read_bytes()
-        ).hexdigest(), f"{src.name}: the published preview must be byte-identical"
+        assert (
+            hashlib.sha256(src.read_bytes()).hexdigest()
+            == hashlib.sha256(dst.read_bytes()).hexdigest()
+        ), f"{src.name}: the published preview must be byte-identical"
     extra = sorted(
         p.name for p in (out / "user-guide/device-classes").iterdir() if p.name not in copied
     )
@@ -476,8 +463,7 @@ AUTHORING_PAGE = ROOT / "docs/adding-a-device-class.md"
 
 def test_t7_wiring_maps_and_listings() -> None:
     assert _asm.GENERATED_PAGES.get("device-classes.md") == "user-guide/device-classes.html", (
-        "site_paths carries the generated mapping, so verify_tree pins the "
-        "rendered page's presence"
+        "site_paths carries the generated mapping, so verify_tree pins the rendered page's presence"
     )
     assert "docs/adding-a-device-class.md" in _asm.USER_GUIDE, (
         "the authoring page stages with the user guides"

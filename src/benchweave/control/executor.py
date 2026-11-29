@@ -241,9 +241,7 @@ def _recheck_stale(outcome: SampleOutcome, evaluated_at_wall: str) -> bool:
 
 
 def _invalid_sample(reason: str) -> SampleOutcome:
-    return SampleOutcome(
-        value=None, uncertainty=None, configuration_id=None, invalid_reason=reason
-    )
+    return SampleOutcome(value=None, uncertainty=None, configuration_id=None, invalid_reason=reason)
 
 
 def _naive_wall(text: Any) -> bool:
@@ -319,17 +317,14 @@ def resolve_value(
         reserved = _reserved_key(value)
         if reserved is not None:
             if len(value) != 1 or reserved not in _RESERVED_KEYS:
-                raise ScopeError(
-                    f"malformed_reference: {value!r} is not a single reserved form"
-                )
+                raise ScopeError(f"malformed_reference: {value!r} is not a single reserved form")
             if reserved == "$stg_ref":
                 return _resolve_ref(value["$stg_ref"], scope)
             if reserved == "$stg_channel":
                 return _resolve_channel(value["$stg_channel"], role, context)
             return _resolve_issue(value["$stg_issue"], role, context)
         return {
-            key: resolve_value(item, scope, role, context=context)
-            for key, item in value.items()
+            key: resolve_value(item, scope, role, context=context) for key, item in value.items()
         }
     if isinstance(value, list):
         return [resolve_value(item, scope, role, context=context) for item in value]
@@ -396,9 +391,7 @@ def _capture_projection(step_id: str, data: Any) -> dict[str, Any]:
     that is not a manifest fails honestly as a :class:`ScopeError`, the
     read/write projection mold.
     """
-    if not isinstance(data, dict) or not set(_CAPTURE_REQUIRED_MEMBERS) <= set(
-        data
-    ):
+    if not isinstance(data, dict) or not set(_CAPTURE_REQUIRED_MEMBERS) <= set(data):
         raise ScopeError(f"pointer: result of {step_id!r} is not a captureManifest")
     return {
         key: value
@@ -428,9 +421,7 @@ def _resolve_ref(directive: Any, scope: ChainMap[str, Any]) -> Any:
     if source.verb is OperationVerb.INVOKE:
         data = source.data
         if not isinstance(data, dict) or "result" not in data:
-            raise ScopeError(
-                f"pointer: invoke result of {step_id!r} carries no 'result' envelope"
-            )
+            raise ScopeError(f"pointer: invoke result of {step_id!r} carries no 'result' envelope")
         return _walk_pointer(data["result"], directive["pointer"], step_id)
     if source.verb is OperationVerb.READ:
         projection = _reading_projection(step_id, source.data)
@@ -441,9 +432,7 @@ def _resolve_ref(directive: Any, scope: ChainMap[str, Any]) -> Any:
     if source.verb is OperationVerb.CAPTURE:
         projection = _capture_projection(step_id, source.data)
         return _walk_pointer(projection, directive["pointer"], step_id)
-    raise ScopeError(
-        f"pointer: results of verb {source.verb.value!r} are not referable"
-    )
+    raise ScopeError(f"pointer: results of verb {source.verb.value!r} are not referable")
 
 
 def _walk_pointer(base: Any, pointer: str, step_id: str) -> Any:
@@ -455,23 +444,18 @@ def _walk_pointer(base: Any, pointer: str, step_id: str) -> Any:
             if isinstance(current, dict):
                 if token not in current:
                     raise ScopeError(
-                        f"pointer: {pointer!r} key {token!r} missing in "
-                        f"result of {step_id!r}"
+                        f"pointer: {pointer!r} key {token!r} missing in result of {step_id!r}"
                     )
                 current = current[token]
             elif isinstance(current, list):
-                if (
-                    not (token.isascii() and token.isdigit())
-                    or (len(token) > 1 and token.startswith("0"))
+                if not (token.isascii() and token.isdigit()) or (
+                    len(token) > 1 and token.startswith("0")
                 ):
-                    raise ScopeError(
-                        f"pointer: {pointer!r} token {token!r} is not an array index"
-                    )
+                    raise ScopeError(f"pointer: {pointer!r} token {token!r} is not an array index")
                 index = int(token)
                 if index >= len(current):
                     raise ScopeError(
-                        f"pointer: {pointer!r} index {index} out of range in "
-                        f"{step_id!r}"
+                        f"pointer: {pointer!r} index {index} out of range in {step_id!r}"
                     )
                 current = current[index]
             else:
@@ -482,14 +466,11 @@ def _walk_pointer(base: Any, pointer: str, step_id: str) -> Any:
     if isinstance(current, (dict, list, bool, int, float, str)) or current is None:
         return current
     raise ScopeError(
-        f"pointer: {pointer!r} selects a non-JSON {type(current).__name__} "
-        f"in result of {step_id!r}"
+        f"pointer: {pointer!r} selects a non-JSON {type(current).__name__} in result of {step_id!r}"
     )
 
 
-def _resolve_channel(
-    alias: Any, role: str, context: ResolveContext | None
-) -> str:
+def _resolve_channel(alias: Any, role: str, context: ResolveContext | None) -> str:
     if not isinstance(alias, str):
         raise ScopeError(f"malformed_reference: $stg_channel alias {alias!r}")
     if context is None:
@@ -570,9 +551,7 @@ def select_sample(
         return _invalid_sample(SAMPLE_NOT_SCALAR)
     max_age_ms = step.get("max_age_ms")
     freshness_bound = (
-        max_age_ms
-        if isinstance(max_age_ms, int) and not isinstance(max_age_ms, bool)
-        else None
+        max_age_ms if isinstance(max_age_ms, int) and not isinstance(max_age_ms, bool) else None
     )
     started_at = dataset.get("started_at")
     if freshness_bound is not None:
@@ -605,9 +584,7 @@ def select_sample(
     return SampleOutcome(
         value=float(raw),
         uncertainty=uncertainty,
-        configuration_id=(
-            configuration_id if isinstance(configuration_id, str) else None
-        ),
+        configuration_id=(configuration_id if isinstance(configuration_id, str) else None),
         invalid_reason=None,
         acquired_at=started_at if isinstance(started_at, str) else None,
         max_age_ms=freshness_bound,
@@ -671,9 +648,7 @@ def _operation_id(run_id: str, step_id: str, index_path: tuple[int, ...]) -> str
     return f"op:{run_id}:{step_id}{suffix}"
 
 
-def _invalidation_outcome(
-    event: dict[str, Any], result: OperationResult | None
-) -> tuple[str, str]:
+def _invalidation_outcome(event: dict[str, Any], result: OperationResult | None) -> tuple[str, str]:
     """``(reason, dispatch_state)`` for issued ids invalidated with a step.
 
     ``reason`` is CLOSED to :data:`ISSUED_INVALIDATION_REASONS`:
@@ -692,10 +667,7 @@ def _invalidation_outcome(
     if isinstance(result, OperationResult):
         error = result.error
         if error is not None:
-            if (
-                result.status is OperationStatus.CANCELLED
-                or error.code is ErrorCode.CANCELLED
-            ):
+            if result.status is OperationStatus.CANCELLED or error.code is ErrorCode.CANCELLED:
                 return "cancelled", error.dispatch_state.value
             if error.code is ErrorCode.TIMEOUT:
                 return "timed_out", error.dispatch_state.value
@@ -794,9 +766,7 @@ class Executor:
         # and copied into the occurrence-ledger entry for observability.
         self._issued: dict[Occurrence, dict[str, dict[str, str]]] = {}
 
-    def run_body(
-        self, procedure: dict[str, Any], run_id: str, body_deadline_ns: int
-    ) -> BodyResult:
+    def run_body(self, procedure: dict[str, Any], run_id: str, body_deadline_ns: int) -> BodyResult:
         """Execute the procedure body once under the fixed body deadline.
 
         The deadline is acceptance-time state supplied by the caller; it is
@@ -918,16 +888,13 @@ class Executor:
         elif kind == "assert":
             result = self._step_assert(step, scope, body, event)
         else:
-            body.terminate(
-                BODY_EXECUTION_ERROR, f"unknown step kind {kind!r} at {step_id}"
-            )
+            body.terminate(BODY_EXECUTION_ERROR, f"unknown step kind {kind!r} at {step_id}")
             return None
         issued_here = self._issued.get(occurrence)
         entry: dict[str, Any] = {"event": event, "result": result}
         if issued_here:
             if kind in ("invoke", "read", "write", "capture") and not (
-                isinstance(result, OperationResult)
-                and result.status is OperationStatus.OK
+                isinstance(result, OperationResult) and result.status is OperationStatus.OK
             ):
                 # F4: the invalidated records carry WHY (closed enum) and
                 # the operation's dispatch state, so the ledger's answer
@@ -938,9 +905,7 @@ class Executor:
                     record["status"] = "invalidated"
                     record["reason"] = reason
                     record["dispatch_state"] = dispatch_state
-            entry["issued_ids"] = {
-                field: dict(record) for field, record in issued_here.items()
-            }
+            entry["issued_ids"] = {field: dict(record) for field, record in issued_here.items()}
         if body.outcome is not None:
             # This step ended the body (outcome was clear when it started);
             # replay must terminate the same way.
@@ -985,9 +950,7 @@ class Executor:
         except ScopeError as error:
             event["status"] = "error"
             event["error_code"] = "UNRESOLVED_REFERENCE"
-            body.terminate(
-                BODY_EXECUTION_ERROR, f"unresolved_reference: {step_id}: {error}"
-            )
+            body.terminate(BODY_EXECUTION_ERROR, f"unresolved_reference: {step_id}: {error}")
             return False, None
 
     def _step_invoke(
@@ -1056,9 +1019,7 @@ class Executor:
         if not isinstance(data, dict):
             return result
         payload = data.get("result")
-        if not isinstance(payload, dict) or not isinstance(
-            payload.get("variables"), list
-        ):
+        if not isinstance(payload, dict) or not isinstance(payload.get("variables"), list):
             return result
         try:
             derived_payload = derive_dataset_variables(payload, declarations)
@@ -1105,15 +1066,12 @@ class Executor:
             )
             if not isinstance(parameter, str):
                 raise ScopeError(
-                    f"read parameter must resolve to a string, got "
-                    f"{type(parameter).__name__}"
+                    f"read parameter must resolve to a string, got {type(parameter).__name__}"
                 )
         except ScopeError as error:
             event["status"] = "error"
             event["error_code"] = "UNRESOLVED_REFERENCE"
-            body.terminate(
-                BODY_EXECUTION_ERROR, f"unresolved_reference: {step_id}: {error}"
-            )
+            body.terminate(BODY_EXECUTION_ERROR, f"unresolved_reference: {step_id}: {error}")
             return None
         device_id = self._binding.device_by_role[role]
         event["resolved_input_sha256"] = _sha256_hex({"parameter": parameter})
@@ -1236,9 +1194,7 @@ class Executor:
         event["error_code"] = error.code.value
         event["dispatch_state"] = error.dispatch_state.value
         if error.dispatch_state is DispatchState.NOT_DISPATCHED:
-            if error.code is ErrorCode.TIMEOUT and (
-                self._clock.now_ns() >= body.deadline_ns
-            ):
+            if error.code is ErrorCode.TIMEOUT and (self._clock.now_ns() >= body.deadline_ns):
                 # F2: the entry reject fired because the BODY deadline was
                 # spent between the pre-step check and this dispatch's own
                 # evaluation — the bench's budget ran out, not this step's.
@@ -1289,9 +1245,7 @@ class Executor:
                 "require_known_uncertainty": step.get("require_known_uncertainty", False),
             }
         )
-        outcome = select_sample(
-            step, scope.get(source_id), evaluated_at_wall=self._wall.now_iso()
-        )
+        outcome = select_sample(step, scope.get(source_id), evaluated_at_wall=self._wall.now_iso())
         if outcome.invalid_reason is not None:
             event["status"] = "error"
             event["error_code"] = "INVALID_SAMPLE"
@@ -1366,8 +1320,7 @@ class Executor:
             event["error_code"] = "INVALID_SAMPLE"
             body.terminate(
                 BODY_EXECUTION_ERROR,
-                f"assert {step_id}: sample {str(predicate['sample'])!r} is "
-                f"INVALID{invalid_detail}",
+                f"assert {step_id}: sample {str(predicate['sample'])!r} is INVALID{invalid_detail}",
             )
             return None
         if not held:
@@ -1407,8 +1360,7 @@ class Executor:
                 event["error_code"] = "INVALID_SAMPLE"
                 body.terminate(
                     BODY_EXECUTION_ERROR,
-                    f"if {step_id}: sample {str(predicate['sample'])!r} is "
-                    f"INVALID{invalid_detail}",
+                    f"if {step_id}: sample {str(predicate['sample'])!r} is INVALID{invalid_detail}",
                 )
                 self._ledger[occurrence] = {
                     "event": event,
@@ -1450,6 +1402,4 @@ class Executor:
                 return
             # Each iteration sees enclosing results plus its own, never the
             # previous iteration's, and never leaks outward.
-            self._execute_block(
-                step["steps"], scope.new_child(), index_path + (iteration,), body
-            )
+            self._execute_block(step["steps"], scope.new_child(), index_path + (iteration,), body)

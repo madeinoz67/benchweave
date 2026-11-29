@@ -90,9 +90,7 @@ def test_v1_is_still_rest_json(ui_gateway: SimpleNamespace) -> None:
     assert response.json()["ok"] is True
 
 
-def test_ui_with_session_is_html(
-    ui_gateway: SimpleNamespace, ui_session: object
-) -> None:
+def test_ui_with_session_is_html(ui_gateway: SimpleNamespace, ui_session: object) -> None:
     response = httpx.get(
         f"{ui_gateway.base}/ui",
         cookies={"bw_session": ui_session.session_id},  # type: ignore[attr-defined]
@@ -116,9 +114,7 @@ def test_mcp_post_is_still_mcp(ui_gateway: SimpleNamespace) -> None:
     assert "data-bw-" not in response.text
 
 
-def test_unknown_ui_path_is_the_ui_404(
-    ui_gateway: SimpleNamespace, ui_session: object
-) -> None:
+def test_unknown_ui_path_is_the_ui_404(ui_gateway: SimpleNamespace, ui_session: object) -> None:
     response = httpx.get(
         f"{ui_gateway.base}/ui/nope",
         cookies={"bw_session": ui_session.session_id},  # type: ignore[attr-defined]
@@ -157,16 +153,11 @@ def test_vendored_assets_are_served_from_the_inventory(
         assert response.status_code == 200, name
         assert media in response.headers["content-type"], name
     # A name outside the inventory + alias set is a 404, never a traversal.
-    assert (
-        httpx.get(f"{ui_gateway.base}/ui/assets/..%2F..%2Fpyproject.toml").status_code
-        == 404
-    )
+    assert httpx.get(f"{ui_gateway.base}/ui/assets/..%2F..%2Fpyproject.toml").status_code == 404
 
 
 @pytest.mark.parametrize("path", ["/ui/openapi.json", "/ui/docs", "/ui/redoc"])
-def test_the_docs_surfaces_are_absent(
-    ui_gateway: SimpleNamespace, path: str
-) -> None:
+def test_the_docs_surfaces_are_absent(ui_gateway: SimpleNamespace, path: str) -> None:
     """FOLD-1 (refute lane-2 MEDIUM): FastAPI's default docs surfaces on
     the UI sub-app were a live UNAUTHENTICATED surface on the auth slice
     (route names + handler docstrings, pre-session). The composition
@@ -382,9 +373,7 @@ def test_the_carried_unauthenticated_row_is_the_contract_row() -> None:
 
 
 def test_gateway_templates_never_inline_script() -> None:
-    templates = (
-        Path(__file__).resolve().parents[2] / "src/benchweave/interfaces/ui_templates"
-    )
+    templates = Path(__file__).resolve().parents[2] / "src/benchweave/interfaces/ui_templates"
     files = sorted(templates.glob("*.j2"))
     assert files, "the gateway host templates are missing"
     # The hardening is itself pinned first: uppercase variants MUST match.
@@ -414,9 +403,7 @@ def test_every_ui_response_carries_referrer_policy_and_no_cors(
             follow_redirects=True,
         )
         assert response.headers.get("referrer-policy") == "no-referrer", path
-        assert not any(
-            key.lower().startswith("access-control-") for key in response.headers
-        ), path
+        assert not any(key.lower().startswith("access-control-") for key in response.headers), path
 
 
 def test_html_responses_carry_the_csp_with_frame_ancestors(
@@ -432,7 +419,6 @@ def test_html_responses_carry_the_csp_with_frame_ancestors(
     assert "script-src 'self'" in csp
     assert "frame-ancestors 'none'" in csp
     assert response.headers.get("x-content-type-options") == "nosniff"
-
 
 
 @pytest.mark.parametrize("method", ["post", "head", "put"])

@@ -293,31 +293,32 @@ class RunWorker:
                         contracts=self._contracts,
                     )
                 except Exception:
-                    _LOG.exception(
-                        "run_worker poison record failed run_id=%s", run_id
-                    )
+                    _LOG.exception("run_worker poison record failed run_id=%s", run_id)
                 try:
                     store.put_run_state(run_id, bench_id, "terminal", self._now_iso())
                 except Exception:
                     # Same containment one line earlier (issue #156): a
                     # failing terminal projection must not defeat the
                     # poison guard either.
-                    _LOG.exception(
-                        "run_worker poison projection failed run_id=%s", run_id
-                    )
+                    _LOG.exception("run_worker poison projection failed run_id=%s", run_id)
                 _LOG.error(
                     "run_worker poison run_id=%s error=%s: %s",
-                    run_id, type(error).__name__, error,
+                    run_id,
+                    type(error).__name__,
+                    error,
                 )
                 try:
                     append_bench_event(
-                        store, "run_changed", bench_id, run_id, None,
-                        keep=self._emit_keep, now_iso=self._now_iso,
+                        store,
+                        "run_changed",
+                        bench_id,
+                        run_id,
+                        None,
+                        keep=self._emit_keep,
+                        now_iso=self._now_iso,
                     )
                 except Exception:
-                    _LOG.exception(
-                        "run_worker poison emit failed run_id=%s", run_id
-                    )
+                    _LOG.exception("run_worker poison emit failed run_id=%s", run_id)
             else:
                 # Contained per job, symmetric with the poison guard's own
                 # emit guard: no completion-bookkeeping failure may kill the
@@ -329,16 +330,12 @@ class RunWorker:
                     store.put_run_state(run_id, bench_id, "terminal", self._now_iso())
                     self._emit_completion(store, coordinator, run_id, bench_id)
                 except Exception:
-                    _LOG.exception(
-                        "run_worker completion close failed run_id=%s", run_id
-                    )
+                    _LOG.exception("run_worker completion close failed run_id=%s", run_id)
             finally:
                 self._done += 1
                 self._queue.task_done()
 
-    def _emit_completion(
-        self, store: Store, coordinator: Any, run_id: str, bench_id: str
-    ) -> None:
+    def _emit_completion(self, store: Store, coordinator: Any, run_id: str, bench_id: str) -> None:
         """Task 6: honest drain-side bench events, appended on the worker's
         own (thread-affine) store. The durable terminal record decides the
         ``trip`` emission; the coordinator's monitor retention counter
@@ -346,16 +343,29 @@ class RunWorker:
         in-memory return value."""
         run = store.get_run(run_id)
         terminal = run["terminal"] if run is not None else None
-        append_bench_event(store, "run_changed", bench_id, run_id, None,
-                           keep=self._emit_keep, now_iso=self._now_iso)
+        append_bench_event(
+            store,
+            "run_changed",
+            bench_id,
+            run_id,
+            None,
+            keep=self._emit_keep,
+            now_iso=self._now_iso,
+        )
         if terminal is not None and str(terminal.get("outcome")) == "tripped":
-            append_bench_event(store, "trip", bench_id, run_id, None,
-                               keep=self._emit_keep, now_iso=self._now_iso)
+            append_bench_event(
+                store, "trip", bench_id, run_id, None, keep=self._emit_keep, now_iso=self._now_iso
+            )
         monitor = getattr(coordinator, "monitor", None)
         failures = int(getattr(monitor, "retention_failures", 0)) if monitor else 0
         if failures > 0:
-            _LOG.warning(
-                "evidence_gap run_id=%s retention_failures=%d", run_id, failures
+            _LOG.warning("evidence_gap run_id=%s retention_failures=%d", run_id, failures)
+            append_bench_event(
+                store,
+                "evidence_gap",
+                bench_id,
+                run_id,
+                None,
+                keep=self._emit_keep,
+                now_iso=self._now_iso,
             )
-            append_bench_event(store, "evidence_gap", bench_id, run_id, None,
-                               keep=self._emit_keep, now_iso=self._now_iso)

@@ -125,9 +125,7 @@ CONTRACTS = active_contract_family("interface")
 CATALOG = json.loads((CONTRACTS / "operation-catalog.json").read_text(encoding="utf-8"))
 VENDORED_TOOLS = {
     t["name"]: t
-    for t in json.loads((CONTRACTS / "mcp-tools.json").read_text(encoding="utf-8"))[
-        "tools"
-    ]
+    for t in json.loads((CONTRACTS / "mcp-tools.json").read_text(encoding="utf-8"))["tools"]
 }
 
 
@@ -452,9 +450,7 @@ def _post(
     return status, json.loads(raw)
 
 
-def _initialize(
-    port: int, headers: dict[str, str]
-) -> tuple[int, str | None]:
+def _initialize(port: int, headers: dict[str, str]) -> tuple[int, str | None]:
     """One MCP initialize frame -> (status, session id); a rejected token
     surfaces as HTTP 401 with no session (the transport's only expression).
     httpx for the reason given on ``_post``."""
@@ -484,9 +480,7 @@ def _initialize(
     return response.status_code, response.headers.get("mcp-session-id")
 
 
-def _call(
-    port: int, tool: str, arguments: dict[str, Any], token: str
-) -> dict[str, Any]:
+def _call(port: int, tool: str, arguments: dict[str, Any], token: str) -> dict[str, Any]:
     """One tools/call on a fresh session -> the contract envelope."""
     headers = _bearer(token)
     status, session = _initialize(port, headers)
@@ -518,9 +512,7 @@ def _call(
     return envelope
 
 
-def _call_result(
-    port: int, tool: str, arguments: dict[str, Any], token: str
-) -> dict[str, Any]:
+def _call_result(port: int, tool: str, arguments: dict[str, Any], token: str) -> dict[str, Any]:
     """One tools/call on a fresh session -> the RAW JSON-RPC result object
     (``isError`` flag included, not just the contract envelope)."""
     headers = _bearer(token)
@@ -706,9 +698,7 @@ _CORPUS_OUTPUT_OPS = {
 
 
 @pytest.mark.parametrize("op_name", sorted(EXACT_CASES))
-def test_rest_and_mcp_agree_per_operation(
-    gateway: SimpleNamespace, op_name: str
-) -> None:
+def test_rest_and_mcp_agree_per_operation(gateway: SimpleNamespace, op_name: str) -> None:
     case = EXACT_CASES[op_name]
     seed = {
         "sha": BINDING_SHA,
@@ -840,9 +830,7 @@ def test_lease_create_parity(gateway: SimpleNamespace) -> None:
         "expected_generation": _live_generation(gateway, bench),
         "duration_ms": 60000,
     }
-    rest_status, rest_json = _rest(
-        gateway, "post", f"/v1/benches/{bench}/leases", body, CONTROL
-    )
+    rest_status, rest_json = _rest(gateway, "post", f"/v1/benches/{bench}/leases", body, CONTROL)
     assert rest_status == 201, rest_json
     released = _rest(
         gateway,
@@ -1011,9 +999,7 @@ def test_corpus_output_mirror_catches_seam_shape_fault(
         the adapters' wrapping, so the key is stripped at the seam's level."""
         projection = original(self, identity, run_id)
         assert "revision" in projection, "fault target absent — arm mis-aimed"
-        return {
-            key: value for key, value in projection.items() if key != "revision"
-        }
+        return {key: value for key, value in projection.items() if key != "revision"}
 
     monkeypatch.setattr(operations_module.Operations, "run_get", stripped)
 
@@ -1031,8 +1017,8 @@ def test_corpus_output_mirror_catches_seam_shape_fault(
     # in ``context``, so the name-claim reads both.
     with pytest.raises(ValidationError) as caught:
         _validate_corpus_output("run_get", rest_json)
-    detail = str(caught.value) + " | " + " | ".join(
-        str(sub) for sub in (caught.value.context or ())
+    detail = (
+        str(caught.value) + " | " + " | ".join(str(sub) for sub in (caught.value.context or ()))
     )
     assert "revision" in detail, caught.value
 
@@ -1099,9 +1085,7 @@ def test_paged_corpus_arms_catch_planted_page_faults(
         return page
 
     monkeypatch.setattr(operations_module.Operations, "bench_list", without_cursor)
-    status, rest_json = _rest(
-        gateway, "get", "/v1/benches?limit=10&cursor=", None, OBSERVE
-    )
+    status, rest_json = _rest(gateway, "get", "/v1/benches?limit=10&cursor=", None, OBSERVE)
     assert status == 200 and rest_json["ok"], rest_json
     with pytest.raises(ValidationError) as caught:
         _validate_corpus_output("bench_list", rest_json)
@@ -1119,9 +1103,7 @@ def test_paged_corpus_arms_catch_planted_page_faults(
         return page
 
     monkeypatch.setattr(operations_module.Operations, "bench_list", string_limit)
-    status, rest_json = _rest(
-        gateway, "get", "/v1/benches?limit=10&cursor=", None, OBSERVE
-    )
+    status, rest_json = _rest(gateway, "get", "/v1/benches?limit=10&cursor=", None, OBSERVE)
     assert status == 200 and rest_json["ok"], rest_json
     with pytest.raises(ValidationError):
         _validate_corpus_output("bench_list", rest_json)
@@ -1138,9 +1120,7 @@ def test_paged_corpus_arms_catch_planted_page_faults(
         return page
 
     monkeypatch.setattr(operations_module.Operations, "bench_list", echoless)
-    status, rest_json = _rest(
-        gateway, "get", "/v1/benches?limit=10&cursor=", None, OBSERVE
-    )
+    status, rest_json = _rest(gateway, "get", "/v1/benches?limit=10&cursor=", None, OBSERVE)
     assert status == 200 and rest_json["ok"], rest_json
     _validate_corpus_output("bench_list", rest_json)  # optional field: schema-clean
     # Fold row 17 (issue #450): the third leg invokes the REAL echo arm —
@@ -1168,17 +1148,13 @@ def test_document_get_serves_origin_per_document_family(
     descriptor_sha = hashlib.sha256(
         (FIXTURES / "descriptor-sim-controller.json").read_bytes()
     ).hexdigest()
-    _, rest_json = _rest(
-        gateway, "get", f"/v1/documents/{descriptor_sha}", None, OBSERVE
-    )
+    _, rest_json = _rest(gateway, "get", f"/v1/documents/{descriptor_sha}", None, OBSERVE)
     origin = rest_json["data"]["origin"]
     assert origin["kind"] == "plugin", origin
     assert origin["basis"] == "admitted-device-ref", origin
     assert origin["document"]["sha256"] == descriptor_sha, origin
     assert set(origin) == {"kind", "basis", "document"}, origin
-    mcp_json = _call(
-        gateway.port, "stg_v1_document_get", {"sha256": descriptor_sha}, OBSERVE
-    )
+    mcp_json = _call(gateway.port, "stg_v1_document_get", {"sha256": descriptor_sha}, OBSERVE)
     assert mcp_json == rest_json
     _validate_corpus_output("document_get", rest_json)
 
@@ -1186,9 +1162,7 @@ def test_document_get_serves_origin_per_document_family(
     # bootstrap records the validating execution schema's $id at store
     # time, so the execution-doc-schema-id basis fires; a document the
     # writer could not classify keeps the honest fallback).
-    _, binding_json = _rest(
-        gateway, "get", f"/v1/documents/{BINDING_SHA}", None, OBSERVE
-    )
+    _, binding_json = _rest(gateway, "get", f"/v1/documents/{BINDING_SHA}", None, OBSERVE)
     assert binding_json["data"]["origin"]["kind"] == "operator", binding_json
     assert binding_json["data"]["origin"]["basis"] == "execution-doc-schema-id"
     assert "document" not in binding_json["data"]["origin"]
@@ -1213,12 +1187,8 @@ def test_document_get_serves_origin_per_document_family(
     }
     raw = json.dumps(approval_body, sort_keys=True).encode()
     approval_sha = hashlib.sha256(raw).hexdigest()
-    gateway.content.put_document(
-        raw, approval_sha, approval_body, "urn:stg:admitted", NOW_ISO
-    )
-    _, approval_json = _rest(
-        gateway, "get", f"/v1/documents/{approval_sha}", None, OBSERVE
-    )
+    gateway.content.put_document(raw, approval_sha, approval_body, "urn:stg:admitted", NOW_ISO)
+    _, approval_json = _rest(gateway, "get", f"/v1/documents/{approval_sha}", None, OBSERVE)
     assert approval_json["data"]["origin"]["kind"] == "gateway", approval_json
     assert approval_json["data"]["origin"]["basis"] == "gateway-approval-binding"
     assert "document" not in approval_json["data"]["origin"]
@@ -1261,9 +1231,7 @@ def test_device_envelopes_carry_origin_and_conformance(
     assert mcp_json == rest_json
     _validate_corpus_output("device_list", rest_json)
 
-    _, single = _rest(
-        gateway, "get", f"/v1/benches/{BENCH}/devices/{DEVICE}", None, OBSERVE
-    )
+    _, single = _rest(gateway, "get", f"/v1/benches/{BENCH}/devices/{DEVICE}", None, OBSERVE)
     assert single["data"]["origin"] == expected_origin, single
     assert single["data"]["conformance"] == expected_conformance, single
     single_mcp = _call(
@@ -1383,9 +1351,7 @@ def test_wire_descriptions_carry_the_template_family(
         {"Mcp-Session-Id": session, **headers},
     )
     assert status == 200 and body is not None, body
-    descriptions = {
-        tool["name"]: tool["description"] for tool in body["result"]["tools"]
-    }
+    descriptions = {tool["name"]: tool["description"] for tool in body["result"]["tools"]}
     assert len(descriptions) == 17
     posture = "Apply interface 0.1.1 authorisation and lifecycle rules."
     for name, description in descriptions.items():
@@ -1405,15 +1371,16 @@ def test_wire_descriptions_carry_the_template_family(
         "stg_v1_lease_release",
     ):
         assert accept not in descriptions[name], name
-    assert "synchronous reservation of manual bench authority" in descriptions[
-        "stg_v1_lease_create"
-    ], descriptions["stg_v1_lease_create"]
-    assert "synchronous, and requires the same authenticated owner" in descriptions[
-        "stg_v1_lease_renew"
-    ], descriptions["stg_v1_lease_renew"]
-    assert "synchronous and idempotent" in descriptions[
+    assert (
+        "synchronous reservation of manual bench authority" in descriptions["stg_v1_lease_create"]
+    ), descriptions["stg_v1_lease_create"]
+    assert (
+        "synchronous, and requires the same authenticated owner"
+        in descriptions["stg_v1_lease_renew"]
+    ), descriptions["stg_v1_lease_renew"]
+    assert "synchronous and idempotent" in descriptions["stg_v1_lease_release"], descriptions[
         "stg_v1_lease_release"
-    ], descriptions["stg_v1_lease_release"]
+    ]
     outcome = (
         "A terminal run may carry outcome_unknown: the final record is "
         "missing; wait for terminal evidence, never assume passed."
@@ -1421,8 +1388,7 @@ def test_wire_descriptions_carry_the_template_family(
     for name in ("stg_v1_run_start", "stg_v1_run_cancel"):
         assert outcome in descriptions[name], name
     observation = (
-        "Observation only: this read never triggers an instrument action or "
-        "takes ownership."
+        "Observation only: this read never triggers an instrument action or takes ownership."
     )
     for name in (
         "stg_v1_gateway_info",
@@ -1470,9 +1436,7 @@ def test_failure_classes_match_on_both_transports(
     if code == "forbidden":
         # Insufficient tier on each transport's own surface: observe token on
         # the admin REST route / on the control-tier MCP tool.
-        status, rest_json = _rest(
-            gateway, "get", "/v1/admin/changes/none", None, OBSERVE
-        )
+        status, rest_json = _rest(gateway, "get", "/v1/admin/changes/none", None, OBSERVE)
         mcp_json = _call(
             gateway.port,
             "stg_v1_run_check",
@@ -1481,9 +1445,7 @@ def test_failure_classes_match_on_both_transports(
         )
     elif code == "not_found":
         status, rest_json = _rest(gateway, "get", "/v1/benches/nope-bench", None, OBSERVE)
-        mcp_json = _call(
-            gateway.port, "stg_v1_bench_get", {"bench_id": "nope-bench"}, OBSERVE
-        )
+        mcp_json = _call(gateway.port, "stg_v1_bench_get", {"bench_id": "nope-bench"}, OBSERVE)
     else:  # conflict: stale expected_generation, never enqueued
         body = {
             "request_id": "req-parity-conflict",
@@ -1500,9 +1462,7 @@ def test_failure_classes_match_on_both_transports(
             "expected_generation": 999,
             "lease_id": None,
         }
-        status, rest_json = _rest(
-            gateway, "post", f"/v1/benches/{BENCH}/runs", body, CONTROL
-        )
+        status, rest_json = _rest(gateway, "post", f"/v1/benches/{BENCH}/runs", body, CONTROL)
         mcp_json = _call(
             gateway.port,
             "stg_v1_run_start",
@@ -1591,55 +1551,79 @@ TYPE_CONFUSION_CASES: dict[str, dict[str, Any]] = {
     # bench generation advanced). They stay literal; ``_live_generation``
     # is for pins that present a fence the gateway compares against.
     "run_start_binding": {
-        "rest": ("post", f"/v1/benches/{BENCH}/runs", {
-            "request_id": "req-tc-run-start",
-            "binding_ref": "not-an-object",
-            "expected_generation": 1,
-            "lease_id": None,
-        }),
+        "rest": (
+            "post",
+            f"/v1/benches/{BENCH}/runs",
+            {
+                "request_id": "req-tc-run-start",
+                "binding_ref": "not-an-object",
+                "expected_generation": 1,
+                "lease_id": None,
+            },
+        ),
         "token": CONTROL,
     },
     "run_check_binding": {
-        "rest": ("post", f"/v1/benches/{BENCH}/run-checks", {
-            "binding_ref": "not-an-object",
-        }),
+        "rest": (
+            "post",
+            f"/v1/benches/{BENCH}/run-checks",
+            {
+                "binding_ref": "not-an-object",
+            },
+        ),
         "token": CONTROL,
     },
     "run_start_generation": {
-        "rest": ("post", f"/v1/benches/{BENCH}/runs", {
-            "request_id": "req-tc-generation",
-            "binding_ref": BINDING_REF,
-            "expected_generation": "1",  # string where the corpus declares integer
-            "lease_id": None,
-        }),
+        "rest": (
+            "post",
+            f"/v1/benches/{BENCH}/runs",
+            {
+                "request_id": "req-tc-generation",
+                "binding_ref": BINDING_REF,
+                "expected_generation": "1",  # string where the corpus declares integer
+                "lease_id": None,
+            },
+        ),
         "token": CONTROL,
     },
     "lease_create_duration": {
-        "rest": ("post", f"/v1/benches/{BENCH}/leases", {
-            "request_id": "req-tc-lease-create",
-            "expected_generation": 1,
-            "duration_ms": "60000",  # string where the corpus declares integer
-        }),
+        "rest": (
+            "post",
+            f"/v1/benches/{BENCH}/leases",
+            {
+                "request_id": "req-tc-lease-create",
+                "expected_generation": 1,
+                "duration_ms": "60000",  # string where the corpus declares integer
+            },
+        ),
         "token": CONTROL,
     },
     "lease_renew_sequence": {
         # "{renew}" resolves to the fixture's live renew lease in-test.
-        "rest": ("post", "/v1/leases/{renew}/renewals", {
-            "request_id": "req-tc-lease-renew",
-            "sequence": "1",  # string where the corpus declares integer
-            "duration_ms": 60000,
-        }),
+        "rest": (
+            "post",
+            "/v1/leases/{renew}/renewals",
+            {
+                "request_id": "req-tc-lease-renew",
+                "sequence": "1",  # string where the corpus declares integer
+                "duration_ms": 60000,
+            },
+        ),
         "token": CONTROL,
     },
     "change_submit_target": {
-        "rest": ("post", "/v1/admin/changes", {
-            "request_id": "req-tc-change-submit",
-            "bench_id": BENCH,
-            "kind": "trip_reset",
-            "target_ref": "not-an-object",
-            "expected_generation": 1,
-            "reason": "type-confusion pin",
-        }),
+        "rest": (
+            "post",
+            "/v1/admin/changes",
+            {
+                "request_id": "req-tc-change-submit",
+                "bench_id": BENCH,
+                "kind": "trip_reset",
+                "target_ref": "not-an-object",
+                "expected_generation": 1,
+                "reason": "type-confusion pin",
+            },
+        ),
         "token": ADMIN,  # admin ops are REST-only by catalog (no MCP twin)
     },
     "change_apply_token": {
@@ -1647,21 +1631,23 @@ TYPE_CONFUSION_CASES: dict[str, dict[str, Any]] = {
         # ``approver_token``, wrong-typed, is ``invalid_request`` at the
         # catalog 400 — seam validation precedes the change lookup, so an
         # unknown change id is fine here.
-        "rest": ("post", "/v1/admin/changes/chg-unknown/apply", {
-            "request_id": "req-tc-apply-token",
-            "expected_generation": 1,
-            "approval_ref": {"id": "approval-x", "version": "1", "sha256": "0" * 64},
-            "approver_token": 12345,  # integer where the 1.1.1 corpus declares string
-        }),
+        "rest": (
+            "post",
+            "/v1/admin/changes/chg-unknown/apply",
+            {
+                "request_id": "req-tc-apply-token",
+                "expected_generation": 1,
+                "approval_ref": {"id": "approval-x", "version": "1", "sha256": "0" * 64},
+                "approver_token": 12345,  # integer where the 1.1.1 corpus declares string
+            },
+        ),
         "token": ADMIN,
     },
 }
 
 
 @pytest.mark.parametrize("op_name", sorted(TYPE_CONFUSION_CASES))
-def test_type_confusion_is_invalid_request_at_rest(
-    gateway: SimpleNamespace, op_name: str
-) -> None:
+def test_type_confusion_is_invalid_request_at_rest(gateway: SimpleNamespace, op_name: str) -> None:
     """D8 pin (REST carries every class): shape-invalid inputs are the
     contract ``invalid_request`` at the catalog's 400 — replacing the
     presence-only layer where they coerced (409), 500'd, or stored garbage
@@ -1700,11 +1686,15 @@ SCHEMA_VIOLATION_CASES: dict[str, dict[str, Any]] = {
         "token": CONTROL,
     },
     "lease_create": {
-        "rest": ("post", "/v1/benches/BAD_BENCH/leases", {
-            "request_id": "req-sv-lease-create",
-            "expected_generation": 1,
-            "duration_ms": 60000,
-        }),
+        "rest": (
+            "post",
+            "/v1/benches/BAD_BENCH/leases",
+            {
+                "request_id": "req-sv-lease-create",
+                "expected_generation": 1,
+                "duration_ms": 60000,
+            },
+        ),
         "mcp": {
             "bench_id": "BAD_BENCH",
             "request_id": "req-sv-lease-create",
@@ -1729,9 +1719,7 @@ def test_schema_violation_is_invalid_request_on_both_transports(
     status, rest_json = _rest(gateway, method, path, body, case["token"])
     assert status == CATALOG["error_http_status"]["invalid_request"], (op_name, rest_json)
     assert rest_json["error"]["code"] == "invalid_request", op_name
-    mcp_json = _call(
-        gateway.port, f"stg_v1_{op_name}", case["mcp"], case["token"]
-    )
+    mcp_json = _call(gateway.port, f"stg_v1_{op_name}", case["mcp"], case["token"])
     assert mcp_json["ok"] is False, (op_name, mcp_json)
     assert mcp_json["error"]["code"] == "invalid_request", op_name
     assert mcp_json["error"]["retry"] == rest_json["error"]["retry"]
@@ -1921,9 +1909,7 @@ def test_wrong_audience_token_probe(gateway: SimpleNamespace) -> None:
     assert status == 403
     assert rest_json["error"]["code"] == "forbidden"
     assert "wrong_audience" in rest_json["error"]["message"]
-    transport_status, session = _initialize(
-        gateway.port, _bearer(FOREIGN_AUDIENCE)
-    )
+    transport_status, session = _initialize(gateway.port, _bearer(FOREIGN_AUDIENCE))
     assert transport_status == 401 and session is None  # D6 collapse
 
 
@@ -1944,9 +1930,7 @@ def test_mcp_is_error_flag_on_failure_and_success(gateway: SimpleNamespace) -> N
     assert failure_envelope["ok"] is False
     assert failure_envelope["error"]["code"] == "not_found"
 
-    succeeded = _call_result(
-        gateway.port, "stg_v1_bench_get", {"bench_id": BENCH}, OBSERVE
-    )
+    succeeded = _call_result(gateway.port, "stg_v1_bench_get", {"bench_id": BENCH}, OBSERVE)
     assert succeeded["isError"] is False, succeeded
     assert succeeded["structuredContent"]["ok"] is True
 
@@ -1990,9 +1974,7 @@ def test_event_gap_after_retention_trim(gateway: SimpleNamespace) -> None:
     refused, never silently truncated. The trim is seeded directly on the
     fixture's store; both adapters then read the same retained stream."""
     stream = f"bench.{BENCH}"
-    page = _rest(
-        gateway, "get", f"/v1/benches/{BENCH}/events?after=&limit=1", None, OBSERVE
-    )
+    page = _rest(gateway, "get", f"/v1/benches/{BENCH}/events?after=&limit=1", None, OBSERVE)
     assert page[1]["ok"] is True
     held = page[1]["data"]["cursor"]
     assert held is not None
@@ -2033,9 +2015,7 @@ def test_cross_principal_request_id_isolation(gateway: SimpleNamespace) -> None:
 
     status, rest_json = _rest(gateway, "get", f"/v1/requests/{RUN_REQUEST}", None, foreign)
     assert status == 404
-    mcp_json = _call(
-        gateway.port, "stg_v1_run_find", {"request_id": RUN_REQUEST}, foreign
-    )
+    mcp_json = _call(gateway.port, "stg_v1_run_find", {"request_id": RUN_REQUEST}, foreign)
     assert mcp_json["ok"] is False
     # D14 cheap half (WP09): per-envelope mint — mask the id, require a
     # valid mint on each side, every other field identical.
@@ -2045,9 +2025,7 @@ def test_cross_principal_request_id_isolation(gateway: SimpleNamespace) -> None:
 
     status, rest_json = _rest(gateway, "get", f"/v1/requests/{RUN_REQUEST}", None, owner)
     assert status == 200 and rest_json["data"]["run_id"] == gateway.run_id
-    assert _call(
-        gateway.port, "stg_v1_run_find", {"request_id": RUN_REQUEST}, owner
-    ) == rest_json
+    assert _call(gateway.port, "stg_v1_run_find", {"request_id": RUN_REQUEST}, owner) == rest_json
 
 
 # --- document bytes + chunk digests through both transports --------------------
@@ -2055,13 +2033,9 @@ def test_cross_principal_request_id_isolation(gateway: SimpleNamespace) -> None:
 
 def test_document_bytes_and_chunk_digests(gateway: SimpleNamespace) -> None:
     raw = (FIXTURES / "run-binding.json").read_bytes()
-    _, rest_json = _rest(
-        gateway, "get", f"/v1/documents/{BINDING_SHA}", None, OBSERVE
-    )
+    _, rest_json = _rest(gateway, "get", f"/v1/documents/{BINDING_SHA}", None, OBSERVE)
     assert base64.b64decode(rest_json["data"]["original_utf8_base64"]) == raw
-    mcp_json = _call(
-        gateway.port, "stg_v1_document_get", {"sha256": BINDING_SHA}, OBSERVE
-    )
+    mcp_json = _call(gateway.port, "stg_v1_document_get", {"sha256": BINDING_SHA}, OBSERVE)
     assert mcp_json == rest_json
     assert base64.b64decode(mcp_json["data"]["original_utf8_base64"]) == raw
 
@@ -2333,9 +2307,7 @@ def test_change_apply_unknown_outcome_advertises_retry_never(
         "approver_token": APPROVER_TOKEN,
     }
 
-    def boom(
-        self: Operations, change: dict[str, Any], request_id: str, now: str
-    ) -> None:
+    def boom(self: Operations, change: dict[str, Any], request_id: str, now: str) -> None:
         raise RuntimeError("injected apply crash")
 
     monkeypatch.setattr(Operations, "_dispatch_change", boom)

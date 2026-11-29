@@ -1,5 +1,6 @@
 # tests/contract/test_registry_admission.py
 """Admission: lifecycle gates, verified extraction, package lock, local record."""
+
 from __future__ import annotations
 
 import hashlib
@@ -117,9 +118,7 @@ def _resolve(source: PackageSource | None = None) -> ResolvedClosure:
 
 
 def _limits() -> AdmissionLimits:
-    return AdmissionLimits(
-        max_archive_bytes=1_000_000, max_files=100, max_unpacked_bytes=1_000_000
-    )
+    return AdmissionLimits(max_archive_bytes=1_000_000, max_files=100, max_unpacked_bytes=1_000_000)
 
 
 def _approval() -> Approval:
@@ -232,9 +231,7 @@ def test_admit_happy_path(tmp_path: Path) -> None:
             "version": r.version,
             "manifest_sha256": r.manifest_sha256,
         }
-        for r in sorted(
-            closure.releases, key=lambda r: (r.registry_id, r.package_id, r.version)
-        )
+        for r in sorted(closure.releases, key=lambda r: (r.registry_id, r.package_id, r.version))
     ]
     assert lock.content["approval"] == {
         "principal_id": "benchweave-test",

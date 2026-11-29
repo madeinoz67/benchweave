@@ -144,9 +144,7 @@ PROMOTION_RECORDS_SCHEMA: dict[str, Any] = {
     "additionalProperties": False,
 }
 
-_VALIDATOR = Draft202012Validator(
-    PROMOTION_RECORDS_SCHEMA, format_checker=FormatChecker()
-)
+_VALIDATOR = Draft202012Validator(PROMOTION_RECORDS_SCHEMA, format_checker=FormatChecker())
 
 #: The warning prefix the drift-check lane prints for pending records —
 #: tolerated by ``check.count_failures`` exactly like the deprecation
@@ -154,9 +152,7 @@ _VALIDATOR = Draft202012Validator(
 #: not a failure).
 PENDING_WARNING_PREFIX = "promotion_pending_warning"
 
-_DEV_SOURCE = re.compile(
-    r"^standards/(?P<id>[a-z][a-z0-9-]*)/(?P<version>\d+\.\d+\.\d+-dev)/"
-)
+_DEV_SOURCE = re.compile(r"^standards/(?P<id>[a-z][a-z0-9-]*)/(?P<version>\d+\.\d+\.\d+-dev)/")
 
 
 @dataclass(frozen=True)
@@ -202,9 +198,7 @@ def load_promotion_records(root: Path) -> tuple[PromotionRecord, ...]:
             # (the callers' dict build takes the last) — a flipped record
             # followed by an honest one would launder the flip. Loading
             # refuses instead of ordering.
-            raise StandardsError(
-                f"promotion_record_invalid: duplicate row for {key[0]}@{key[1]}"
-            )
+            raise StandardsError(f"promotion_record_invalid: duplicate row for {key[0]}@{key[1]}")
         seen.add(key)
         records.append(
             PromotionRecord(
@@ -272,8 +266,7 @@ def _head_normative_at(root: Path, standard_id: str, label: str, sha: str) -> li
             )
         return list(head.normative)
     raise StandardsError(
-        f"promotion_dev_edit_unresolved: the manifest at {sha} carries no "
-        f"{standard_id} entry"
+        f"promotion_dev_edit_unresolved: the manifest at {sha} carries no {standard_id} entry"
     )
 
 
@@ -287,8 +280,7 @@ def dev_tree_digest_at(root: Path, standard_id: str, label: str, sha: str) -> st
         raw = _git_show(root, f"{sha}:{normative}")
         if raw is None:
             raise StandardsError(
-                f"promotion_dev_edit_unresolved: {normative} does not resolve "
-                f"at {sha}"
+                f"promotion_dev_edit_unresolved: {normative} does not resolve at {sha}"
             )
         pairs.append([normative, hashlib.sha256(raw).hexdigest()])
     if not pairs:
@@ -416,15 +408,11 @@ def _hunk_offences(
     for facts, line in zip(removed_facts, hunk_removed, strict=True):
         unknown = [digest for digest in facts[1] if digest not in dev_digests]
         if unknown:
-            offending.append(
-                f" [unexplained digest: {unknown[0]}]-" + line.strip()[:100]
-            )
+            offending.append(f" [unexplained digest: {unknown[0]}]-" + line.strip()[:100])
     for facts, line in zip(added_facts, hunk_added, strict=True):
         unknown = [digest for digest in facts[1] if digest not in promoted_digests]
         if unknown:
-            offending.append(
-                f" [unexplained digest: {unknown[0]}]+" + line.strip()[:100]
-            )
+            offending.append(f" [unexplained digest: {unknown[0]}]+" + line.strip()[:100])
     removed_counts = Counter((facts[0], facts[2]) for facts in removed_facts)
     added_counts = Counter((facts[0], facts[2]) for facts in added_facts)
     missing = removed_counts - added_counts
@@ -453,8 +441,7 @@ def _hunk_offences(
         )
     for facts, line in leftover_removed_digest[paired:]:
         offending.append(
-            f" [digest re-stamp without its counterpart: {facts[1][0]}]-"
-            + line.strip()[:100]
+            f" [digest re-stamp without its counterpart: {facts[1][0]}]-" + line.strip()[:100]
         )
     for facts, line in unmatched_removed:
         if not facts[1]:
@@ -547,15 +534,9 @@ def _sweep_check(
             "store"
         )
     prefix = f"standards/{record.standard}/{record.dev_head}/"
-    names = {
-        line.removeprefix(prefix)
-        for line in listing.stdout.splitlines()
-        if line
-    }
+    names = {line.removeprefix(prefix) for line in listing.stdout.splitlines() if line}
     on_disk = {
-        str(path.relative_to(promoted_dir))
-        for path in promoted_dir.rglob("*")
-        if path.is_file()
+        str(path.relative_to(promoted_dir)) for path in promoted_dir.rglob("*") if path.is_file()
     }
     # The digest re-stamp rule's two name-maps: every file's digest in each
     # tree, keyed back to the within-directory relative name — membership
@@ -569,9 +550,7 @@ def _sweep_check(
         if raw is not None:
             digest = hashlib.sha256(raw).hexdigest()
             dev_digests.add(digest)
-            dev_digest_names.setdefault(digest, set()).add(
-                relative.removeprefix(prefix)
-            )
+            dev_digest_names.setdefault(digest, set()).add(relative.removeprefix(prefix))
     promoted_digests: set[str] = set()
     promoted_digest_names: dict[str, set[str]] = {}
     for path in promoted_dir.rglob("*"):
@@ -579,9 +558,7 @@ def _sweep_check(
             continue
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         promoted_digests.add(digest)
-        promoted_digest_names.setdefault(digest, set()).add(
-            str(path.relative_to(promoted_dir))
-        )
+        promoted_digest_names.setdefault(digest, set()).add(str(path.relative_to(promoted_dir)))
     for name in sorted(names | on_disk):
         old = _git_show(root, f"{record.dev_edit_sha}:{prefix}{name}")
         path = promoted_dir / name
@@ -875,10 +852,7 @@ def validate_promotion_records(root: Path) -> None:
     own evidence.
     """
     corpus_rows = _corpus_rows(root)
-    records = {
-        (record.standard, record.target): record
-        for record in load_promotion_records(root)
-    }
+    records = {(record.standard, record.target): record for record in load_promotion_records(root)}
     dev_sourced: dict[tuple[str, str], str] = {}
     for row in corpus_rows:
         source = str(row.get("source") or "")
@@ -903,9 +877,7 @@ def validate_promotion_records(root: Path) -> None:
     _history_no_record_gate(root, corpus_rows, records)
     for record in sorted(records.values(), key=lambda r: (r.standard, r.target)):
         where = f"{record.standard}@{record.target}"
-        computed = dev_tree_digest_at(
-            root, record.standard, record.dev_head, record.dev_edit_sha
-        )
+        computed = dev_tree_digest_at(root, record.standard, record.dev_head, record.dev_edit_sha)
         if computed != record.dev_tree_digest:
             raise StandardsError(
                 f"promotion_digest_mismatch: {where} records dev_tree_digest "

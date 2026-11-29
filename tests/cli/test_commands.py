@@ -46,8 +46,18 @@ from benchweave.state.store import Store
 # call depth per-test curation cannot bound.
 pytestmark = [pytest.mark.wincore]
 
-COMMANDS = ["setup", "status", "demo", "report", "retention", "dispose",
-            "backup", "restore", "verify", "serve"]
+COMMANDS = [
+    "setup",
+    "status",
+    "demo",
+    "report",
+    "retention",
+    "dispose",
+    "backup",
+    "restore",
+    "verify",
+    "serve",
+]
 # Tasks 10-13 made the at-rest commands, demo and report live; Task 14 made
 # serve live too (its behaviour suite lives in test_serve.py) — no stubs remain.
 # retention (issue #43 slice 3) and dispose (issue #194) joined the surface
@@ -234,9 +244,9 @@ def _handled(result: Result) -> None:
     Standalone Click turns ClickException into SystemExit(1); only genuine
     crashes surface here as Exception instances.
     """
-    assert result.exception is None or isinstance(
-        result.exception, SystemExit
-    ), f"must be a handled error, not a traceback: {result.exception!r}"
+    assert result.exception is None or isinstance(result.exception, SystemExit), (
+        f"must be a handled error, not a traceback: {result.exception!r}"
+    )
 
 
 def test_status_html_2xx_body_exits_nonzero_with_truthful_message() -> None:
@@ -333,6 +343,5 @@ def test_click_and_textual_imports_confined_to_cli_package() -> None:
     # Self-verify: SRC_ROOT breakage (rglob finding nothing) must not pass vacuously.
     assert walked > 20, f"structure walk must cover the package; only {walked} files walked"
     assert not offenders, (
-        "click/textual may only be imported under src/benchweave/cli/: "
-        + ", ".join(offenders)
+        "click/textual may only be imported under src/benchweave/cli/: " + ", ".join(offenders)
     )

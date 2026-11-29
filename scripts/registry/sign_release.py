@@ -138,9 +138,7 @@ def _publisher_key(
 ) -> tuple[Ed25519PublicKey | None, dict[str, str] | None]:
     """The recorded public key and validity window for a vetted publisher."""
     publishers = json.loads((registry_clone / "records" / "publishers.json").read_bytes())
-    entry = next(
-        (e for e in publishers["publishers"] if e.get("publisher_id") == publisher), None
-    )
+    entry = next((e for e in publishers["publishers"] if e.get("publisher_id") == publisher), None)
     if entry is None:
         raise ValidationError(f"publisher_unknown:{publisher} (not in records/publishers.json)")
     pem = entry.get("ed25519_public_key_pem")
@@ -354,17 +352,14 @@ def _parse_timestamp_token(token: bytes) -> tuple[bytes, str]:
     body = _find_tstinfo(token)
     if body is None:
         raise ValidationError(
-            "timestamp_token_malformed: no TSTInfo found (not an RFC 3161 "
-            "TimeStampToken)"
+            "timestamp_token_malformed: no TSTInfo found (not an RFC 3161 TimeStampToken)"
         )
     imprint: bytes | None = None
     gen_time: str | None = None
     try:
         for tag, content, length in _iter_tlv(body, 0, len(body)):
             if tag == 0x30 and imprint is None:
-                for sub_tag, sub_content, sub_length in _iter_tlv(
-                    body, content, content + length
-                ):
+                for sub_tag, sub_content, sub_length in _iter_tlv(body, content, content + length):
                     if sub_tag == 0x04:
                         imprint = body[sub_content : sub_content + sub_length]
             elif tag in (0x17, 0x18) and gen_time is None:
@@ -372,9 +367,7 @@ def _parse_timestamp_token(token: bytes) -> tuple[bytes, str]:
     except (ValueError, UnicodeDecodeError) as exc:
         raise ValidationError(f"timestamp_token_malformed: {exc}") from exc
     if imprint is None or gen_time is None:
-        raise ValidationError(
-            "timestamp_token_malformed: TSTInfo lacks messageImprint or genTime"
-        )
+        raise ValidationError("timestamp_token_malformed: TSTInfo lacks messageImprint or genTime")
     return imprint, gen_time
 
 
@@ -531,8 +524,10 @@ def main() -> int:
     if timestamp is not None:
         print(f"  timestamp: {timestamp['tsa']} at {timestamp['signed_at']}")
     if recommended:
-        print("  timestamp_recommended: true (an un-timestamped signature is "
-              "valid until key expiry; timestamping keeps it valid past expiry)")
+        print(
+            "  timestamp_recommended: true (an un-timestamped signature is "
+            "valid until key expiry; timestamping keeps it valid past expiry)"
+        )
     print(
         "publish record fields: "
         + json.dumps(

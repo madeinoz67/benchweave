@@ -103,9 +103,7 @@ def _seed(tmp_path: Path) -> Path:
         )
         # The deliberate deletion: the artifact row vanishes, the evidence
         # row pointing at it stays — the report must name it.
-        store.connection.execute(
-            "DELETE FROM artifacts WHERE artifact_id = ?", (art_gone,)
-        )
+        store.connection.execute("DELETE FROM artifacts WHERE artifact_id = ?", (art_gone,))
     finally:
         store.close()
     return data_dir
@@ -280,9 +278,7 @@ def test_cli_report_out_writes_both_forms(tmp_path: Path) -> None:
     data_dir = _seed(tmp_path)
     md = tmp_path / "report.md"
     js = tmp_path / "report.json"
-    result = CliRunner().invoke(
-        cli, ["report", "--data-dir", str(data_dir), "--out", str(md)]
-    )
+    result = CliRunner().invoke(cli, ["report", "--data-dir", str(data_dir), "--out", str(md)])
     assert result.exit_code == 0, _combined(result)
     text = md.read_text(encoding="utf-8")
     assert _sha(_BLOB_OK) in text and "SIMULATION" in text

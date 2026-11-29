@@ -60,9 +60,7 @@ def test_guarded_change_state_write_refuses_a_terminal_record(store: Store) -> N
     ``False`` over any other, so a terminal record is unwritable past its
     terminal state by construction (not by a read-then-write check the
     caller could race). The unguarded form still names an unknown id."""
-    store.put_change(
-        "chg-cas", "bench-1", "trip_reset", "{}", 1, "fixture", "2026-09-12T00:00:00Z"
-    )
+    store.put_change("chg-cas", "bench-1", "trip_reset", "{}", 1, "fixture", "2026-09-12T00:00:00Z")
     assert store.set_change_state(
         "chg-cas", "unknown", ["crash"], "2026-09-12T00:00:01Z", only_if_state="proposed"
     )
@@ -83,13 +81,8 @@ def test_expected_generation_bump_is_a_compare_and_swap(store: Store) -> None:
     written, otherwise) — the two-writer window the upfront fence cannot
     close. The default form is unchanged for every other caller."""
     assert store.bump_generation("bench-1", "2026-09-12T00:00:00Z") == 1
-    assert store.bump_generation(
-        "bench-1", "2026-09-12T00:00:01Z", expected_generation=1
-    ) == 2
-    assert (
-        store.bump_generation("bench-1", "2026-09-12T00:00:02Z", expected_generation=1)
-        is None
-    )
+    assert store.bump_generation("bench-1", "2026-09-12T00:00:01Z", expected_generation=1) == 2
+    assert store.bump_generation("bench-1", "2026-09-12T00:00:02Z", expected_generation=1) is None
     assert store.current_generation("bench-1") == 2  # the refused bump wrote nothing
     assert store.bump_generation("bench-1", "2026-09-12T00:00:03Z") == 3  # default form
 

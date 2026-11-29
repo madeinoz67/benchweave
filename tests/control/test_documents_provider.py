@@ -70,9 +70,7 @@ def _settings_for(package: Path) -> Path:
                 "document": "reference-provider.json",
             }
         ],
-        "connections": [
-            {"connection_key": "power_meter", "provider_id": contract["id"]}
-        ],
+        "connections": [{"connection_key": "power_meter", "provider_id": contract["id"]}],
     }
     path = package / "transport-settings.json"
     path.write_text(json.dumps(settings, indent=2) + "\n")
@@ -117,8 +115,7 @@ def _admit_package(
         "commissioning": "commissioning.json",
     }
     graph = {
-        name: json.loads((FIXTURES / filename).read_text())
-        for name, filename in filenames.items()
+        name: json.loads((FIXTURES / filename).read_text()) for name, filename in filenames.items()
     }
     descriptor_paths = {
         "psu": descriptor_path,
@@ -135,9 +132,7 @@ def _admit_package(
         raw = descriptor_paths[str(device["id"])].read_bytes()
         doc = json.loads(raw)
         device["descriptor"]["id"] = doc["id"]
-        device["descriptor"]["version"] = doc.get(
-            "descriptor_version", doc.get("version")
-        )
+        device["descriptor"]["version"] = doc.get("descriptor_version", doc.get("version"))
         device["descriptor"]["sha256"] = hashlib.sha256(raw).hexdigest()
     bench["policy"]["sha256"] = hashlib.sha256(policy_path.read_bytes()).hexdigest()
     bench["package_lock"]["sha256"] = hashlib.sha256(lock_path.read_bytes()).hexdigest()
@@ -177,17 +172,14 @@ def _admit_package(
         provider_settings=settings,
         provider_connections=(
             settings.parent / "provider-connections.json"
-            if settings is not None
-            and (settings.parent / "provider-connections.json").is_file()
+            if settings is not None and (settings.parent / "provider-connections.json").is_file()
             else None
         ),
         now_wall=now_wall,
     )
 
 
-def _admit_refusal(
-    tmp_path: Path, descriptor_path: Path, settings: Path | None
-) -> str:
+def _admit_refusal(tmp_path: Path, descriptor_path: Path, settings: Path | None) -> str:
     with pytest.raises(AdmissionRejected) as excinfo:
         _admit_package(tmp_path, descriptor_path, settings)
     return str(excinfo.value)
@@ -230,9 +222,7 @@ def test_symlinked_pin_refuses_no_follow(tmp_path: Path) -> None:
     link = package / "linked-provider.json"
     os.symlink("real-provider.json", link)
     descriptor["transport"]["provider"]["path"] = "linked-provider.json"
-    descriptor["transport"]["provider"]["sha256"] = hashlib.sha256(
-        link.read_bytes()
-    ).hexdigest()
+    descriptor["transport"]["provider"]["sha256"] = hashlib.sha256(link.read_bytes()).hexdigest()
     (package / "descriptor.json").write_text(json.dumps(descriptor, indent=2) + "\n")
     # No settings: the no-follow refusal is the pin's own (admission reads
     # nothing when the pin already refused).
@@ -270,9 +260,7 @@ def test_declaration_agreement_is_enforced(tmp_path: Path) -> None:
         ),
         # grammar subschema that is not a valid Draft 2020-12 schema
         (
-            lambda c: c["transaction_grammar"][0]["request_schema"].update(
-                {"type": "nonsense"}
-            ),
+            lambda c: c["transaction_grammar"][0]["request_schema"].update({"type": "nonsense"}),
             "invalid subschema",
         ),
         # the three identity equalities: urn-embedded version disagreement
@@ -282,16 +270,12 @@ def test_declaration_agreement_is_enforced(tmp_path: Path) -> None:
         ),
         # feature_id name segment != urn name segment
         (
-            lambda c: c.update(
-                {"feature_id": "otdp.transport.other-name/1.0.0"}
-            ),
+            lambda c: c.update({"feature_id": "otdp.transport.other-name/1.0.0"}),
             "name segment disagreement",
         ),
     ],
 )
-def test_beyond_schema_contract_rows_refuse(
-    tmp_path: Path, mutate: Any, label: str
-) -> None:
+def test_beyond_schema_contract_rows_refuse(tmp_path: Path, mutate: Any, label: str) -> None:
     package, descriptor, contract = _package_pair(tmp_path, label.replace(" ", "-"))
     mutate(contract)
     slot = _write_package(package, descriptor, contract)

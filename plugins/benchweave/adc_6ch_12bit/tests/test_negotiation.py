@@ -325,9 +325,7 @@ def _cell_m15(emu: AdcEmulator) -> None:
     # A host still at the boot baud sends the next command pre-reopen:
     # wrong-baud garble — dropped, never parsed, never answered.
     format_request = codec.encode_frame(
-        codec.Frame(
-            type=int(codec.FrameType.SET_FRAME_FORMAT), seq=2, payload=b"\x01"
-        )
+        codec.Frame(type=int(codec.FrameType.SET_FRAME_FORMAT), seq=2, payload=b"\x01")
     )
     emu.write(format_request)
     assert emu.garbled_bytes == len(format_request), "pre-reopen writes are garble"

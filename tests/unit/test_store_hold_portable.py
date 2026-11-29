@@ -87,4 +87,3 @@ def test_hold_marker_is_the_resolved_dirs_sibling(tmp_path: Path) -> None:
     data_dir = db.parent.resolve()
     assert marker == data_dir.parent / (data_dir.name + ".hold")
     assert marker.parent == data_dir.parent
-

@@ -95,9 +95,7 @@ def _provider_lattice(tmp_path: Path, contract_expires: str) -> Path:
     contract_raw = _contract_with_expiry(contract_expires)
     (directory / "reference-provider.json").write_bytes(contract_raw)
     descriptor = json.loads((EXAMPLES / "reference-hid-meter.json").read_bytes())
-    descriptor["transport"]["provider"]["sha256"] = hashlib.sha256(
-        contract_raw
-    ).hexdigest()
+    descriptor["transport"]["provider"]["sha256"] = hashlib.sha256(contract_raw).hexdigest()
     (directory / "descriptor-provider.json").write_text(json.dumps(descriptor, indent=2))
     settings = {
         "config_version": "1",
@@ -149,9 +147,7 @@ def _provider_lattice(tmp_path: Path, contract_expires: str) -> Path:
     commissioning = json.loads((directory / "commissioning.json").read_text())
     commissioning["bench"]["sha256"] = bench_sha
     (directory / "commissioning.json").write_text(json.dumps(commissioning, indent=2))
-    commissioning_sha = hashlib.sha256(
-        (directory / "commissioning.json").read_bytes()
-    ).hexdigest()
+    commissioning_sha = hashlib.sha256((directory / "commissioning.json").read_bytes()).hexdigest()
     binding = json.loads((directory / "run-binding.json").read_text())
     binding["bench"]["sha256"] = bench_sha
     binding["commissioning"]["sha256"] = commissioning_sha
@@ -168,12 +164,11 @@ class _Cell:
         self.store = Store.open(tmp_path / f"{name}.db")
         content = ContentStore(self.store)
         admit_startup_bench(self.store, content, self.lattice, now=NOW)
+
         def build(*args: Any) -> None:
             pass  # refusal arms stay synchronous
 
-        self.worker = RunWorker(
-            self.store, content, build_run=build, now_iso=lambda: NOW
-        )
+        self.worker = RunWorker(self.store, content, build_run=build, now_iso=lambda: NOW)
         self.ops = Operations(
             self.store,
             content,
@@ -274,12 +269,15 @@ def test_the_helper_fails_closed(
     fail-closed clauses' vocabulary."""
     documents = _documents_module()
     with pytest.raises(AdmissionRejected, match="provider_grant_window_exceeded:"):
-        documents.check_provider_grant_window(
-            [("descriptor[psu]", "urn:x:y:1.0.0", expires)],
-            now_wall=NOW,
-            body_ms=body_ms,
-            protection_ms=protection_ms,
-        ), label
+        (
+            documents.check_provider_grant_window(
+                [("descriptor[psu]", "urn:x:y:1.0.0", expires)],
+                now_wall=NOW,
+                body_ms=body_ms,
+                protection_ms=protection_ms,
+            ),
+            label,
+        )
 
 
 # --- the two layers over the real seam and worker -------------------------------

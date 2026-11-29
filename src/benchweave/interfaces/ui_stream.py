@@ -103,16 +103,13 @@ def _watermark_html(code: str, details: Mapping[str, Any]) -> Markup:
     current = escape(str(details.get("current_sequence") or "?"))
     stream = escape(str(details.get("stream_id") or "?"))
     return Markup(  # noqa: S704
-        render_refusal(row)
-        + '<p class="bw-refusal__watermarks" data-bw-restart-watermarks>'
+        render_refusal(row) + '<p class="bw-refusal__watermarks" data-bw-restart-watermarks>'
         f"Retained window: sequences {oldest}–{current} on {stream}."
         "</p>"
     )
 
 
-def _fresh(
-    events: list[dict[str, Any]], delivered: dict[str, int]
-) -> list[dict[str, Any]]:
+def _fresh(events: list[dict[str, Any]], delivered: dict[str, int]) -> list[dict[str, Any]]:
     """The events this bridge has not delivered yet — a PURE filter (the
     caller advances the mark over what it actually emits).
 
@@ -245,15 +242,11 @@ async def _bridge_events(
                         yield sse_named("bw-gap", json.dumps(gap, sort_keys=True))
                     else:
                         advisory = dict(fail.failure.details)
-                        yield sse_named(
-                            "bw-cursor", json.dumps(advisory, sort_keys=True)
-                        )
+                        yield sse_named("bw-cursor", json.dumps(advisory, sort_keys=True))
                     cursor = None
                     pending_fragment = True
                     continue
-                yield sse_named(
-                    "bw-end", json.dumps(fail.failure.body()["error"], sort_keys=True)
-                )
+                yield sse_named("bw-end", json.dumps(fail.failure.body()["error"], sort_keys=True))
                 break
             cursor = poll_cursor
             if batch or pending_fragment:
@@ -262,9 +255,7 @@ async def _bridge_events(
                     events=batch,
                     gap_html=_watermark_html("event_gap", gap) if gap else None,
                     advisory_html=(
-                        _watermark_html("cursor_expired", advisory)
-                        if advisory
-                        else None
+                        _watermark_html("cursor_expired", advisory) if advisory else None
                     ),
                 )
                 yield sse_message(fragment)
@@ -302,9 +293,7 @@ def register_stream_route(
     poll_ms = int(limits.get("min_poll_ms", 100))
     max_bridges = int(limits.get("ui_max_bridges_per_session", 4))
 
-    @router.get(
-        "/benches/{bench_id}/events/stream", include_in_schema=False
-    )
+    @router.get("/benches/{bench_id}/events/stream", include_in_schema=False)
     async def events_stream(bench_id: str, request: Request) -> Response:
         """One bench's event stream over the seam, session-scoped.
 
@@ -330,9 +319,7 @@ def register_stream_route(
             # probe window included), while a held pair or a capped
             # session is conflict. The message names the reason either
             # way.
-            code = (
-                "unauthenticated" if refused.reason == "unauthenticated" else "conflict"
-            )
+            code = "unauthenticated" if refused.reason == "unauthenticated" else "conflict"
             return failure_page(
                 OperationFailure(
                     failure(

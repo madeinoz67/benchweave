@@ -1,5 +1,6 @@
 # tests/contract/test_registry_semantics.py
 """Registry contract §10 semantic admission over schema-valid manifest closures."""
+
 from __future__ import annotations
 
 import json

@@ -66,9 +66,7 @@ TARGET_REF: dict[str, str] = {
 def _seed_bench(store: Store) -> None:
     """One admin bench at generation 1, mirroring the seam_admin seeding."""
     store.bump_generation(BENCH, NOW)
-    store.put_bench(
-        BENCH, 1, "observation", json.dumps({"id": BENCH, "version": "1"}), "", NOW
-    )
+    store.put_bench(BENCH, 1, "observation", json.dumps({"id": BENCH, "version": "1"}), "", NOW)
 
 
 def _store_approval(content: ContentStore, change_id: str) -> tuple[dict[str, str], str]:
@@ -126,9 +124,7 @@ def _apply_kind(
     assert submitted["state"] == "proposed"
     change_id = str(submitted["change_id"])
     ref, token = _store_approval(content, change_id)
-    return ops.change_apply(
-        ADMIN, f"req-{kind}-apply", change_id, 1, ref, approver_token=token
-    )
+    return ops.change_apply(ADMIN, f"req-{kind}-apply", change_id, 1, ref, approver_token=token)
 
 
 # --- the flip: both registry kinds apply end-to-end -------------------------
@@ -211,9 +207,7 @@ def test_package_admission_digest_pin_mismatch_is_conflict(
     change_id = str(submitted["change_id"])
     ref, token = _store_approval(content, change_id)
     with pytest.raises(errors.OperationFailure) as exc:
-        ops.change_apply(
-            ADMIN, "req-mismatch-apply", change_id, 1, ref, approver_token=token
-        )
+        ops.change_apply(ADMIN, "req-mismatch-apply", change_id, 1, ref, approver_token=token)
     assert exc.value.failure.code == "conflict"
     assert ops.change_get(ADMIN, change_id)["state"] == "failed"
     # Refused before admission: nothing was cached or locked.
@@ -248,9 +242,7 @@ def test_package_admission_without_session_still_fails_closed_not_ready(
         change_id = str(submitted["change_id"])
         ref, token = _store_approval(content, change_id)
         with pytest.raises(errors.OperationFailure) as exc:
-            ops.change_apply(
-                ADMIN, "req-unwired-apply", change_id, 1, ref, approver_token=token
-            )
+            ops.change_apply(ADMIN, "req-unwired-apply", change_id, 1, ref, approver_token=token)
         assert exc.value.failure.code == "not_ready"
         assert ops.change_get(ADMIN, change_id)["state"] == "failed"
     finally:

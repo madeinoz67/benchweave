@@ -76,9 +76,7 @@ def _valid_settings(package: Path) -> Path:
                 "document": "reference-provider.json",
             }
         ],
-        "connections": [
-            {"connection_key": "power_meter", "provider_id": contract["id"]}
-        ],
+        "connections": [{"connection_key": "power_meter", "provider_id": contract["id"]}],
     }
     path = package / "transport-settings.json"
     path.write_text(json.dumps(settings, indent=2) + "\n")
@@ -108,8 +106,7 @@ def _valid_connections(package: Path) -> Path:
 def _write_connections(package: Path, connections: list[dict[str, Any]]) -> Path:
     path = package / "provider-connections.json"
     path.write_text(
-        json.dumps({"config_version": "1", "connections": connections}, indent=2)
-        + "\n"
+        json.dumps({"config_version": "1", "connections": connections}, indent=2) + "\n"
     )
     return path
 
@@ -228,9 +225,7 @@ def test_the_schema_is_closed_at_every_object_level(tmp_path: Path) -> None:
         ),
     ],
 )
-def test_schema_refusals_are_typed(
-    tmp_path: Path, mutation: Any, label: str
-) -> None:
+def test_schema_refusals_are_typed(tmp_path: Path, mutation: Any, label: str) -> None:
     """C3's plantation arms plus the range closures: every non-identity shape
     a planted field could take refuses ``connections_schema:``."""
     mod = _settings_module()
@@ -239,9 +234,12 @@ def test_schema_refusals_are_typed(
     mutation(document["connections"][0])
     (tmp_path / "provider-connections.json").write_text(json.dumps(document))
     with pytest.raises(ValueError, match="connections_schema:"):
-        mod.load_provider_connections(
-            tmp_path / "provider-connections.json", _registry(tmp_path)
-        ), label
+        (
+            mod.load_provider_connections(
+                tmp_path / "provider-connections.json", _registry(tmp_path)
+            ),
+            label,
+        )
 
 
 def test_internal_consistency_refusals(tmp_path: Path) -> None:
@@ -343,9 +341,7 @@ def _provider_lattice(tmp_path: Path) -> Path:
     _valid_settings(fixtures)
     descriptor = json.loads((EXAMPLES / "reference-hid-meter.json").read_text())
     contract_raw = (fixtures / "reference-provider.json").read_bytes()
-    descriptor["transport"]["provider"]["sha256"] = hashlib.sha256(
-        contract_raw
-    ).hexdigest()
+    descriptor["transport"]["provider"]["sha256"] = hashlib.sha256(contract_raw).hexdigest()
     (fixtures / "descriptor-provider.json").write_text(json.dumps(descriptor, indent=2))
     bench = json.loads((fixtures / "bench.json").read_text())
     raw = (fixtures / "descriptor-provider.json").read_bytes()
@@ -359,9 +355,7 @@ def _provider_lattice(tmp_path: Path) -> Path:
     commissioning = json.loads((fixtures / "commissioning.json").read_text())
     commissioning["bench"]["sha256"] = bench_sha
     (fixtures / "commissioning.json").write_text(json.dumps(commissioning, indent=2))
-    commissioning_sha = hashlib.sha256(
-        (fixtures / "commissioning.json").read_bytes()
-    ).hexdigest()
+    commissioning_sha = hashlib.sha256((fixtures / "commissioning.json").read_bytes()).hexdigest()
     binding = json.loads((fixtures / "run-binding.json").read_text())
     binding["bench"]["sha256"] = bench_sha
     binding["commissioning"]["sha256"] = commissioning_sha

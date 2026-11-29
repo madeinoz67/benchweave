@@ -137,9 +137,7 @@ def test_manifest_identity_pins_admitted_versions() -> None:
     standards_manifest = json.loads(
         (ROOT / "standards" / "standards-manifest.json").read_text(encoding="utf-8")
     )
-    active_versions = {
-        entry["id"]: entry["version"] for entry in standards_manifest["standards"]
-    }
+    active_versions = {entry["id"]: entry["version"] for entry in standards_manifest["standards"]}
     assert identity["otdp"] == active_versions["otdp"]
     assert identity["registry"] == active_versions["registry"]
     assert identity["interface"] == active_versions["interface"]
@@ -321,9 +319,7 @@ def test_corpus_dirs_match_derived_closed_world() -> None:
     dir: ``test_manifest_lists_every_contract_file`` and the hash tests own
     that surface; this owns dir-level justification only.
     """
-    stray, missing = _corpus_dir_justification(
-        _standards_manifest(), _manifest()["files"]
-    )
+    stray, missing = _corpus_dir_justification(_standards_manifest(), _manifest()["files"])
     assert not stray, (
         "corpus dir(s) not justified by the standards manifest or any source "
         f"chain (stray family/version): {stray}"
@@ -484,9 +480,7 @@ def _promotion_rows(with_lineage: bool) -> list[dict[str, Any]]:
     return rows
 
 
-_PROMOTION_MANIFEST = {
-    "standards": [_sm_entry("alpha", ["standards/alpha/0.3.0/a.schema.json"])]
-}
+_PROMOTION_MANIFEST = {"standards": [_sm_entry("alpha", ["standards/alpha/0.3.0/a.schema.json"])]}
 
 
 def test_real_promotion_with_lineage_justifies_the_predecessor() -> None:

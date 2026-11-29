@@ -138,9 +138,7 @@ def _tag_order(tag: str) -> tuple[int, ...]:
     return tuple(int(part) for part in tag[1:].split("."))
 
 
-def evaluate(
-    gitlink: str, pin: str, ls_remote_output: str | None
-) -> tuple[int, str]:
+def evaluate(gitlink: str, pin: str, ls_remote_output: str | None) -> tuple[int, str]:
     """The verdict as a pure function of its inputs: (exit code, message)
     per the module's exit-code contract. Annotation lines (``::warning::``/
     ``::notice::``) ride the message on green — the lane prints them as-is.
@@ -184,18 +182,14 @@ def evaluate(
     ]
     release = latest_release(ls_remote_output) if ls_remote_output is not None else None
     if sha_pin:
-        lines.append(
-            f"::warning::non-tag pin {pin} — declared train or unpaired mount"
-        )
+        lines.append(f"::warning::non-tag pin {pin} — declared train or unpaired mount")
         if release is None:
             lines.append(
                 "::notice::pin freshness unknowable (the remote was unreadable) "
                 "— the annotation degrades, the verdict does not"
             )
     elif release is not None and _tag_order(pin) < _tag_order(release.tag):
-        lines.append(
-            f"::warning::pin {pin} trails latest {release.tag} — pairing pending"
-        )
+        lines.append(f"::warning::pin {pin} trails latest {release.tag} — pairing pending")
     return EXIT_OK, "\n".join(lines)
 
 
@@ -203,9 +197,7 @@ def committed_gitlink(repo: Path) -> str:
     """The gitlink COMMITTED at HEAD for the submodule path. Deliberately
     not the submodule working tree's HEAD: that moves before the pointer
     commit lands, and this gate judges committed state."""
-    proc = _run_git(
-        ["git", "-C", str(repo), "ls-tree", "HEAD", SUBMODULE_PATH]
-    )
+    proc = _run_git(["git", "-C", str(repo), "ls-tree", "HEAD", SUBMODULE_PATH])
     # "160000 commit <sha>\t<path>" — tab-split fields.
     fields = proc.split()
     if len(fields) < 3 or fields[0] != "160000" or fields[1] != "commit":
@@ -220,9 +212,7 @@ def remote_tag_list(remote: str) -> str:
     try:
         return _run_git(["git", "ls-remote", "--tags", remote], timeout=LS_REMOTE_TIMEOUT_S)
     except IndeterminateError as exc:
-        raise IndeterminateError(
-            f"git ls-remote against {remote} failed: {exc}"
-        ) from exc
+        raise IndeterminateError(f"git ls-remote against {remote} failed: {exc}") from exc
 
 
 def configured_remote(repo: Path) -> str:
@@ -231,7 +221,12 @@ def configured_remote(repo: Path) -> str:
     FALLBACK_REMOTE when the key is absent, empty, or unreadable."""
     proc = _run_git(
         [
-            "git", "-C", str(repo), "config", "--file", ".gitmodules",
+            "git",
+            "-C",
+            str(repo),
+            "config",
+            "--file",
+            ".gitmodules",
             f"submodule.{SUBMODULE_PATH}.url",
         ],
         missing_ok=True,
@@ -250,7 +245,12 @@ def configured_pin(repo: Path) -> str:
     pointer PR must carry the pin."""
     proc = _run_git(
         [
-            "git", "-C", str(repo), "config", "--blob", "HEAD:.gitmodules",
+            "git",
+            "-C",
+            str(repo),
+            "config",
+            "--blob",
+            "HEAD:.gitmodules",
             f"submodule.{SUBMODULE_PATH}.pin",
         ],
         missing_ok=True,
@@ -287,9 +287,7 @@ def _run_git(
         if missing_ok and proc.returncode == 1:
             return ""
         verb = cmd[3] if len(cmd) > 3 and cmd[1] == "-C" else cmd[1]
-        raise IndeterminateError(
-            f"{verb} exited {proc.returncode}: {proc.stderr.strip()}"
-        )
+        raise IndeterminateError(f"{verb} exited {proc.returncode}: {proc.stderr.strip()}")
     return proc.stdout
 
 

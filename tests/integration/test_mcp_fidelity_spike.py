@@ -41,9 +41,7 @@ vendored: dict[str, Any] = json.loads(
 
 
 def _vendored_tool(name: str) -> dict[str, Any]:
-    raw: Any = (
-        vendored["tools"] if isinstance(vendored, dict) and "tools" in vendored else vendored
-    )
+    raw: Any = vendored["tools"] if isinstance(vendored, dict) and "tools" in vendored else vendored
     tools: list[dict[str, Any]] = raw
     for tool in tools:
         if tool["name"] == name:

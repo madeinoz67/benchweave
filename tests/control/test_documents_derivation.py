@@ -139,9 +139,7 @@ def _poisoned_fixtures(tmp_path: Any) -> Any:
     binding_path = fixtures / "run-binding.json"
     binding = json.loads(binding_path.read_text())
     binding["bench"]["sha256"] = bench_sha
-    binding["commissioning"]["sha256"] = hashlib.sha256(
-        commissioning_path.read_bytes()
-    ).hexdigest()
+    binding["commissioning"]["sha256"] = hashlib.sha256(commissioning_path.read_bytes()).hexdigest()
     binding_path.write_text(json.dumps(binding, indent=2))
     return fixtures
 

@@ -1,5 +1,6 @@
 # tests/contract/test_registry_schemas.py
 """Registry schema validators: strict load + vendored-schema validation."""
+
 from __future__ import annotations
 
 import hashlib
@@ -53,9 +54,7 @@ def _valid_manifest() -> dict[str, Any]:
             "sha256": "a" * 64,
             "bytes": 1,
             "media_type": "application/zip",
-            "files": [
-                {"path": "LICENSE", "role": "licence", "bytes": 1, "sha256": "b" * 64}
-            ],
+            "files": [{"path": "LICENSE", "role": "licence", "bytes": 1, "sha256": "b" * 64}],
         },
         "evidence": [
             {

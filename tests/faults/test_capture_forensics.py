@@ -72,9 +72,7 @@ def a_controller_harness(
         writer=writer,
         clock=time.monotonic,
         wall=_now,
-        quota=QuotaLimits(
-            max_dataset_bytes=8192, max_evidence_entries=50, max_event_batch=10
-        ),
+        quota=QuotaLimits(max_dataset_bytes=8192, max_evidence_entries=50, max_event_batch=10),
         context_key="forensics",
     )
     assert controller is not None
@@ -129,8 +127,7 @@ class _OverAppend:
 def forensic_rows(store: Store, capture_id: str) -> int:
     return int(
         store.connection.execute(
-            "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log'"
-            " AND content_ref_json LIKE ?",
+            "SELECT COUNT(*) FROM evidence WHERE kind = 'event_log' AND content_ref_json LIKE ?",
             (f'%"{capture_id}"%',),
         ).fetchone()[0]
     )
@@ -236,8 +233,7 @@ def test_no_dangling_forensic_payload_when_the_evidence_write_fails(
     assert forensic_rows(store, "cap-fb") == 1
     payload_rows = int(
         store.connection.execute(
-            "SELECT COUNT(*) FROM artifacts WHERE artifact_id IN"
-            " (SELECT artifact_id FROM evidence)"
+            "SELECT COUNT(*) FROM artifacts WHERE artifact_id IN (SELECT artifact_id FROM evidence)"
         ).fetchone()[0]
     )
     assert payload_rows == 1  # no dangling duplicate payload artifact
@@ -276,4 +272,3 @@ def test_a_same_id_retry_failure_is_reclaimed_with_its_own_record(
     assert staged_rows(store) == 0
     assert writer.used_bytes("forensics") == 0  # the reservation refunded
     assert forensic_rows(store, "cap-r") == 2  # one record per failed lifecycle
-

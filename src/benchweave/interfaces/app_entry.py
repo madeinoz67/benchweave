@@ -176,9 +176,7 @@ def _ui_enabled_from_env() -> bool:
 #: not a tuning choice (fold G3 — the 999-probe refuses at boot). The
 #: poll cadence (FOLD-5) joins them: a sub-second panel poll hammers
 #: the gateway and the seam, same class.
-_MS_FLOOR_KEYS = frozenset(
-    {"ui_login_code_ttl_ms", "ui_session_ttl_ms", "ui_panel_poll_ms"}
-)
+_MS_FLOOR_KEYS = frozenset({"ui_login_code_ttl_ms", "ui_session_ttl_ms", "ui_panel_poll_ms"})
 
 
 def _limits_from_env() -> dict[str, int]:
@@ -197,17 +195,14 @@ def _limits_from_env() -> dict[str, int]:
             except ValueError:
                 # Value never printed, for the reason given at
                 # _ui_enabled_from_env (#629).
-                raise RuntimeError(
-                    f"refusing to boot: {env} must be an integer >= 1"
-                ) from None
+                raise RuntimeError(f"refusing to boot: {env} must be an integer >= 1") from None
             floor = 1000 if key in _MS_FLOOR_KEYS else 1
             if value < floor:
                 raise RuntimeError(
                     f"refusing to boot: {env} must be an integer"
                     f" >= {floor}"
                     + (
-                        " (a sub-second TTL is a misconfiguration, not a"
-                        " tuning choice)"
+                        " (a sub-second TTL is a misconfiguration, not a tuning choice)"
                         if floor == 1000
                         else ""
                     )
@@ -264,14 +259,10 @@ def registry_session_from_env(data_dir: Path) -> RegistrySession | None:
     the data directory. ``now_ns`` is the real wall clock: status gates
     judge expiry against it, not a frozen test instant.
     """
-    registry_dir = Path(
-        os.environ.get("BENCHWEAVE_REGISTRY_DIR", str(_DEFAULT_REGISTRY))
-    )
+    registry_dir = Path(os.environ.get("BENCHWEAVE_REGISTRY_DIR", str(_DEFAULT_REGISTRY)))
     if not (registry_dir / "keys" / "main.pub.pem").is_file():
         return None
-    return build_registry_session(
-        registry_dir, data_dir / "registry", now_ns=time.time_ns
-    )
+    return build_registry_session(registry_dir, data_dir / "registry", now_ns=time.time_ns)
 
 
 def build(*, supervision_armed: bool = False) -> FastAPI:

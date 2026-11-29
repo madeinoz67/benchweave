@@ -191,9 +191,7 @@ def backup(data_dir: Path, out: Path, json_output: bool) -> None:
         # AtRestError, but an unforeseen filesystem error must still be a
         # handled message, never a traceback.
         raise click.ClickException(str(error)) from error
-    manifest = json.loads(
-        (target / atrest.MANIFEST_NAME).read_text(encoding="utf-8")
-    )
+    manifest = json.loads((target / atrest.MANIFEST_NAME).read_text(encoding="utf-8"))
     files = manifest.get("files", {})
     emit(
         {
@@ -285,8 +283,7 @@ def verify(data_dir: Path, json_output: bool) -> None:
     envvar="BENCHWEAVE_TOKEN",
     default=None,
     help=(
-        "Bearer token for --gateway mode (control tier or higher). "
-        "Ignored in fresh-install mode."
+        "Bearer token for --gateway mode (control tier or higher). Ignored in fresh-install mode."
     ),
 )
 @click.option(
@@ -305,10 +302,7 @@ def verify(data_dir: Path, json_output: bool) -> None:
     "--keep",
     "keep",
     is_flag=True,
-    help=(
-        "Fresh-install mode: keep the scratch directory after the demo. "
-        "Ignored with --gateway."
-    ),
+    help=("Fresh-install mode: keep the scratch directory after the demo. Ignored with --gateway."),
 )
 @click.option(
     "--timeout",
@@ -355,9 +349,7 @@ def demo(
         view = TextualRenderer().demo_view
     if gateway_url is not None:
         if token is None:
-            raise click.ClickException(
-                "--gateway mode needs --token (or BENCHWEAVE_TOKEN)"
-            )
+            raise click.ClickException("--gateway mode needs --token (or BENCHWEAVE_TOKEN)")
         try:
             payload = demo_lib.drive_live_gateway(
                 gateway_url, token, fixtures=fixtures, timeout_s=timeout_s, view=view
@@ -639,8 +631,7 @@ def retention(
     "out",
     type=click.Path(path_type=Path),
     default=None,
-    help="Write the disposition report to FILE (markdown; JSON with --json)"
-    " instead of stdout.",
+    help="Write the disposition report to FILE (markdown; JSON with --json) instead of stdout.",
 )
 @click.option(
     "--json",
@@ -759,8 +750,7 @@ def _write_out(out: Path, text: str) -> None:
     default=None,
     envvar="BENCHWEAVE_DATA_DIR",
     help=(
-        _DATA_DIR_HELP
-        + " serve: this locates benchweave.env, whose allowlisted keys"
+        _DATA_DIR_HELP + " serve: this locates benchweave.env, whose allowlisted keys"
         " are bridged into the environment set-if-not-set (explicit process"
         " environment always wins; BENCHWEAVE_DB is derived from the"
         " directory when unset)."
@@ -849,8 +839,7 @@ def serve(host: str, port: int, data_dir: Path | None) -> None:
             # The note fires only where the operator named a data-dir —
             # the legacy locator promised nothing new, so it stays silent.
             click.echo(
-                f"benchweave: no env file at {env_path} — nothing loaded"
-                " from it",
+                f"benchweave: no env file at {env_path} — nothing loaded from it",
                 err=True,
             )
     else:
@@ -913,8 +902,7 @@ def serve(host: str, port: int, data_dir: Path | None) -> None:
     if surface is not None:
         max_ms = commissioned_protective_max_ms(surface.store, surface.content)
     graceful_timeout = (
-        (max_ms // 1000 + TIMEOUT_STOP_MARGIN_S) if max_ms is not None
-        else MANAGER_DEFAULT_STOP_S
+        (max_ms // 1000 + TIMEOUT_STOP_MARGIN_S) if max_ms is not None else MANAGER_DEFAULT_STOP_S
     )
     if surface is not None:
         # G10: the daemon STATES the graceful timeout it armed — the
@@ -1068,8 +1056,7 @@ def restart(data_dir: Path, host: str, port: int) -> None:
     envvar="BENCHWEAVE_GATEWAY",
     default=None,
     help=(
-        "Gateway base URL, e.g. http://127.0.0.1:8123 — today's live "
-        "REST view (requires --token)."
+        "Gateway base URL, e.g. http://127.0.0.1:8123 — today's live REST view (requires --token)."
     ),
 )
 @click.option(
@@ -1121,9 +1108,7 @@ def status(
         emit(lifecycle.status_lifecycle(data_dir))
         return
     if token is None:
-        raise click.ClickException(
-            "--gateway mode needs --token (or BENCHWEAVE_TOKEN)"
-        )
+        raise click.ClickException("--gateway mode needs --token (or BENCHWEAVE_TOKEN)")
     if gateway_url is None:  # unreachable past the exclusive-flags gate
         raise click.ClickException("status: --gateway is required here")
     try:
@@ -1138,9 +1123,7 @@ def status(
         # emit's TTY branch; non-TTY and --json keep their pinned paths.
         from benchweave.cli.render import StatusRender
 
-        render = StatusRender(
-            info, cast(Sequence[Mapping[str, object]], benches["items"])
-        )
+        render = StatusRender(info, cast(Sequence[Mapping[str, object]], benches["items"]))
     emit({"gateway": info, "benches": benches}, render=render)
 
 
@@ -1430,9 +1413,7 @@ _TOKEN_DEFAULT_SCOPES = ("stg:observe",)
     is_flag=True,
     help="Emit the stable machine JSON contract instead of text.",
 )
-def token(
-    data_dir: Path, scopes: tuple[str, ...], ttl_mins: int | None, json_output: bool
-) -> None:
+def token(data_dir: Path, scopes: tuple[str, ...], ttl_mins: int | None, json_output: bool) -> None:
     """Mint an operator bearer token from a data directory's signing secret.
 
     This is the missing step between ``setup`` and every authenticated surface:
@@ -1463,9 +1444,7 @@ def token(
             " environment — restore the secret line, or run benchweave setup in a"
             " fresh data directory"
         )
-    secret_source = (
-        "env-file" if "BENCHWEAVE_SECRET" in applied else "process-environment"
-    )
+    secret_source = "env-file" if "BENCHWEAVE_SECRET" in applied else "process-environment"
 
     # The gateway's own boot gate, not a copy of it: the inventory of
     # publicly-known secrets is pinned by a tree-grepping test, and a second
@@ -1484,8 +1463,7 @@ def token(
     for scope in granted:
         if scope not in known:
             raise click.ClickException(
-                f"token: unknown scope {scope!r} — accepted scopes are"
-                f" {', '.join(sorted(known))}"
+                f"token: unknown scope {scope!r} — accepted scopes are {', '.join(sorted(known))}"
             )
 
     ttl_s = ttl_mins * 60 if ttl_mins is not None else _TOKEN_DEFAULT_TTL_S

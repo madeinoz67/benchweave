@@ -144,9 +144,7 @@ class ArchiveTargetRefused(ValueError):
     destination."""
 
 
-def _resolve_archive_target(
-    target: Path, data_dir: Path, *, create: bool
-) -> Path:
+def _resolve_archive_target(target: Path, data_dir: Path, *, create: bool) -> Path:
     """Resolve and validate the archive destination (the ``hold_path``
     resolve() precedent for path spelling). Containment refuses a target
     inside the data dir in EVERY mode — pure path arithmetic, so the dry
@@ -179,11 +177,7 @@ def _resolve_archive_target(
         # leaf directories (review-wave finding 1: an unfsynced new
         # directory entry can vanish with its subtree on power loss,
         # orphaning the objects the committed trail references).
-        missing = [
-            ancestor
-            for ancestor in (resolved, *resolved.parents)
-            if not ancestor.exists()
-        ]
+        missing = [ancestor for ancestor in (resolved, *resolved.parents) if not ancestor.exists()]
         for sub in ("objects", "manifests"):
             try:
                 (resolved / sub).mkdir(parents=True, exist_ok=True)
@@ -202,9 +196,7 @@ def _resolve_archive_target(
     return resolved
 
 
-def _content_artifact(
-    conn: sqlite3.Connection, plan: dict[str, Any]
-) -> str | None:
+def _content_artifact(conn: sqlite3.Connection, plan: dict[str, Any]) -> str | None:
     """The plan row's content artifact id, read from the governed row
     (evidence or finalised capture); ``None`` for a row that references
     no artifact."""
@@ -233,15 +225,11 @@ def _fsync_dir(path: Path) -> None:
     except PermissionError:
         return
     except OSError as error:
-        raise ArchiveTargetRefused(
-            f"archive_target: cannot fsync {path}: {error}"
-        ) from error
+        raise ArchiveTargetRefused(f"archive_target: cannot fsync {path}: {error}") from error
     try:
         os.fsync(fd)
     except OSError as error:
-        raise ArchiveTargetRefused(
-            f"archive_target: fsync of {path} failed: {error}"
-        ) from error
+        raise ArchiveTargetRefused(f"archive_target: fsync of {path} failed: {error}") from error
     finally:
         os.close(fd)
 
@@ -496,9 +484,7 @@ def _write_archive_manifest(
     return path
 
 
-def _verify_archive_model(
-    store: Store, target: Path | None, *, now: str
-) -> dict[str, Any]:
+def _verify_archive_model(store: Store, target: Path | None, *, now: str) -> dict[str, Any]:
     """The read-only verify arm (issue #199 §2.5, review-wave finding 3):
     for every committed ``outcome='archived'`` row, re-prove the object
     at the row's RECORDED ``archive_destination`` — the column exists for
@@ -522,35 +508,35 @@ def _verify_archive_model(
     first, never trusted from ``archived_byte_length``
     (``length_mismatch`` alone fires only when intact bytes disagree
     with a tampered trail length)."""
-    fallback = (
-        str(Path(target).expanduser().resolve()) if target is not None else None
-    )
+    fallback = str(Path(target).expanduser().resolve()) if target is not None else None
     drift: list[dict[str, str]] = []
     skipped: list[dict[str, str]] = []
     verified = 0
     referenced: dict[str, set[str]] = {}
-    for disposition_id, artifact_id, byte_length, recorded in (
-        store.connection.execute(
-            "SELECT disposition_id, archived_artifact_id,"
-            " archived_byte_length, archive_destination"
-            " FROM dispositions WHERE outcome = 'archived' ORDER BY rowid"
-        )
+    for disposition_id, artifact_id, byte_length, recorded in store.connection.execute(
+        "SELECT disposition_id, archived_artifact_id,"
+        " archived_byte_length, archive_destination"
+        " FROM dispositions WHERE outcome = 'archived' ORDER BY rowid"
     ):
         disposition_id = str(disposition_id)
         if artifact_id is None:
-            skipped.append({
-                "disposition_id": disposition_id,
-                "reason": "no artifact binding",
-            })
+            skipped.append(
+                {
+                    "disposition_id": disposition_id,
+                    "reason": "no artifact binding",
+                }
+            )
             continue
         artifact_id = str(artifact_id)
         destination = str(recorded) if recorded else fallback
         if destination is None:
-            skipped.append({
-                "disposition_id": disposition_id,
-                "archived_artifact_id": artifact_id,
-                "reason": "no recorded destination",
-            })
+            skipped.append(
+                {
+                    "disposition_id": disposition_id,
+                    "archived_artifact_id": artifact_id,
+                    "reason": "no recorded destination",
+                }
+            )
             continue
         referenced.setdefault(destination, set()).add(artifact_id)
         path = Path(destination) / "objects" / artifact_id
@@ -563,28 +549,34 @@ def _verify_archive_model(
                 "pointer elsewhere; refusing (hash-correct or not)"
             )
         if not path.is_file():
-            drift.append({
-                "disposition_id": disposition_id,
-                "archived_artifact_id": artifact_id,
-                "destination": destination,
-                "problem": "absent",
-            })
+            drift.append(
+                {
+                    "disposition_id": disposition_id,
+                    "archived_artifact_id": artifact_id,
+                    "destination": destination,
+                    "problem": "absent",
+                }
+            )
             continue
         if _hash_file(path) != artifact_id.removeprefix("art-"):
-            drift.append({
-                "disposition_id": disposition_id,
-                "archived_artifact_id": artifact_id,
-                "destination": destination,
-                "problem": "digest_mismatch",
-            })
+            drift.append(
+                {
+                    "disposition_id": disposition_id,
+                    "archived_artifact_id": artifact_id,
+                    "destination": destination,
+                    "problem": "digest_mismatch",
+                }
+            )
             continue
         if byte_length is not None and path.stat().st_size != int(byte_length):
-            drift.append({
-                "disposition_id": disposition_id,
-                "archived_artifact_id": artifact_id,
-                "destination": destination,
-                "problem": "length_mismatch",
-            })
+            drift.append(
+                {
+                    "disposition_id": disposition_id,
+                    "archived_artifact_id": artifact_id,
+                    "destination": destination,
+                    "problem": "length_mismatch",
+                }
+            )
             continue
         verified += 1
     orphans: list[dict[str, str]] = []
@@ -598,10 +590,12 @@ def _verify_archive_model(
                 and not entry.name.startswith(".")
                 and entry.name not in referenced[destination]
             ):
-                orphans.append({
-                    "artifact_id": entry.name,
-                    "destination": destination,
-                })
+                orphans.append(
+                    {
+                        "artifact_id": entry.name,
+                        "destination": destination,
+                    }
+                )
     return {
         "generated_at": now,
         "executed": False,
@@ -685,13 +679,10 @@ def dispose_from_data_dir(
         raise AtRestError(f"no store at {db} — run setup first")
     if verify_archive and execute:
         raise AtRestError(
-            "dispose: --verify-archive verifies and exits — never "
-            "executes; drop --execute"
+            "dispose: --verify-archive verifies and exits — never executes; drop --execute"
         )
 
-    path = Path(policy_path) if policy_path is not None else (
-        data_dir / RETENTION_POLICY_FILENAME
-    )
+    path = Path(policy_path) if policy_path is not None else (data_dir / RETENTION_POLICY_FILENAME)
     if not path.is_file():
         # Disposition never runs ungoverned, and explicit configuration is
         # never silently substituted: a missing policy (named or default)
@@ -724,12 +715,8 @@ def dispose_from_data_dir(
             if verify_archive:
                 # The read-only verify arm rides the same hold (STO-3's
                 # site list stays regenerable from grep StoreHold( src/).
-                return _verify_archive_model(
-                    store, archive_target, now=now
-                )
-            report = build_retention_report(
-                store, policy=policy, bench_id=bench_id, now=now
-            )
+                return _verify_archive_model(store, archive_target, now=now)
+            report = build_retention_report(store, policy=policy, bench_id=bench_id, now=now)
             rows = [{**row, "outcome": _classify(row)} for row in report["rows"]]
             # With a target the overdue archive rows become executable
             # (issue #199 §2.6); without one they keep ``blocked_archive``
@@ -778,8 +765,10 @@ def dispose_from_data_dir(
                 f"{counts[_UNRESOLVED]}, ungoverned {counts[_UNGOVERNED]}, "
                 f"not-yet-overdue {counts[_NOT_YET_OVERDUE]}"
             )
-            if any(counts[outcome] for outcome in
-                   (_HELD, _UNRESOLVED, _UNGOVERNED, _NOT_YET_OVERDUE, _SKIPPED)):
+            if any(
+                counts[outcome]
+                for outcome in (_HELD, _UNRESOLVED, _UNGOVERNED, _NOT_YET_OVERDUE, _SKIPPED)
+            ):
                 disclosures.append(
                     f"skipped rows by lane — {skip_lanes} (residual "
                     f"{counts[_SKIPPED]}): counted, never executed"
@@ -792,9 +781,9 @@ def dispose_from_data_dir(
             if archive_target is not None:
                 # Containment refuses in every mode (pure path
                 # arithmetic); creation happens on the execute path only.
-                archive_resolved = str(_resolve_archive_target(
-                    archive_target, data_dir, create=execute
-                ))
+                archive_resolved = str(
+                    _resolve_archive_target(archive_target, data_dir, create=execute)
+                )
             if not execute:
                 disclosures.append(
                     "dry run (no --execute): nothing was written — every "
@@ -822,7 +811,8 @@ def dispose_from_data_dir(
                 "artifacts_collected": None,
                 "archive_target": (
                     {"given": str(archive_target), "resolved": archive_resolved}
-                    if archive_target is not None else None
+                    if archive_target is not None
+                    else None
                 ),
                 "archive_objects_placed": None,
                 "archive_objects_deduped": None,
@@ -843,8 +833,10 @@ def dispose_from_data_dir(
             staged: list[dict[str, Any]] = []
             if archived_rows and archive_resolved is not None:
                 facts, archive_figures, row_bindings = _stage_archive_objects(
-                    store.connection, archived_rows,
-                    Path(archive_resolved), stage_hook,
+                    store.connection,
+                    archived_rows,
+                    Path(archive_resolved),
+                    stage_hook,
                 )
                 for row in archived_rows:
                     # The binding the STAGER verified at entry — never a
@@ -883,7 +875,8 @@ def dispose_from_data_dir(
                         "archive_objects_deduped": archive_figures["objects_deduped"],
                         "archive_bytes_copied": archive_figures["bytes_copied"],
                     }
-                    if archive_figures is not None else None
+                    if archive_figures is not None
+                    else None
                 ),
                 mid_hook=mid_transaction_hook,
             )
@@ -898,7 +891,9 @@ def dispose_from_data_dir(
                 # idempotency claim is measured, never implied by
                 # absence); `None` stays the dry-run placeholder only.
                 figures = archive_figures or {
-                    "objects_placed": 0, "objects_deduped": 0, "bytes_copied": 0,
+                    "objects_placed": 0,
+                    "objects_deduped": 0,
+                    "bytes_copied": 0,
                 }
                 model["archive_objects_placed"] = figures["objects_placed"]
                 model["archive_objects_deduped"] = figures["objects_deduped"]
@@ -918,9 +913,7 @@ def dispose_from_data_dir(
 def render_markdown(model: dict[str, Any]) -> str:
     """The operator markdown: execution posture, per-outcome counts, every
     row with its matched-rule identity and outcome, the disclosures."""
-    title = "BenchWeave disposition" + (
-        " (executed)" if model["executed"] else " (dry run)"
-    )
+    title = "BenchWeave disposition" + (" (executed)" if model["executed"] else " (dry run)")
     lines = [f"# {title}", f"generated_at: {model['generated_at']}"]
     policy = model["policy"]
     lines.append(f"policy: {policy['path']} (sha256 {policy['sha256'][:12]}…)")
@@ -946,7 +939,8 @@ def render_markdown(model: dict[str, Any]) -> str:
         figures = (
             f"{placed} placed, {model['archive_objects_deduped']} deduped, "
             f"{model['archive_bytes_copied']} bytes copied"
-            if placed is not None else "figures known at execution"
+            if placed is not None
+            else "figures known at execution"
         )
         lines.append(f"- archived: {counts.get('archived', 0)} ({figures})")
     lines.append(f"- blocked_review: {counts['blocked_review']}")
@@ -995,11 +989,13 @@ def render_verify_markdown(model: dict[str, Any]) -> str:
         "destinations (each row's recorded archive_destination):",
     ]
     lines.extend(f"- {d}" for d in model["destinations"])
-    lines.extend([
-        "",
-        f"- verified: {model['verified']}",
-        f"- clean: {model['clean']}",
-    ])
+    lines.extend(
+        [
+            "",
+            f"- verified: {model['verified']}",
+            f"- clean: {model['clean']}",
+        ]
+    )
     if model["drift"]:
         lines.append("- drift:")
         for item in model["drift"]:
@@ -1008,25 +1004,14 @@ def render_verify_markdown(model: dict[str, Any]) -> str:
                 f" ({item['archived_artifact_id']}) at {item['destination']}"
             )
     if model["skipped"]:
-        lines.append(
-            "- skipped (cannot be verified — counted, never silently"
-            " passed):"
-        )
+        lines.append("- skipped (cannot be verified — counted, never silently passed):")
         for item in model["skipped"]:
             artifact = item.get("archived_artifact_id", "-")
-            lines.append(
-                f"  - {item['disposition_id']} ({artifact}):"
-                f" {item['reason']}"
-            )
+            lines.append(f"  - {item['disposition_id']} ({artifact}): {item['reason']}")
     if model["orphans"]:
-        lines.append(
-            "- orphans (objects no trail row references — reported, never"
-            " deleted):"
-        )
+        lines.append("- orphans (objects no trail row references — reported, never deleted):")
         for item in model["orphans"]:
-            lines.append(
-                f"  - {item['artifact_id']} at {item['destination']}"
-            )
+            lines.append(f"  - {item['artifact_id']} at {item['destination']}")
     if not model["drift"] and not model["orphans"] and not model["skipped"]:
         lines.append("- no drift, no skips, no orphans")
     return "\n".join(lines)

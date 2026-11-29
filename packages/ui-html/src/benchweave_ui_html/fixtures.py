@@ -81,9 +81,7 @@ def text_input() -> TextInputData:
 def select() -> SelectData:
     """§E.1 ``select``: the canonical staged enum field over a closed
     three-option set."""
-    return SelectData(
-        label="Trigger mode", options=("auto", "normal", "single"), value="auto"
-    )
+    return SelectData(label="Trigger mode", options=("auto", "normal", "single"), value="auto")
 
 
 def select_fixed() -> SelectData:
@@ -123,9 +121,7 @@ def reading_without_state() -> ReadingData:
     """The §E.3 measured-role fixture: the plain tile, no state, no set line
     (the mutation control for ``data-bw-reading-state`` constructs the state
     dropped; this is the plain measured shape)."""
-    return ReadingData(
-        label="Supply voltage", severity="neutral", value="12.5", unit="V"
-    )
+    return ReadingData(label="Supply voltage", severity="neutral", value="12.5", unit="V")
 
 
 def alert_bubble() -> AlertBubbleData:
@@ -160,7 +156,7 @@ def data_table() -> TableData:
         headers=("Parameter", "Value", "Unit"),
         rows=(
             TableDataRow("obs-1", ("Supply voltage", "12.5", "V")),
-            TableDataRow("obs-2", ("Current",  "0.8", "A")),
+            TableDataRow("obs-2", ("Current", "0.8", "A")),
         ),
     )
 
@@ -230,8 +226,7 @@ def slots16_plot() -> ComposedPlot:
         title="Sixteen channels",
         description="Sixteen declared channels, all visible.",
         traces=tuple(
-            TraceSpec(f"ch-{index:02d}", "V", samples=(0.0, 1.0), acquired=2)
-            for index in range(16)
+            TraceSpec(f"ch-{index:02d}", "V", samples=(0.0, 1.0), acquired=2) for index in range(16)
         ),
         hints={},
     )
@@ -496,9 +491,7 @@ def provenance_plot() -> ComposedPlot:
 def _clk_states() -> tuple[LaneState, ...]:
     """1000 samples alternating fast enough that most drawn columns cover
     more than one transition (the glitch-mark fixture)."""
-    return cast(
-        tuple[LaneState, ...], tuple("10"[index % 2] for index in range(1000))
-    )
+    return cast(tuple[LaneState, ...], tuple("10"[index % 2] for index in range(1000)))
 
 
 def _data_states() -> tuple[LaneState, ...]:
@@ -550,9 +543,7 @@ def digital_lanes() -> ComposedLanes:
                     4,
                     "channel",
                     "aux",
-                    states=cast(
-                        tuple[LaneState, ...], tuple("0" for _ in range(1000))
-                    ),
+                    states=cast(tuple[LaneState, ...], tuple("0" for _ in range(1000))),
                     hidden=True,
                 ),
                 LaneSpec(5, "decoder", "CRC · poly 0x31", source_channel="clk"),

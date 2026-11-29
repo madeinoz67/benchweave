@@ -130,8 +130,7 @@ def parse_junit(path: Path) -> tuple[set[str], set[str]]:
         ran.add(node)
     if not ran:
         raise FailClosed(
-            f"junit at {path} collected zero testcases — a collector crash "
-            "must never read as green"
+            f"junit at {path} collected zero testcases — a collector crash must never read as green"
         )
     return ran, failed
 
@@ -155,13 +154,10 @@ def _reject_duplicates(pairs: list[tuple[str, object]]) -> dict[str, object]:
 def load_manifest(path: Path) -> dict[str, dict[str, str]]:
     """Read the manifest, refusing anything not shaped like ours (fail closed)."""
     try:
-        data = json.loads(
-            path.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicates
-        )
+        data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_reject_duplicates)
     except FileNotFoundError:
         raise FailClosed(
-            f"manifest absent at {path} — the baseline cannot be checked "
-            "without it"
+            f"manifest absent at {path} — the baseline cannot be checked without it"
         ) from None
     except UnicodeDecodeError as exc:
         # A Windows editor saving the manifest as UTF-16 lands here; an
@@ -183,18 +179,14 @@ def load_manifest(path: Path) -> dict[str, dict[str, str]]:
     for row_id, row in rows.items():
         if not isinstance(row, dict) or row.get("kind") not in KINDS:
             raise FailClosed(
-                f"bad row shape for {row_id}: kind must be one of {KINDS} "
-                "with a non-empty reason"
+                f"bad row shape for {row_id}: kind must be one of {KINDS} with a non-empty reason"
             )
         if not isinstance(row.get("reason"), str) or not row["reason"].strip():
-            raise FailClosed(f"bad row shape for {row_id}: reason must be a "
-                             "non-empty string")
+            raise FailClosed(f"bad row shape for {row_id}: reason must be a non-empty string")
     return rows
 
 
-def compare(
-    ran: set[str], failed: set[str], rows: dict[str, dict[str, str]]
-) -> list[str]:
+def compare(ran: set[str], failed: set[str], rows: dict[str, dict[str, str]]) -> list[str]:
     """Diff one lane's run against the manifest. Returns problem lines.
 
     Pure function: exit-code mapping and printing live in :func:`main`.
@@ -219,20 +211,24 @@ def compare(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--junit", type=Path, required=True,
-                        help="the lane's junitxml artifact to compare")
-    parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST,
-                        help="manifest path override (default: "
-                             "tests/windows_expected_failures.json)")
-    parser.add_argument("--lane", default="windows",
-                        help="lane name for messages (windows | windows-full)")
+    parser.add_argument(
+        "--junit", type=Path, required=True, help="the lane's junitxml artifact to compare"
+    )
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=DEFAULT_MANIFEST,
+        help="manifest path override (default: tests/windows_expected_failures.json)",
+    )
+    parser.add_argument(
+        "--lane", default="windows", help="lane name for messages (windows | windows-full)"
+    )
     args = parser.parse_args(argv)
     try:
         rows = load_manifest(args.manifest)
         ran, failed = parse_junit(args.junit)
     except FailClosed as exc:
-        print(f"windows-expected-failures [{args.lane}]: FAIL-CLOSED — {exc}",
-              file=sys.stderr)
+        print(f"windows-expected-failures [{args.lane}]: FAIL-CLOSED — {exc}", file=sys.stderr)
         return 2
     strict_rows = sum(1 for row in rows.values() if row["kind"] == "strict")
     nonstrict_rows = len(rows) - strict_rows

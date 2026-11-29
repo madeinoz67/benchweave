@@ -9,6 +9,7 @@ only consumer of the committed test keys), so the keyless dev loop
 (``publish_dev``) can import this module alone and never transitively load
 ``cryptography``.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -110,8 +111,12 @@ def _device_target(model: str, descriptor_id: str) -> dict[str, Any]:
 
 
 def _dep(registry_id: str, package_id: str, sha: str) -> dict[str, Any]:
-    return {"registry_id": registry_id, "package_id": package_id, "version": "1.0.0",
-            "manifest_sha256": sha}
+    return {
+        "registry_id": registry_id,
+        "package_id": package_id,
+        "version": "1.0.0",
+        "manifest_sha256": sha,
+    }
 
 
 def _manifest(
@@ -145,9 +150,7 @@ def _manifest(
             "adapter_api_versions": ["0.1.0"] if impl else [],
             "stg_versions": ["1.5"],
             "runtimes": (
-                [{"os": "macos", "architecture": "arm64", "python_version": "3.13"}]
-                if impl
-                else []
+                [{"os": "macos", "architecture": "arm64", "python_version": "3.13"}] if impl else []
             ),
             "host_provider_ids": [],
         },
@@ -240,10 +243,11 @@ def _skill_member() -> tuple[str, bytes]:
 def _impl_extras() -> list[tuple[str, bytes]]:
     return [
         ("sbom.json", _canonical({"sbom_version": "1", "components": []})),
-        ("build-provenance.json",
-         _canonical({"inputs": [], "toolchain": "fixture", "output": "payload.zip"})),
-        ("dependency-lock.json",
-         _canonical({"lock_version": "py-fixture", "dependencies": []})),
+        (
+            "build-provenance.json",
+            _canonical({"inputs": [], "toolchain": "fixture", "output": "payload.zip"}),
+        ),
+        ("dependency-lock.json", _canonical({"lock_version": "py-fixture", "dependencies": []})),
     ]
 
 

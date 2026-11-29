@@ -79,49 +79,84 @@ ROUTE_CASES: list[tuple[str, str, int, Any]] = [
     # returns the original run without a second enqueue — starting a second
     # run on the same binding would trip the coordinator's binding-level
     # duplicate rejection in the worker thread.
-    ("post", f"/v1/benches/{BENCH}/runs", 202, {
-        "request_id": "req-voltage-check-1",
-        "binding_ref": BINDING_REF,
-        "expected_generation": 2,
-        "lease_id": None,
-    }),
+    (
+        "post",
+        f"/v1/benches/{BENCH}/runs",
+        202,
+        {
+            "request_id": "req-voltage-check-1",
+            "binding_ref": BINDING_REF,
+            "expected_generation": 2,
+            "lease_id": None,
+        },
+    ),
     ("get", "/v1/runs/{run_id}", 200, None),  # run_get
     ("get", "/v1/requests/{request_id}", 200, None),  # run_find
-    ("post", "/v1/runs/{run_id}/cancellations", 200, {
-        "request_id": "req-matrix-cancel",
-        "reason": "operator",
-    }),
-    ("post", f"/v1/benches/{BENCH}/leases", 201, {
-        "request_id": "req-matrix-lease",
-        "expected_generation": 2,
-        "duration_ms": 60000,
-    }),
-    ("post", "/v1/leases/{lease_id}/renewals", 200, {
-        "request_id": "req-matrix-renew",
-        "sequence": "{lease_sequence}",
-        "duration_ms": 60000,
-    }),
-    ("post", "/v1/leases/{lease_id}/releases", 200, {
-        "request_id": "req-matrix-release",
-        "reason": "done",
-    }),
+    (
+        "post",
+        "/v1/runs/{run_id}/cancellations",
+        200,
+        {
+            "request_id": "req-matrix-cancel",
+            "reason": "operator",
+        },
+    ),
+    (
+        "post",
+        f"/v1/benches/{BENCH}/leases",
+        201,
+        {
+            "request_id": "req-matrix-lease",
+            "expected_generation": 2,
+            "duration_ms": 60000,
+        },
+    ),
+    (
+        "post",
+        "/v1/leases/{lease_id}/renewals",
+        200,
+        {
+            "request_id": "req-matrix-renew",
+            "sequence": "{lease_sequence}",
+            "duration_ms": 60000,
+        },
+    ),
+    (
+        "post",
+        "/v1/leases/{lease_id}/releases",
+        200,
+        {
+            "request_id": "req-matrix-release",
+            "reason": "done",
+        },
+    ),
     ("get", f"/v1/benches/{BENCH}/events?after=&limit=10", 200, None),  # events_get
     ("get", "/v1/evidence/{evidence_id}", 200, None),  # evidence_get
     ("get", "/v1/artifacts/{artifact_id}/chunks?offset=0&length=64", 200, None),
-    ("post", "/v1/admin/changes", 201, {
-        "request_id": "req-matrix-change",
-        "bench_id": BENCH,
-        "kind": "trip_reset",
-        "target_ref": TARGET_REF,
-        "expected_generation": 2,
-        "reason": "matrix submit",
-    }),
-    ("post", "/v1/admin/changes/{change_id}/apply", 200, {
-        "request_id": "req-matrix-apply",
-        "expected_generation": 2,
-        "approval_ref": "{approval_ref}",
-        "approver_token": "{approver_token}",
-    }),
+    (
+        "post",
+        "/v1/admin/changes",
+        201,
+        {
+            "request_id": "req-matrix-change",
+            "bench_id": BENCH,
+            "kind": "trip_reset",
+            "target_ref": TARGET_REF,
+            "expected_generation": 2,
+            "reason": "matrix submit",
+        },
+    ),
+    (
+        "post",
+        "/v1/admin/changes/{change_id}/apply",
+        200,
+        {
+            "request_id": "req-matrix-apply",
+            "expected_generation": 2,
+            "approval_ref": "{approval_ref}",
+            "approver_token": "{approver_token}",
+        },
+    ),
     ("get", "/v1/admin/changes/{change_id}", 200, None),  # change_get
 ]
 
@@ -260,9 +295,7 @@ def gateway(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespac
                 "request_id": "req-task9-apply",
                 "expected_generation": 1,
                 "approval_ref": _store_approval(content, setup_change, 1),
-                "approver_token": _token(
-                    "approver-9", {"stg:admin"}, audience="gateway-admin"
-                ),
+                "approver_token": _token("approver-9", {"stg:admin"}, audience="gateway-admin"),
             },
         )
         assert applied.status_code == 200, applied.text
@@ -284,16 +317,12 @@ def gateway(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespac
         assert second.status_code == 201, second.text
         filled["change_id"] = second.json()["data"]["change_id"]
         filled["approval_ref"] = _store_approval(content, filled["change_id"], 2)
-        filled["approver_token"] = _token(
-            "approver-9", {"stg:admin"}, audience="gateway-admin"
-        )
+        filled["approver_token"] = _token("approver-9", {"stg:admin"}, audience="gateway-admin")
 
         yield SimpleNamespace(
             client=client,
             admin_headers=admin,
-            observe_headers={
-                "Authorization": f"Bearer {_token('watcher-9', {'stg:observe'})}"
-            },
+            observe_headers={"Authorization": f"Bearer {_token('watcher-9', {'stg:observe'})}"},
             filled=filled,
         )
     store.close()
@@ -315,9 +344,7 @@ def test_route_status_shapes(
     ids = gateway.filled
     resolved = path.format(**ids)
     payload = _fill(body, ids)
-    resp = gateway.client.request(
-        method, resolved, headers=gateway.admin_headers, json=payload
-    )
+    resp = gateway.client.request(method, resolved, headers=gateway.admin_headers, json=payload)
     assert resp.status_code == expected_status, resp.text
     if resp.status_code < 400:
         assert resp.json()["ok"] is True
@@ -354,9 +381,7 @@ def test_wrong_audience_token_is_403_forbidden(gateway: SimpleNamespace) -> None
 
 
 def test_observe_token_on_admin_is_403_forbidden(gateway: SimpleNamespace) -> None:
-    resp = gateway.client.get(
-        "/v1/admin/changes/x", headers=gateway.observe_headers
-    )
+    resp = gateway.client.get("/v1/admin/changes/x", headers=gateway.observe_headers)
     assert resp.status_code == 403
     assert resp.json()["error"]["code"] == "forbidden"
 
@@ -381,9 +406,7 @@ def test_negative_query_params_are_clamped_not_rejected(
     """REST-layer clamps mirror Task 8's MCP clamps: floor limit at 1 (SQLite
     reads ``LIMIT < 0`` as UNLIMITED), floor artifact length at 1, and a
     non-integer limit is ``invalid_request`` — never a store-facing 500."""
-    floored = gateway.client.get(
-        "/v1/benches?limit=-5&cursor=", headers=gateway.admin_headers
-    )
+    floored = gateway.client.get("/v1/benches?limit=-5&cursor=", headers=gateway.admin_headers)
     assert floored.status_code == 200, floored.text
     page = floored.json()["data"]
     assert len(page["items"]) == 1  # two benches exist; the floor holds at 1
@@ -396,8 +419,6 @@ def test_negative_query_params_are_clamped_not_rejected(
     assert chunk.status_code == 200, chunk.text
     assert chunk.json()["data"]["bytes"] == 1
 
-    garbage = gateway.client.get(
-        "/v1/benches?limit=abc&cursor=", headers=gateway.admin_headers
-    )
+    garbage = gateway.client.get("/v1/benches?limit=abc&cursor=", headers=gateway.admin_headers)
     assert garbage.status_code == 400
     assert garbage.json()["error"]["code"] == "invalid_request"

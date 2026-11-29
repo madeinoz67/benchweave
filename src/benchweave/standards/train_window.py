@@ -62,8 +62,10 @@ ANCHOR_MARKER = "train_window:g5-sync-completion-anchor"
 module path contains this literal. The test file pins the same literal; a
 needle move without the test's copy strands every scratch anchor loudly."""
 
+
 class TrainWindowError(ValueError):
     """A bump outran its predecessor's SDK leg (prefixed, machine-matchable)."""
+
 
 @dataclass(frozen=True)
 class BumpEntry:
@@ -90,9 +92,7 @@ def sync_completion_violations(
     """
 
     messages: list[str] = []
-    for entry in sorted(
-        entries, key=lambda item: (item.standard, item.version, item.commit)
-    ):
+    for entry in sorted(entries, key=lambda item: (item.standard, item.version, item.commit)):
         if (entry.standard, entry.predecessor) not in carried_at(entry.commit):
             messages.append(
                 f"train_window_violation: {entry.standard} "
@@ -151,9 +151,7 @@ def check_train_windows(root: Path) -> tuple[str, ...]:
     Raises on violation. The lock read is lazy: a tree with no judged bumps
     never touches the submodule."""
 
-    violations = sync_completion_violations(
-        collect_bump_entries(root), _carried_at(root)
-    )
+    violations = sync_completion_violations(collect_bump_entries(root), _carried_at(root))
     if violations:
         raise TrainWindowError("; ".join(violations))
     return violations
@@ -232,9 +230,7 @@ def _landing(root: Path) -> tuple[dict[str, list[tuple[int, str, str, bool]]], i
             match = _VERSION_PATH.match(path)
             if match:
                 pairs.add((match.group(1), match.group(2)))
-        is_reset_class = len({standard for standard, _ in pairs}) >= (
-            RESET_CLASS_STANDARD_COUNT
-        )
+        is_reset_class = len({standard for standard, _ in pairs}) >= (RESET_CLASS_STANDARD_COUNT)
         for key in sorted(pairs, key=lambda key_: (key_[0], _version_key(key_[1]))):
             if key not in landed or (block.timestamp, is_reset_class) < (
                 landed[key][0],
@@ -247,9 +243,7 @@ def _landing(root: Path) -> tuple[dict[str, list[tuple[int, str, str, bool]]], i
         landed.items(),
         key=lambda item: (item[1][0], item[0][0], _version_key(item[0][1])),
     ):
-        landing.setdefault(standard, []).append(
-            (timestamp, commit, version, exempt)
-        )
+        landing.setdefault(standard, []).append((timestamp, commit, version, exempt))
     return landing, anchor
 
 
@@ -366,9 +360,7 @@ def _split_log(raw: str) -> list[_LogBlock]:
                 blocks.append(current)
             current = _LogBlock(int(header[0]), header[1].strip(), ())
         elif current is not None:
-            current = _LogBlock(
-                current.timestamp, current.commit, (*current.paths, line)
-            )
+            current = _LogBlock(current.timestamp, current.commit, (*current.paths, line))
     if current is not None:
         blocks.append(current)
     return blocks

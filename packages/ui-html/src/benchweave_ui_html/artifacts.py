@@ -84,9 +84,7 @@ TOKENS_CSS = _STYLES_DIR / "tokens.css"
 GLOBALS_CSS = _STYLES_DIR / "globals.css"
 
 #: Geometry element names for icon/sequence structure assertions.
-_GEOMETRY_TAGS = frozenset(
-    {"circle", "ellipse", "line", "path", "polygon", "polyline", "rect"}
-)
+_GEOMETRY_TAGS = frozenset({"circle", "ellipse", "line", "path", "polygon", "polyline", "rect"})
 
 _KEYS_BY_SLUG: dict[str, tuple[str, ...]] = {table.slug: table.keys for table in MANIFEST}
 
@@ -183,9 +181,7 @@ def _component_factory(key: str) -> ComponentRenderArtifact:
     renderer = _COMPONENT_RENDERERS.get(key)
     if renderer is None:
         if key in _PENDING_COMPONENTS:
-            raise NotImplementedError(
-                f"§E.1 component {key!r} renders with a later G1b slice"
-            )
+            raise NotImplementedError(f"§E.1 component {key!r} renders with a later G1b slice")
         raise KeyError(f"§E.1 component {key!r} has no canonical renderer")
     return ComponentRenderArtifact(key, renderer)
 
@@ -230,33 +226,25 @@ class RefusalRenderArtifact:
         # echo alone cannot detect enum drift (a scratch row would
         # render-and-pass).
         if data.severity not in _SEVERITY_KEYS:
-            messages.append(
-                f"severity {data.severity!r} is not a §B.1 severity key"
-            )
+            messages.append(f"severity {data.severity!r} is not a §B.1 severity key")
         if rendered.root_tag != "aside":
             messages.append(f"root element: expected <aside>, got <{rendered.root_tag}>")
         if not any(
-            element.attrs.get("data-bw-refusal-code") == data.code
-            for element in rendered.elements
+            element.attrs.get("data-bw-refusal-code") == data.code for element in rendered.elements
         ):
             messages.append(f"data-bw-refusal-code={data.code} not rendered")
         if not any(
-            element.attrs.get("data-severity") == data.severity
-            for element in rendered.elements
+            element.attrs.get("data-severity") == data.severity for element in rendered.elements
         ):
             messages.append(f"severity {data.severity} not rendered on data-severity")
-        if data.what_happened not in rendered.texts_of_elements(
-            class_hook="bw-refusal__what"
-        ):
+        if data.what_happened not in rendered.texts_of_elements(class_hook="bw-refusal__what"):
             messages.append("what-happened text not rendered in its element")
         if not any(
             element.attrs.get("data-bw-sent-status") == data.sent_status
             for element in rendered.elements
         ):
             messages.append(f"sent status {data.sent_status} not rendered")
-        if data.operator_action not in rendered.texts_of_elements(
-            class_hook="bw-refusal__action"
-        ):
+        if data.operator_action not in rendered.texts_of_elements(class_hook="bw-refusal__action"):
             messages.append("operator-action text not rendered in its element")
         # A-F3 fold: the same inline-style visibility guard over the
         # refusal bubble — a hidden bubble with all fields present is
@@ -354,9 +342,7 @@ class SeverityRowArtifact:
         messages: list[str] = []
         if rendered.root_tag != "aside":
             messages.append(f"root element: expected <aside>, got <{rendered.root_tag}>")
-        if not any(
-            element.attrs.get("data-severity") == severity for element in rendered.elements
-        ):
+        if not any(element.attrs.get("data-severity") == severity for element in rendered.elements):
             messages.append(f"data-severity={severity} not rendered")
         if not rendered.explicit_role(live_region):
             messages.append(f"live region role={live_region} not rendered")
@@ -366,9 +352,7 @@ class SeverityRowArtifact:
         if dismissal == "dismissible" and not has_dismiss:
             messages.append("dismiss affordance missing for a dismissible severity")
         if dismissal != "dismissible" and has_dismiss:
-            messages.append(
-                f"dismiss affordance rendered for dismissal class {dismissal!r}"
-            )
+            messages.append(f"dismiss affordance rendered for dismissal class {dismissal!r}")
         if meaning not in rendered.text_content:
             messages.append("the severity's Meaning cell text is not rendered")
         return messages
@@ -438,8 +422,7 @@ class StateRowArtifact:
         rendered = RenderedComponent(html)
         messages: list[str] = []
         if not any(
-            element.attrs.get("data-bw-reading-state") == state
-            for element in rendered.elements
+            element.attrs.get("data-bw-reading-state") == state for element in rendered.elements
         ):
             messages.append(f"data-bw-reading-state={state} not rendered on the tile")
         state_texts = rendered.texts_of_elements(class_hook="bw-reading__state")
@@ -489,21 +472,15 @@ class TriadRowArtifact:
         elif role == "set":
             html = partials.render_reading(fixtures.reading())
             rendered = RenderedComponent(html)
-            set_texts = [
-                text
-                for text in rendered.texts_of_elements(class_hook="bw-reading__set")
-            ]
+            set_texts = [text for text in rendered.texts_of_elements(class_hook="bw-reading__set")]
             if not set_texts:
                 messages.append("the canonical set line does not render (bw-reading__set)")
             for text in set_texts:
                 element_ok = text.startswith("Set ") and text.endswith(" V")
                 if not element_ok:
-                    messages.append(
-                        f"set labelling must be 'Set {{value}} {{unit}}', got {text!r}"
-                    )
+                    messages.append(f"set labelling must be 'Set {{value}} {{unit}}', got {text!r}")
             if not any(
-                element.attrs.get("data-bw-reading-role") == "set"
-                for element in rendered.elements
+                element.attrs.get("data-bw-reading-role") == "set" for element in rendered.elements
             ):
                 messages.append("the set line does not carry data-bw-reading-role=set")
             if "Staged" in rendered.text_content:
@@ -590,9 +567,7 @@ class SequencePartialArtifact:
 
     def satisfies(self, row: Row) -> list[str]:
         key = literal(row.cells[0])
-        html, failure = _render_or_fail(
-            lambda: partials.render_sequence(key), f"sequence:{key}"
-        )
+        html, failure = _render_or_fail(lambda: partials.render_sequence(key), f"sequence:{key}")
         if failure is not None or html is None:
             return [failure] if failure else ["render produced nothing"]
         rendered = RenderedComponent(html)
@@ -616,9 +591,7 @@ class SequencePartialArtifact:
                 None,
             )
             if dasharray != "4 4":
-                messages.append(
-                    f"dash-2 must be equal on/off segments (4 4), got {dasharray!r}"
-                )
+                messages.append(f"dash-2 must be equal on/off segments (4 4), got {dasharray!r}")
         else:
             if rendered.root_tag == "line":
                 messages.append("a symbol must be a filled geometry, not a line")
@@ -668,10 +641,12 @@ class TokenPairArtifact:
             if not message.startswith("themes.css")
         ]
         pinned = set(_KEYS_BY_SLUG["a-1-colour-palette"])
-        extras = [f"themes.css light token {t} is not contract-pinned"
-                  for t in light if t not in pinned]
-        extras += [f"themes.css dark token {t} is not contract-pinned"
-                   for t in dark if t not in pinned]
+        extras = [
+            f"themes.css light token {t} is not contract-pinned" for t in light if t not in pinned
+        ]
+        extras += [
+            f"themes.css dark token {t} is not contract-pinned" for t in dark if t not in pinned
+        ]
         return scoped + extras
 
 
@@ -697,9 +672,7 @@ class TokenValueArtifact:
         self._tokens_text = tokens_text
 
     def satisfies(self, row: Row) -> list[str]:
-        tokens_css = (
-            self._tokens_text if self._tokens_text is not None else _read_css(TOKENS_CSS)
-        )
+        tokens_css = self._tokens_text if self._tokens_text is not None else _read_css(TOKENS_CSS)
         if tokens_css is None:
             return [
                 "tokens.css unreadable at "
@@ -716,8 +689,7 @@ class TokenValueArtifact:
         family_extras: list[str] = []
         for token in root:
             family = next(
-                (slug for prefix, slug in _TOKEN_FAMILY_SLUGS.items()
-                 if token.startswith(prefix)),
+                (slug for prefix, slug in _TOKEN_FAMILY_SLUGS.items() if token.startswith(prefix)),
                 None,
             )
             if family == row.table_slug and token not in pinned:
@@ -731,9 +703,7 @@ class TokenValueArtifact:
 
 def _legend_rows(rendered: RenderedComponent) -> list[Element]:
     """The legend rows: elements carrying ``data-bw-series-slot``."""
-    return [
-        element for element in rendered.elements if "data-bw-series-slot" in element.attrs
-    ]
+    return [element for element in rendered.elements if "data-bw-series-slot" in element.attrs]
 
 
 def _legend_row_for(rendered: RenderedComponent, channel: str) -> Element | None:
@@ -800,16 +770,12 @@ class HintRowArtifact:
         hint = literal(row.cells[0])
         messages: list[str] = []
         if hint == 'color_role: "accent"':
-            loses = RenderedComponent(
-                partials.render_plot(fixtures.hint_accent_loses_plot())
-            )
+            loses = RenderedComponent(partials.render_plot(fixtures.hint_accent_loses_plot()))
             alpha, beta = (_legend_row_for(loses, c) for c in ("alpha", "beta"))
             if alpha is None or beta is None:
                 return ["the accent fixture did not render its legend rows"]
             if alpha.attrs.get("data-bw-resolved-series") != EMPHASIS_SERIES:
-                messages.append(
-                    f"pass-1 slot 1 must keep the emphasis default {EMPHASIS_SERIES}"
-                )
+                messages.append(f"pass-1 slot 1 must keep the emphasis default {EMPHASIS_SERIES}")
             if beta.attrs.get("data-bw-resolved-series") != "--bw-series-2":
                 messages.append(
                     "an accent hint on a non-slot-1 trace must lose silently to "
@@ -825,9 +791,7 @@ class HintRowArtifact:
                     "hint in trace order must win the emphasis colour"
                 )
             if gamma_w.attrs.get("data-bw-resolved-series") != "--bw-series-3":
-                messages.append(
-                    "a later accent hint must revert to its slot colour"
-                )
+                messages.append("a later accent hint must revert to its slot colour")
             # The M2 corner: the accent-hinted channel DECLARED BEFORE the
             # slot-1 channel — slots come from the bytewise sort, so slot 1
             # still claims and the accent reverts (declaration order cannot
@@ -842,8 +806,7 @@ class HintRowArtifact:
             else:
                 if alpha_c.attrs.get("data-bw-resolved-series") != EMPHASIS_SERIES:
                     messages.append(
-                        "the bytewise slot-1 trace keeps series-1 regardless of "
-                        "declaration order"
+                        "the bytewise slot-1 trace keeps series-1 regardless of declaration order"
                     )
                 if beta_c.attrs.get("data-bw-resolved-series") != "--bw-series-2":
                     messages.append(
@@ -884,9 +847,10 @@ class HintRowArtifact:
                 messages.append("the hidden channel's legend row must carry data-hidden")
             if beta.attrs.get("data-bw-series-slot") != "2":
                 messages.append("a hidden channel's SLOT never moves")
-            if alpha.attrs.get("data-bw-series-slot") != "1" or gamma.attrs.get(
-                "data-bw-series-slot"
-            ) != "3":
+            if (
+                alpha.attrs.get("data-bw-series-slot") != "1"
+                or gamma.attrs.get("data-bw-series-slot") != "3"
+            ):
                 messages.append("hiding a channel must not restyle its siblings")
             if gamma.attrs.get("data-bw-resolved-series") != "--bw-series-3":
                 messages.append("sibling colours resolve over the full declared set")
@@ -989,9 +953,7 @@ def _check_refusal(row: Row) -> list[str]:
     legend is listing, not drawing (matching the TS behavior)."""
     messages: list[str] = []
     refusal = RenderedComponent(partials.render_plot(fixtures.three_unit_refusal_plot()))
-    if not any(
-        "bw-plot__refusal" in element.class_tokens for element in refusal.elements
-    ):
+    if not any("bw-plot__refusal" in element.class_tokens for element in refusal.elements):
         messages.append("the >2-unit refusal must render its refusal note")
     if not refusal.explicit_role("status"):
         messages.append("the refusal note is a role=status live region")
@@ -1005,9 +967,7 @@ def _check_refusal(row: Row) -> list[str]:
         messages.append("the listed rows carry their series slot")
     if any("data-bw-axis" in element.attrs for element in refusal.elements):
         messages.append("no trace binds to an axis on refusal (nothing is drawn)")
-    canvas = next(
-        (e for e in refusal.elements if "bw-plot__canvas" in e.class_tokens), None
-    )
+    canvas = next((e for e in refusal.elements if "bw-plot__canvas" in e.class_tokens), None)
     if canvas is None:
         messages.append("the canvas element must render")
     elif refusal._element_texts[refusal.elements.index(canvas)].strip():
@@ -1051,12 +1011,8 @@ def _check_ref_neutrality(row: Row) -> list[str]:
 
 def _check_ref_distinctness(row: Row) -> list[str]:
     rendered = RenderedComponent(partials.render_plot(fixtures.reference_line_plot()))
-    ref = next(
-        (e for e in rendered.elements if "data-bw-ref-line" in e.attrs), None
-    )
-    threshold = next(
-        (e for e in rendered.elements if "data-bw-threshold" in e.attrs), None
-    )
+    ref = next((e for e in rendered.elements if "data-bw-ref-line" in e.attrs), None)
+    threshold = next((e for e in rendered.elements if "data-bw-threshold" in e.attrs), None)
     if ref is None or threshold is None:
         return ["the distinctness fixture needs both a reference line and a threshold"]
     if ref.attrs.get("data-bw-ref-colour") == threshold.attrs.get("data-bw-ref-colour"):
@@ -1068,9 +1024,7 @@ def _check_ref_distinctness(row: Row) -> list[str]:
 
 def _check_ref_carrier(row: Row) -> list[str]:
     messages: list[str] = []
-    rendered = RenderedComponent(
-        partials.render_plot(fixtures.reference_line_hidden_target_plot())
-    )
+    rendered = RenderedComponent(partials.render_plot(fixtures.reference_line_hidden_target_plot()))
     ref = next((e for e in rendered.elements if "data-bw-ref-line" in e.attrs), None)
     if ref is None:
         return ["a reference line whose targets are all hidden must still render"]
@@ -1085,23 +1039,12 @@ def _check_ref_carrier(row: Row) -> list[str]:
 
 def _check_acquisition_when(row: Row) -> list[str]:
     messages: list[str] = []
-    required = RenderedComponent(
-        partials.render_plot(fixtures.acquisition_decimated_plot())
-    )
-    if not any(
-        "bw-plot__acquisition" in element.class_tokens for element in required.elements
-    ):
+    required = RenderedComponent(partials.render_plot(fixtures.acquisition_decimated_plot()))
+    if not any("bw-plot__acquisition" in element.class_tokens for element in required.elements):
         messages.append("a visible decimated trace MUST disclose")
-    not_required = RenderedComponent(
-        partials.render_plot(fixtures.acquisition_not_required_plot())
-    )
-    if any(
-        "bw-plot__acquisition" in element.class_tokens
-        for element in not_required.elements
-    ):
-        messages.append(
-            "presentation-hidden traces draw nothing, so they disclose nothing"
-        )
+    not_required = RenderedComponent(partials.render_plot(fixtures.acquisition_not_required_plot()))
+    if any("bw-plot__acquisition" in element.class_tokens for element in not_required.elements):
+        messages.append("presentation-hidden traces draw nothing, so they disclose nothing")
     return messages
 
 
@@ -1112,9 +1055,7 @@ def _check_acquisition_placement(row: Row) -> list[str]:
         return ["the disclosure renders as visible text"]
     if not all("data-bw-acquisition" in e.attrs for e in lines):
         return ["the disclosure carries the data-bw-acquisition attribute"]
-    canvas = next(
-        (e for e in rendered.elements if "bw-plot__canvas" in e.class_tokens), None
-    )
+    canvas = next((e for e in rendered.elements if "bw-plot__canvas" in e.class_tokens), None)
     if canvas is None:
         return ["the canvas element must render"]
     # The canvas is the EMPTY hydrate target — nothing renders inside it, so
@@ -1237,9 +1178,7 @@ def _lane_rows(rendered: RenderedComponent) -> list[Element]:
 
 
 def _segments(rendered: RenderedComponent) -> list[Element]:
-    return [
-        element for element in rendered.elements if "data-bw-state-kind" in element.attrs
-    ]
+    return [element for element in rendered.elements if "data-bw-state-kind" in element.attrs]
 
 
 def _check_lane_layout(key: str) -> Callable[[Row], list[str]]:
@@ -1247,10 +1186,7 @@ def _check_lane_layout(key: str) -> Callable[[Row], list[str]]:
         rendered = RenderedComponent(partials.render_lanes(fixtures.digital_lanes()))
         messages: list[str] = []
         if key == "Uniform bands":
-            heights = {
-                element.attrs.get("data-bw-band-height")
-                for element in _lane_rows(rendered)
-            }
+            heights = {element.attrs.get("data-bw-band-height") for element in _lane_rows(rendered)}
             if heights != {"1"}:
                 messages.append(
                     f"every drawn channel band carries the same height (identity is "
@@ -1283,34 +1219,23 @@ def _check_lane_layout(key: str) -> Callable[[Row], list[str]]:
                 messages.append("the hidden lane's aria-label must end with the wording")
             label_text = rendered.texts_of_elements(class_hook="bw-lanes__label")
             if not any("hidden" in text and "aux" in text for text in label_text):
-                messages.append(
-                    "a hidden lane keeps its label plus the hidden marker text"
-                )
+                messages.append("a hidden lane keeps its label plus the hidden marker text")
         elif key == "Hiding is disclosure":
             rows_in_order = _lane_rows(rendered)
             order = [str(e.attrs.get("data-bw-lane") or "") for e in rows_in_order]
             kinds = [str(e.attrs.get("data-bw-lane-kind") or "") for e in rows_in_order]
             if sorted(order, key=int) != [str(i) for i in range(6)]:
-                messages.append(
-                    "hiding is never a removal — every declared lane index stays"
-                )
+                messages.append("hiding is never a removal — every declared lane index stays")
             channel_group = [
-                int(n)
-                for n, k in zip(order, kinds, strict=True)
-                if k in ("channel", "group")
+                int(n) for n, k in zip(order, kinds, strict=True) if k in ("channel", "group")
             ]
-            decoder = [
-                int(n) for n, k in zip(order, kinds, strict=True) if k == "decoder"
-            ]
+            decoder = [int(n) for n, k in zip(order, kinds, strict=True) if k == "decoder"]
             if channel_group != sorted(channel_group) or decoder != sorted(decoder):
-                messages.append(
-                    f"lane rows keep declaration order within their band; got {order}"
-                )
+                messages.append(f"lane rows keep declaration order within their band; got {order}")
             if any(k == "decoder" for k in kinds[: len(channel_group)]):
                 messages.append("decoder rows render beneath the channel and bus rows")
             if not any(
-                (e.attrs.get("aria-label") or "").startswith("aux ")
-                for e in _lane_rows(rendered)
+                (e.attrs.get("aria-label") or "").startswith("aux ") for e in _lane_rows(rendered)
             ):
                 messages.append("the hidden marker names the lane")
         return messages
@@ -1363,9 +1288,7 @@ def _check_state_rendering(key: str) -> Callable[[Row], list[str]]:
         if key in ("1", "0", "x` and `z"):
             wanted = ["1"] if key == "1" else ["0"] if key == "0" else ["x", "z"]
             for state in wanted:
-                plain = [
-                    e for e in segments if e.attrs.get("data-bw-state") == state
-                ]
+                plain = [e for e in segments if e.attrs.get("data-bw-state") == state]
                 if not plain:
                     messages.append(f"a plain {state!r} segment must render")
                     continue
@@ -1377,19 +1300,13 @@ def _check_state_rendering(key: str) -> Callable[[Row], list[str]]:
             # The L3 fold: every emitted data-bw-state is a single value — the
             # old "pre→post" composite is gone, and each edge half carries its
             # own resolved kind.
-            composite = [
-                e
-                for e in segments
-                if "→" in str(e.attrs.get("data-bw-state") or "")
-            ]
+            composite = [e for e in segments if "→" in str(e.attrs.get("data-bw-state") or "")]
             if composite:
                 messages.append(
                     "an edge column renders two half-width single-value segments, "
                     "never a composite data-bw-state"
                 )
-            halves = [
-                e for e in segments if e.attrs.get("data-bw-half") in ("first", "second")
-            ]
+            halves = [e for e in segments if e.attrs.get("data-bw-half") in ("first", "second")]
             if not halves:
                 messages.append("the four-state fixture must exercise an edge column")
         elif key == "Monochrome discriminability":
@@ -1423,22 +1340,17 @@ def _check_groups_buses(key: str) -> Callable[[Row], list[str]]:
                     "its label and position"
                 )
         elif key == "Radix":
-            cells = [
-                e for e in rendered.elements if "data-bw-bus-value" in e.attrs
-            ]
+            cells = [e for e in rendered.elements if "data-bw-bus-value" in e.attrs]
             if not cells:
                 return ["the canonical bus renders no valued cells"]
             values = [e.attrs.get("data-bw-bus-value") for e in cells]
             if not all(
-                v is not None and len(v) == 1 and v[0] in "0123456789ABCDEF"
-                for v in values
+                v is not None and len(v) == 1 and v[0] in "0123456789ABCDEF" for v in values
             ):
                 messages.append(
                     f"hex default zero-pads to the group's bit width in nibbles; got {values}"
                 )
-            decimal = RenderedComponent(
-                partials.render_lanes(fixtures.bus_decimal_lanes())
-            )
+            decimal = RenderedComponent(partials.render_lanes(fixtures.bus_decimal_lanes()))
             decimal_values = [
                 e.attrs.get("data-bw-bus-value")
                 for e in decimal.elements
@@ -1449,9 +1361,7 @@ def _check_groups_buses(key: str) -> Callable[[Row], list[str]]:
             else:
                 messages.append("the decimal opt-in renders the decimal form")
         elif key == "Member order":
-            forward = RenderedComponent(
-                partials.render_lanes(fixtures.bus_member_order_lanes())
-            )
+            forward = RenderedComponent(partials.render_lanes(fixtures.bus_member_order_lanes()))
             swapped = RenderedComponent(
                 partials.render_lanes(fixtures.bus_member_order_lanes(swapped=True))
             )
@@ -1490,12 +1400,9 @@ def _check_groups_buses(key: str) -> Callable[[Row], list[str]]:
                 and "data-bw-bus-value" not in e.attrs
             ]
             if not unknown:
-                messages.append(
-                    "a member column not resolving stably renders the bus cell hatched"
-                )
+                messages.append("a member column not resolving stably renders the bus cell hatched")
             if any(
-                e.attrs.get("data-bw-state-kind") == "hatch"
-                and "data-bw-bus-value" in e.attrs
+                e.attrs.get("data-bw-state-kind") == "hatch" and "data-bw-bus-value" in e.attrs
                 for e in bus_cells
             ):
                 messages.append("never a fabricated number over a transition")
@@ -1529,9 +1436,7 @@ def _check_decimation(key: str) -> Callable[[Row], list[str]]:
                     f"{total} acquired transitions"
                 )
         elif key == "Glitch mark":
-            glitches = [
-                e for e in rendered.elements if "data-bw-glitch" in e.attrs
-            ]
+            glitches = [e for e in rendered.elements if "data-bw-glitch" in e.attrs]
             if not glitches:
                 messages.append(
                     "any column covering more than one transition renders the glitch mark"
@@ -1540,10 +1445,7 @@ def _check_decimation(key: str) -> Callable[[Row], list[str]]:
             segments = lane.segments
             if not (segments[0].first == 0 and segments[-1].last == len(states)):
                 messages.append("the drawn columns partition the acquired window")
-            elif any(
-                b.first != a.last
-                for a, b in zip(segments, segments[1:], strict=False)
-            ):
+            elif any(b.first != a.last for a, b in zip(segments, segments[1:], strict=False)):
                 messages.append("the drawn columns are contiguous (a partition)")
             elif len(segments) != 12:
                 messages.append(
@@ -1561,9 +1463,7 @@ def _check_time_axis(key: str) -> Callable[[Row], list[str]]:
         rendered = RenderedComponent(partials.render_lanes(composed))
         messages: list[str] = []
         if key == "Axis label":
-            axis = next(
-                (e for e in rendered.elements if "data-bw-axis-label" in e.attrs), None
-            )
+            axis = next((e for e in rendered.elements if "data-bw-axis-label" in e.attrs), None)
             if axis is None or axis.attrs.get("data-bw-axis-label") != "Capture time":
                 messages.append("the axis renders the host-supplied label")
             if axis is not None and axis.attrs.get("data-bw-axis-unit") != "s":
@@ -1581,9 +1481,7 @@ def _check_time_axis(key: str) -> Callable[[Row], list[str]]:
                 messages.append("the trigger renders at its time")
             elif "trigger" not in (rendered._element_texts[rendered.elements.index(triggers[0])]):
                 messages.append("the trigger marker is labelled 'trigger'")
-            null_render = RenderedComponent(
-                partials.render_lanes(fixtures.null_trigger_lanes())
-            )
+            null_render = RenderedComponent(partials.render_lanes(fixtures.null_trigger_lanes()))
             if any("data-bw-trigger" in e.attrs for e in null_render.elements):
                 messages.append("a null trigger renders no marker and fabricates no position")
         elif key == "Cursors":
@@ -1612,9 +1510,7 @@ def _check_decoder(key: str) -> Callable[[Row], list[str]]:
         composed = fixtures.digital_lanes()
         rendered = RenderedComponent(partials.render_lanes(composed))
         messages: list[str] = []
-        lane_positions = [
-            rendered.elements.index(e) for e in _lane_rows(rendered)
-        ]
+        lane_positions = [rendered.elements.index(e) for e in _lane_rows(rendered)]
         if key == "Span rendering":
             spans = [e for e in rendered.elements if "data-bw-span" in e.attrs]
             if len(spans) != 4:
@@ -1629,9 +1525,7 @@ def _check_decoder(key: str) -> Callable[[Row], list[str]]:
                 if end <= start:
                     messages.append("the drawn width clamps at the minimum mark")
             zero_width_starts = {"0.0", "0.0006"}
-            rendered_starts = {
-                str(span.attrs.get("data-bw-span-start")) for span in spans
-            }
+            rendered_starts = {str(span.attrs.get("data-bw-span-start")) for span in spans}
             if not zero_width_starts <= rendered_starts:
                 messages.append(
                     "a zero-width [t, t) event renders the minimum mark — including "
@@ -1647,9 +1541,7 @@ def _check_decoder(key: str) -> Callable[[Row], list[str]]:
                     if e.attrs.get("data-bw-lane-kind") in ("channel", "group")
                 )
                 if rendered.elements.index(decoder_rows[0]) < last_channelish:
-                    messages.append(
-                        "decoder lanes render BENEATH the channel and bus rows"
-                    )
+                    messages.append("decoder lanes render BENEATH the channel and bus rows")
         elif key == "Payload":
             payloads = rendered.texts_of_elements(class_hook="bw-lanes__payload")
             for expected in ("0x55", "0xAA", "0x00"):
@@ -1658,29 +1550,19 @@ def _check_decoder(key: str) -> Callable[[Row], list[str]]:
         elif key == "Disclosure":
             labels = rendered.texts_of_elements(class_hook="bw-lanes__label")
             if not any("UART-REF · 115200 8N1" in text for text in labels):
-                messages.append(
-                    "the row's label names the decoder and its settings verbatim"
-                )
+                messages.append("the row's label names the decoder and its settings verbatim")
         elif key == "Never orphan":
             hidden_source = RenderedComponent(
                 partials.render_lanes(fixtures.hidden_source_decoder_lanes())
             )
             if any("data-bw-span" in e.attrs for e in hidden_source.elements):
-                messages.append(
-                    "an event whose source channel is hidden does NOT render"
-                )
-            waiting = [
-                e for e in hidden_source.elements if "data-bw-waiting" in e.attrs
-            ]
+                messages.append("an event whose source channel is hidden does NOT render")
+            waiting = [e for e in hidden_source.elements if "data-bw-waiting" in e.attrs]
             if not waiting:
                 messages.append("the row discloses the wait visibly")
-            canonical_waiting = [
-                e for e in rendered.elements if "data-bw-waiting" in e.attrs
-            ]
+            canonical_waiting = [e for e in rendered.elements if "data-bw-waiting" in e.attrs]
             if not canonical_waiting:
-                messages.append(
-                    "a declared lane with NO events keeps the awaiting-render note"
-                )
+                messages.append("a declared lane with NO events keeps the awaiting-render note")
         return messages
 
     return check
@@ -1803,12 +1685,11 @@ def _check_r_energise(row: Row) -> list[str]:
         if compositions.attempt_fire(unarmed, "set-point") != compositions.Dispatched(
             "set-point", scene.staged_value
         ):
-            messages.append(
-                f"{name}: a set-point on a de-energised output applies in one action"
-            )
-        if "Confirm: Apply staged set-point" in RenderedComponent(
-            compositions.render_workbench(unarmed)
-        ).text_content:
+            messages.append(f"{name}: a set-point on a de-energised output applies in one action")
+        if (
+            "Confirm: Apply staged set-point"
+            in RenderedComponent(compositions.render_workbench(unarmed)).text_content
+        ):
             messages.append(
                 f"{name}: no confirm subtree renders for the de-energised set-point apply"
             )
@@ -1841,9 +1722,7 @@ def _check_r_deenergise(row: Row) -> list[str]:
             if compositions.attempt_fire(scene, "de-energise") != compositions.Dispatched(
                 "de-energise", None
             ):
-                messages.append(
-                    f"{name}/{guard_state}: the off action must dispatch in one action"
-                )
+                messages.append(f"{name}/{guard_state}: the off action must dispatch in one action")
             rendered = RenderedComponent(compositions.render_workbench(scene))
             if "Confirm: De-energise" in rendered.text_content:
                 messages.append(f"{name}/{guard_state}: the off action must never carry a confirm")
@@ -1879,8 +1758,7 @@ def _check_r_protect(row: Row) -> list[str]:
         (
             element
             for element in rendered.elements
-            if element.tag == "button"
-            and "Energise output" in _own_text_of(rendered, element)
+            if element.tag == "button" and "Energise output" in _own_text_of(rendered, element)
         ),
         None,
     )
@@ -1897,8 +1775,7 @@ def _check_r_protect(row: Row) -> list[str]:
         (
             element
             for element in rendered.elements
-            if element.tag == "button"
-            and "De-energise output" in _own_text_of(rendered, element)
+            if element.tag == "button" and "De-energise output" in _own_text_of(rendered, element)
         ),
         None,
     )
@@ -1929,16 +1806,13 @@ def _check_r_protect(row: Row) -> list[str]:
             messages.append("the ARMED confirm button itself must render disabled under the guard")
         if confirm.attrs.get("data-bw-disabled-reason") != "protection-active":
             messages.append("the armed confirm must carry protection-active")
-    if compositions.attempt_fire(guarded, "energise") != compositions.Refused(
-        "protection-active"
-    ):
+    if compositions.attempt_fire(guarded, "energise") != compositions.Refused("protection-active"):
         messages.append("the fire path must re-check the guard and refuse without dispatch")
     cancel = next(
         (
             element
             for element in guarded_render.elements
-            if element.tag == "button"
-            and "Cancel" in _own_text_of(guarded_render, element)
+            if element.tag == "button" and "Cancel" in _own_text_of(guarded_render, element)
         ),
         None,
     )
@@ -1964,9 +1838,10 @@ def _check_r_protect(row: Row) -> list[str]:
         ),
         None,
     )
-    if combined_confirm is None or combined_confirm.attrs.get(
-        "data-bw-disabled-reason"
-    ) != "protection-active":
+    if (
+        combined_confirm is None
+        or combined_confirm.attrs.get("data-bw-disabled-reason") != "protection-active"
+    ):
         messages.append("the combined state must present protection-active")
     if "No lease or policy authority" in combined_render.texts_of_elements_with_attribute(
         "data-bw-disabled-label"
@@ -1990,9 +1865,7 @@ def _check_r_protect(row: Row) -> list[str]:
         guard_labels = guard_render.texts_of_elements_with_attribute("data-bw-disabled-label")
         for key in keys:
             if compositions.GUARD_LABELS.get(key) not in guard_labels:
-                messages.append(
-                    f"the {guard_name} render must carry the visible label for {key}"
-                )
+                messages.append(f"the {guard_name} render must carry the visible label for {key}")
     return messages
 
 
@@ -2009,9 +1882,7 @@ def _check_sr_b1(row: Row) -> list[str]:
         rendered = RenderedComponent(compositions.render_workbench(state))
         panel_texts = rendered.texts_of_elements(class_hook="bw-panel__body")
         if not any(warning.text in text for text in panel_texts):
-            messages.append(
-                f"the warning message must stay anchored in its panel {state_name}"
-            )
+            messages.append(f"the warning message must stay anchored in its panel {state_name}")
     # The toast channel accepts only neutral/success/advisory severities —
     # typed shut; the m7 mutation loosens the Literal and this reflection
     # reds (unrepresentable-bad-state, not policy-checked).
@@ -2067,9 +1938,7 @@ def _check_sr_b2(row: Row) -> list[str]:
     # The warning/critical/trip composition states each carry icon +
     # explicit label + border hook + text on the affected reading.
     for severity in ("warning", "critical", "trip"):
-        rendered = RenderedComponent(
-            compositions.render_workbench(_single_reading_scene(severity))
-        )
+        rendered = RenderedComponent(compositions.render_workbench(_single_reading_scene(severity)))
         tile = next(
             (
                 element
@@ -2097,13 +1966,10 @@ def _check_sr_b2(row: Row) -> list[str]:
         if severity not in _own_text_of(rendered, severity_span):
             messages.append(f"the {severity} reading must carry its explicit label")
         span_index = next(
-            index
-            for index, element in enumerate(rendered.elements)
-            if element is severity_span
+            index for index, element in enumerate(rendered.elements) if element is severity_span
         )
         if not any(
-            element.tag == "svg"
-            for element in rendered.elements[span_index : span_index + 3]
+            element.tag == "svg" for element in rendered.elements[span_index : span_index + 3]
         ):
             messages.append(f"the {severity} reading must carry an icon")
         if "Supply voltage" not in _own_text_of(rendered, tile):
@@ -2113,13 +1979,9 @@ def _check_sr_b2(row: Row) -> list[str]:
     # at G1e — the no-glow property itself transfers to the G2/G3 host CSS,
     # drift-and-obligations row 26).
     for severity in ("neutral", "success"):
-        rendered = RenderedComponent(
-            compositions.render_workbench(_single_reading_scene(severity))
-        )
+        rendered = RenderedComponent(compositions.render_workbench(_single_reading_scene(severity)))
         if any("data-bw-glow" in element.attrs for element in rendered.elements) or any(
-            "glow" in token
-            for element in rendered.elements
-            for token in element.class_tokens
+            "glow" in token for element in rendered.elements for token in element.class_tokens
         ):
             messages.append(f"a {severity} reading must not render glow vocabulary")
     return messages
@@ -2235,9 +2097,7 @@ def _check_st_2(row: Row) -> list[str]:
         scene = dataclasses.replace(
             psu,
             readings=(
-                dataclasses.replace(
-                    psu.readings[0], freshness_ms=freshness, max_age_ms=window
-                ),
+                dataclasses.replace(psu.readings[0], freshness_ms=freshness, max_age_ms=window),
                 *psu.readings[1:],
             ),
         )
@@ -2331,9 +2191,7 @@ def _check_st_3(row: Row) -> list[str]:
     html = compositions.render_workbench(narrow_state)
     reading = narrow_state.readings[0]
     expected_line = f"{reading.quality} · {reading.freshness_text}"
-    quality_blocks = re.findall(
-        r'<p class="bw-reading__quality">(.*?)</p>', html, re.DOTALL
-    )
+    quality_blocks = re.findall(r'<p class="bw-reading__quality">(.*?)</p>', html, re.DOTALL)
     device_blocks = [block for block in quality_blocks if "device-good" in block]
     if not device_blocks:
         messages.append("the device quality string must render verbatim in the quality slot")
@@ -2370,8 +2228,7 @@ def _check_st_4(row: Row) -> list[str]:
         (
             element
             for element in rendered.elements
-            if "bw-reading" in element.class_tokens
-            and element.attrs.get("data-bw-stale") == "true"
+            if "bw-reading" in element.class_tokens and element.attrs.get("data-bw-stale") == "true"
         ),
         None,
     )
@@ -2456,7 +2313,6 @@ def _composition_rule_factory(key: str) -> RuleProofArtifact:
     return RuleProofArtifact(key, checker)
 
 
-
 # ---------------------------------------------------------------------------
 # Registration
 
@@ -2490,6 +2346,7 @@ _REGISTRARS: dict[str, Callable[[str], registry.Artifact]] = {
     "b-4-staleness": _composition_rule_factory,
     "c-1-safety-rules": _composition_rule_factory,
 }
+
 
 #: Every row-id the registrars register (158 of G1b + the ten G1d behaviour
 #: rows = the full 168) — derived from the registrar coverage, so the
@@ -2545,5 +2402,3 @@ __all__ = [
     "button_artifact",
     "ensure_registered",
 ]
-
-

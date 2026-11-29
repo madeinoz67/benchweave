@@ -155,9 +155,9 @@ def test_mutation_control_a_reading_state_drop_reds_naming_the_item() -> None:
 
     from benchweave_ui_html.artifacts import ComponentRenderArtifact, StateRowArtifact
 
-    e1_messages = ComponentRenderArtifact(
-        "reading-tile", lambda: rendered_without_state
-    ).satisfies(row_e1)
+    e1_messages = ComponentRenderArtifact("reading-tile", lambda: rendered_without_state).satisfies(
+        row_e1
+    )
     assert any("data-bw-reading-state" in message for message in e1_messages), e1_messages
 
     # The B.3 artifact renders the canonical fixture internally; sabotage it

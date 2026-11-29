@@ -262,9 +262,10 @@ def _binding_variant(
     # while the writer's rows served execution-doc-schema-id). One family,
     # one identity; the legacy urn is the degraded fallback, never the
     # primary stamp.
-    binding_family = _corpus_schema_id(
-        active_contract_family("execution"), "run-binding.schema.json"
-    ) or "urn:stg:binding"
+    binding_family = (
+        _corpus_schema_id(active_contract_family("execution"), "run-binding.schema.json")
+        or "urn:stg:binding"
+    )
     content.put_document(raw, sha, document, binding_family, _now_iso())
     version = str(document.get("version") or document.get("contract_version", "1"))
     return {"id": request_id, "version": version, "sha256": sha}, document
@@ -430,8 +431,7 @@ def _consistency(
             _abort(
                 seed,
                 run_id,
-                f"evidence ref {ref_id!r} digest {ref_sha} does not resolve "
-                "in the content store",
+                f"evidence ref {ref_id!r} digest {ref_sha} does not resolve in the content store",
             )
     if not events_digest:
         _abort(seed, run_id, "the record's evidence refs carry no events:{run} digest")
@@ -1068,8 +1068,7 @@ def fault_legs_from_junit(xml_bytes: bytes) -> list[dict[str, Any]]:
                 verdict = "failed" if tag == "failure" else tag
                 break
         properties = {
-            str(prop.get("name")): str(prop.get("value"))
-            for prop in case.iter("property")
+            str(prop.get("name")): str(prop.get("value")) for prop in case.iter("property")
         }
         missing = [key for key in _LEG_PROPERTIES if key not in properties]
         if missing:
@@ -1147,13 +1146,9 @@ def generate_faults(
         legs = fault_legs_from_junit(junit_path.read_bytes())
         failed = [leg for leg in legs if str(leg["verdict"]) != "passed"]
         if failed or completed.returncode != 0:
-            detail = ", ".join(
-                f"{leg['name']} ({leg['verdict']})" for leg in failed
-            )
+            detail = ", ".join(f"{leg['name']} ({leg['verdict']})" for leg in failed)
             detail = detail or f"pytest exit {completed.returncode}"
-            raise EvidenceError(
-                f"the fault matrix is not green — refusing to harvest: {detail}"
-            )
+            raise EvidenceError(f"the fault matrix is not green — refusing to harvest: {detail}")
         payload: dict[str, Any] = {
             "generated_at": _now_iso(),
             "host": _host_disclosure(),
@@ -1164,9 +1159,7 @@ def generate_faults(
             "totals": {
                 "legs": len(legs),
                 "failed": 0,
-                "duration_s": round(
-                    sum(float(str(leg["duration_s"])) for leg in legs), 3
-                ),
+                "duration_s": round(sum(float(str(leg["duration_s"])) for leg in legs), 3),
             },
         }
         fault_dir = Path(dest) / "fault-matrix"
@@ -1178,9 +1171,7 @@ def generate_faults(
         # the retained junit.xml is byte-faithful to the scratch report
         # apart from the hostname values (committed evidence never names
         # the generating host).
-        (fault_dir / "junit.xml").write_bytes(
-            scrub_junit_hostname(junit_path.read_bytes())
-        )
+        (fault_dir / "junit.xml").write_bytes(scrub_junit_hostname(junit_path.read_bytes()))
         return payload
 
 

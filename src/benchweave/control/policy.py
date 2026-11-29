@@ -149,9 +149,7 @@ def check_allowed(
                 stacklevel=2,
             )
         try:
-            error = next(
-                iter(Draft202012Validator(constraints).iter_errors(payload)), None
-            )
+            error = next(iter(Draft202012Validator(constraints).iter_errors(payload)), None)
         except Exception as exc:
             # L2-F1(b): the policy boundary is terminal for validator
             # failures — a schema the evaluator cannot run (an unknown
@@ -179,9 +177,7 @@ def _fmt(value: float) -> str:
     return f"{value:.6g}"
 
 
-def _numeric_violation(
-    condition: dict[str, Any], snapshot: dict[str, SignalValue]
-) -> list[str]:
+def _numeric_violation(condition: dict[str, Any], snapshot: dict[str, SignalValue]) -> list[str]:
     condition_id = condition["id"]
     signal = snapshot.get(condition["signal"])
     if signal is None:
@@ -189,10 +185,7 @@ def _numeric_violation(
     if not signal.valid:
         return [f"{condition_id}: signal_invalid: {condition['signal']}"]
     if signal.unit != condition["unit"]:
-        return [
-            f"{condition_id}: unit_mismatch: expected {condition['unit']}, "
-            f"have {signal.unit}"
-        ]
+        return [f"{condition_id}: unit_mismatch: expected {condition['unit']}, have {signal.unit}"]
     error = signal.absolute_error
     if error is None or not math.isfinite(error) or error < 0:
         return [f"{condition_id}: unknown_error"]
@@ -208,9 +201,7 @@ def _numeric_violation(
     return []
 
 
-def _boolean_violation(
-    condition: dict[str, Any], snapshot: dict[str, SignalValue]
-) -> list[str]:
+def _boolean_violation(condition: dict[str, Any], snapshot: dict[str, SignalValue]) -> list[str]:
     condition_id = condition["id"]
     signal = snapshot.get(condition["signal"])
     if signal is None:
@@ -225,9 +216,7 @@ def _boolean_violation(
     return []
 
 
-def _product_violation(
-    condition: dict[str, Any], snapshot: dict[str, SignalValue]
-) -> list[str]:
+def _product_violation(condition: dict[str, Any], snapshot: dict[str, SignalValue]) -> list[str]:
     condition_id = condition["id"]
     values: list[float] = []
     errors: list[float] = []
@@ -280,9 +269,7 @@ _CHECKERS = {
 }
 
 
-def evaluate_conditions(
-    policy: dict[str, Any], snapshot: dict[str, SignalValue]
-) -> list[str]:
+def evaluate_conditions(policy: dict[str, Any], snapshot: dict[str, SignalValue]) -> list[str]:
     """Return one violation description per failed condition aspect.
 
     Descriptions are formatted ``"<condition_id>: <reason>..."``; an empty

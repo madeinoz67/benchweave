@@ -126,9 +126,7 @@ BOUNDARY_CAUGHT_NAMES = ("B1_DEPTH_24_FOLDS", "B2_LENGTH_4096_FOLDS")
 BOUNDARY_MISS_NAMES = ("B3_DEPTH_25_BOUNDED_OUT", "B4_LENGTH_4097_BOUNDED_OUT")
 
 
-def shape_lines(
-    module_text: str, names: tuple[str, ...] = SHAPE_NAMES
-) -> dict[str, int]:
+def shape_lines(module_text: str, names: tuple[str, ...] = SHAPE_NAMES) -> dict[str, int]:
     """The line number of each shape's assignment in the written module."""
     lines: dict[str, int] = {}
     for number, line in enumerate(module_text.splitlines(), start=1):

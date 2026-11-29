@@ -125,9 +125,7 @@ class TestParityB8:
             ("f6-smu", "fetch", "max_bytes"),
         ):
             derived = _derive(tag)
-            block = derived.manifest["extensions"][
-                "plugin-ui-class-reference:layout"
-            ]
+            block = derived.manifest["extensions"]["plugin-ui-class-reference:layout"]
             pairs = [
                 (node.get("binding_id"), node.get("field"))
                 for page in block["pages"]
@@ -147,9 +145,7 @@ class TestParityB8:
         NO section, and this arm reddens."""
         derived = _derive("f5-trio")
         block = derived.manifest["extensions"]["plugin-ui-class-reference:layout"]
-        page = next(
-            page for page in block["pages"] if page["page_id"] == "device-features"
-        )
+        page = next(page for page in block["pages"] if page["page_id"] == "device-features")
         children = page["sections"][0]["children"]
         assert [(node.get("kind"), node.get("field")) for node in children] == [
             ("text", "label"),
@@ -178,7 +174,6 @@ class TestParityB8:
         section = pages["device-features"]["sections"][0]
         assert section["id"] == "device-features-section"
         assert section["children"] == [{"body": "No additional device features."}]
-
 
     def test_field_rows_emit_the_trio_modes_and_text_bounds(self) -> None:
         """The widened ``_field_rows`` (mirrored from the SDK expander):
@@ -268,10 +263,7 @@ class TestParityB8:
             for asset in derived.manifest["assets"]:
                 path = str(asset["path"])
                 assert path in derived.resources
-                assert (
-                    hashlib.sha256(derived.resources[path]).hexdigest()
-                    == asset["sha256"]
-                )
+                assert hashlib.sha256(derived.resources[path]).hexdigest() == asset["sha256"]
 
     def test_triples_validate_through_validate_attachment(self) -> None:
         """B2's module-level arm: every derived triple passes the unchanged
@@ -336,8 +328,7 @@ def _plot_classes(kind: str) -> dict[str, tuple[str, dict[str, Any]]]:
         profile_id: pair
         for profile_id, pair in _active_family().items()
         if any(
-            str((page.get("plot") or {}).get("kind")) == kind
-            for page in pair[1].get("pages", [])
+            str((page.get("plot") or {}).get("kind")) == kind for page in pair[1].get("pages", [])
         )
     }
 
@@ -392,9 +383,7 @@ def _the_plot(derived: DerivedAttachment) -> tuple[dict[str, Any], dict[str, Any
     return page, page["plots"][0]
 
 
-def _bound_variables(
-    derived: DerivedAttachment, plot: dict[str, Any]
-) -> dict[str, dict[str, Any]]:
+def _bound_variables(derived: DerivedAttachment, plot: dict[str, Any]) -> dict[str, dict[str, Any]]:
     """The plot's bound target's variables, by id — the axes' resolution
     (the manifest's binding row through to the catalogue's target)."""
     bindings = {row["id"]: row for row in derived.manifest["bindings"]}
@@ -470,9 +459,7 @@ class TestPlotKindEmission:
         assert _plot_classes("waveform"), sorted(family)
 
     @pytest.mark.parametrize("profile_id", sorted(_plot_classes("time_series")))
-    def test_a_time_series_reference_derives_the_time_series_plot(
-        self, profile_id: str
-    ) -> None:
+    def test_a_time_series_reference_derives_the_time_series_plot(self, profile_id: str) -> None:
         """The committed pair derives the reference's own kind: exactly one
         plot, ``time_series``, with NO ``lane_groups`` and NO
         ``decoder_lanes`` (the manifest schema's analog branch bans both)
@@ -536,11 +523,7 @@ class TestPlotKindEmission:
         ``classref_parameter_map`` first (measured on the bumped tree)."""
         profile_id = sorted(_plot_classes("time_series"))[0]
         slug, reference = _active_family()[profile_id]
-        slot = next(
-            row
-            for row in reference["slots"].values()
-            if row.get("kind") == "channels"
-        )
+        slot = next(row for row in reference["slots"].values() if row.get("kind") == "channels")
         role = str(slot.get("where_role", ""))
         descriptor = json.loads(_committed_example(slug).read_bytes())
         descriptor.pop("parameters", None)
@@ -554,9 +537,7 @@ class TestPlotKindEmission:
             for index in range(9)
         ]
         with pytest.raises(ClassRefusal, match="^classref_series_ceiling:"):
-            derive_attachment(
-                (json.dumps(descriptor) + "\n").encode(), corpus=corpus_root()
-            )
+            derive_attachment((json.dumps(descriptor) + "\n").encode(), corpus=corpus_root())
 
     def test_a_zero_parameter_readings_descriptor_derives_the_tolerated_shape(
         self,
@@ -596,9 +577,7 @@ class TestPlotKindEmission:
         assert str(page["id"]) == str(template["id"]), page
         assert plot["binding_id"] == str(template["plot"]["over_slot"]), plot
         assert plot["y"] == _variable_ids(reference, descriptor), plot
-        firmware = (descriptor.get("identity", {}).get("supported_firmware") or ["0"])[
-            0
-        ]
+        firmware = (descriptor.get("identity", {}).get("supported_firmware") or ["0"])[0]
         report = validate_attachment(
             derived.envelope_raw,
             descriptor_raw=descriptor_raw,
@@ -614,9 +593,7 @@ class TestPlotKindEmission:
         ], report.findings
 
     @pytest.mark.parametrize("profile_id", sorted(_plot_classes("waveform")))
-    def test_a_waveform_reference_derives_the_waveform_plot(
-        self, profile_id: str
-    ) -> None:
+    def test_a_waveform_reference_derives_the_waveform_plot(self, profile_id: str) -> None:
         """The waveform twin: exactly one plot, ``waveform``, over the
         dataset binding, no group or decoder machinery, ``y`` the trace
         variable ids (array-valued — vector shape), the explicit time-axis
@@ -782,9 +759,7 @@ class TestRefusals:
 
     def test_zero_digital_input_channels_refuses_classref_no_lanes(self) -> None:
         raw = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
-        raw["channels"] = [
-            {"id": "a1", "label": "Analog one", "role": "source", "quantities": []}
-        ]
+        raw["channels"] = [{"id": "a1", "label": "Analog one", "role": "source", "quantities": []}]
         with pytest.raises(ClassRefusal, match="^classref_no_lanes:"):
             _derive_from_document(raw)
 
@@ -840,8 +815,9 @@ class TestRefusals:
         §3.3's ``classref_unknown_slot``): a page binding a slot key absent
         from the reference's slots refuses."""
         reference = json.loads(
-            (corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json")
-            .read_bytes()
+            (
+                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+            ).read_bytes()
         )
         reference["pages"][0]["binding_slots"].append("ghost-slot")
         with pytest.raises(ClassRefusal, match="^classref_unknown_slot:"):
@@ -861,9 +837,7 @@ def _effective_sample_count(field: dict[str, Any]) -> dict[str, Any]:
     }
     derived = _derive_from_document(raw)
     settings = next(
-        blob
-        for name, blob in derived.resources.items()
-        if name.startswith("settings/")
+        blob for name, blob in derived.resources.items() if name.startswith("settings/")
     )
     schema: dict[str, Any] = json.loads(settings)
     return {"schema": schema, "field": schema["properties"]["sample_count"]}
@@ -891,12 +865,8 @@ class TestResidualResolution:
 
     _CUSTOM_URN = "com.veridian-labs.self_test/1.0.0"
 
-    def _descriptor_with_custom_action(
-        self, constraints: dict[str, Any] | None
-    ) -> dict[str, Any]:
-        raw: dict[str, Any] = json.loads(
-            (FIXTURES / "descriptor-f1.json").read_bytes()
-        )
+    def _descriptor_with_custom_action(self, constraints: dict[str, Any] | None) -> dict[str, Any]:
+        raw: dict[str, Any] = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
         action: dict[str, Any] = {
             "binding": {"kind": "adapter", "key": "fixture"},
             "timeout_ms": 5000,
@@ -916,9 +886,7 @@ class TestResidualResolution:
         the page's custom section (resolution partitions, never mixes)."""
         raw = self._descriptor_with_custom_action(
             {
-                "properties": {
-                    "duration_s": {"type": "number", "minimum": 0.0, "maximum": 60.0}
-                },
+                "properties": {"duration_s": {"type": "number", "minimum": 0.0, "maximum": 60.0}},
                 "required": ["duration_s"],
             }
         )
@@ -934,25 +902,16 @@ class TestResidualResolution:
             for _urn, resolution, class_urn in derived.resolutions
         )
         by_urn = {
-            urn: (resolution, class_urn)
-            for urn, resolution, class_urn in derived.resolutions
+            urn: (resolution, class_urn) for urn, resolution, class_urn in derived.resolutions
         }
         assert by_urn[self._CUSTOM_URN] == ("custom", None)
         assert by_urn["com.veridian-labs.auto-threshold/1.0.0"] == ("catalog", None)
-        block = derived.manifest["extensions"][
-            "plugin-ui-class-reference:layout"
-        ]
-        features = next(
-            page
-            for page in block["pages"]
-            if page["page_id"] == "device-features"
-        )
+        block = derived.manifest["extensions"]["plugin-ui-class-reference:layout"]
+        features = next(page for page in block["pages"] if page["page_id"] == "device-features")
         section_ids = [section["id"] for section in features["sections"]]
         assert "device-features-custom" in section_ids, section_ids
         custom = next(
-            section
-            for section in features["sections"]
-            if section["id"] == "device-features-custom"
+            section for section in features["sections"] if section["id"] == "device-features-custom"
         )
         assert custom["title"] == "Custom device actions"
         assert [(node.get("kind"), node.get("field")) for node in custom["children"]] == [
@@ -964,9 +923,7 @@ class TestResidualResolution:
             for section in features["sections"]
             if section["id"] == "device-features-section"
         )
-        assert all(
-            node.get("binding_id") != "self_test" for node in main["children"]
-        )
+        assert all(node.get("binding_id") != "self_test" for node in main["children"])
 
     def test_residual_undeclared_input_derives_l0_with_the_marker(self) -> None:
         """W7: "declares nothing" is not "declares no inputs" — a residual
@@ -976,22 +933,17 @@ class TestResidualResolution:
         raw = self._descriptor_with_custom_action({"required": ["channel"]})
         derived = _derive_from_document(raw)
         resolutions = {
-            urn: (resolution, class_urn)
-            for urn, resolution, class_urn in derived.resolutions
+            urn: (resolution, class_urn) for urn, resolution, class_urn in derived.resolutions
         }
         assert resolutions[self._CUSTOM_URN] == ("custom", None)
         from benchweave.presentation.classref import _derive_controls
 
-        plan, _divergences = _derive_controls(
-            {self._CUSTOM_URN: {}}, {}, {}, {}, {}
-        )
+        plan, _divergences = _derive_controls({self._CUSTOM_URN: {}}, {}, {}, {}, {})
         row = plan[self._CUSTOM_URN]
         assert row["resolution"] == "custom"
         assert row["level"] == "L0"
         assert row["input_undeclared"] is True
-        block = derived.manifest["extensions"][
-            "plugin-ui-class-reference:layout"
-        ]
+        block = derived.manifest["extensions"]["plugin-ui-class-reference:layout"]
         for page in block["pages"]:
             for section in page["sections"]:
                 for node in section.get("children", []):
@@ -1007,9 +959,9 @@ class TestResidualResolution:
         catalog["actions"]["com.veridian-labs.ghost/1.0.0"] = 5
         raw_bytes = (json.dumps(catalog, indent=2) + "\n").encode()
         descriptor = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
-        descriptor["actions"]["com.veridian-labs.ghost/1.0.0"] = descriptor[
-            "actions"
-        ]["com.veridian-labs.auto-threshold/1.0.0"]
+        descriptor["actions"]["com.veridian-labs.ghost/1.0.0"] = descriptor["actions"][
+            "com.veridian-labs.auto-threshold/1.0.0"
+        ]
         descriptor["contracts"][-1]["sha256"] = hashlib.sha256(raw_bytes).hexdigest()
         with pytest.raises(ClassRefusal, match="^classref_catalog_row_invalid:"):
             derive_attachment(
@@ -1026,9 +978,7 @@ class TestResidualResolution:
                 "properties": {
                     "payload": {
                         "type": "object",
-                        "properties": {
-                            "token": {"type": "string", "format": "uri"}
-                        },
+                        "properties": {"token": {"type": "string", "format": "uri"}},
                     }
                 }
             }
@@ -1039,19 +989,11 @@ class TestResidualResolution:
     def test_residual_empty_admittance_shapes_refuse(self) -> None:
         """W5/M6: an empty declared enum and inverted string length
         bounds admit nothing — residual and catalogued alike."""
-        raw = self._descriptor_with_custom_action(
-            {"properties": {"mode": {"enum": []}}}
-        )
-        with pytest.raises(
-            ClassRefusal, match="enum admits no value"
-        ):
+        raw = self._descriptor_with_custom_action({"properties": {"mode": {"enum": []}}})
+        with pytest.raises(ClassRefusal, match="enum admits no value"):
             _derive_from_document(raw)
         raw = self._descriptor_with_custom_action(
-            {
-                "properties": {
-                    "label": {"type": "string", "minLength": 5, "maxLength": 2}
-                }
-            }
+            {"properties": {"label": {"type": "string", "minLength": 5, "maxLength": 2}}}
         )
         with pytest.raises(
             ClassRefusal,
@@ -1084,26 +1026,14 @@ class TestResidualResolution:
         rows = _field_rows(self._CUSTOM_URN, "", effective)
         assert rows[0]["enum"] == [5]
         raw = self._descriptor_with_custom_action(
-            {
-                "properties": {
-                    "level": {"type": "integer", "maximum": 10, "enum": [50]}
-                }
-            }
+            {"properties": {"level": {"type": "integer", "maximum": 10, "enum": [50]}}}
         )
-        with pytest.raises(
-            ClassRefusal, match="every declared enum value falls outside"
-        ):
+        with pytest.raises(ClassRefusal, match="every declared enum value falls outside"):
             _derive_from_document(raw)
         raw = self._descriptor_with_custom_action(
-            {
-                "properties": {
-                    "level": {"type": "integer", "maximum": 10, "const": 50}
-                }
-            }
+            {"properties": {"level": {"type": "integer", "maximum": 10, "const": 50}}}
         )
-        with pytest.raises(
-            ClassRefusal, match="const"
-        ):
+        with pytest.raises(ClassRefusal, match="const"):
             _derive_from_document(raw)
 
     def test_ill_typed_control_values_refuse_g4(self) -> None:
@@ -1124,23 +1054,19 @@ class TestResidualResolution:
         same conflict the numeric bounds raise (the catalog's
         margin_ppm is an integer)."""
         raw = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
-        raw["actions"]["com.veridian-labs.auto-threshold/1.0.0"][
-            "input_constraints"
-        ] = {"properties": {"margin_ppm": {"maxLength": 8}}}
+        raw["actions"]["com.veridian-labs.auto-threshold/1.0.0"]["input_constraints"] = {
+            "properties": {"margin_ppm": {"maxLength": 8}}
+        }
         with pytest.raises(ClassRefusal, match="length bound applied to catalogue"):
             _derive_from_document(raw)
         raw = self._descriptor_with_custom_action(
             {
-                "properties": {
-                    "label": {"type": "string", "minLength": 2, "maxLength": 8}
-                },
+                "properties": {"label": {"type": "string", "minLength": 2, "maxLength": 8}},
                 "required": ["label"],
             }
         )
         derived = _derive_from_document(raw)
-        block = derived.manifest["extensions"][
-            "plugin-ui-class-reference:layout"
-        ]
+        block = derived.manifest["extensions"]["plugin-ui-class-reference:layout"]
         node = next(
             node
             for page in block["pages"]
@@ -1158,14 +1084,12 @@ class TestResidualResolution:
         drop the bound silently — an admittance WIDENING. The mirror
         keeps the declared maximum."""
         raw = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
-        raw["actions"]["otdp.logic_analyser.configure/1.0.0"][
-            "input_constraints"
-        ] = {"properties": {"sample_rate_hz": {"maximum": 48000000}}}
+        raw["actions"]["otdp.logic_analyser.configure/1.0.0"]["input_constraints"] = {
+            "properties": {"sample_rate_hz": {"maximum": 48000000}}
+        }
         derived = _derive_from_document(raw)
         settings = next(
-            blob
-            for name, blob in derived.resources.items()
-            if name.startswith("settings/")
+            blob for name, blob in derived.resources.items() if name.startswith("settings/")
         )
         schema = json.loads(settings)
         assert schema["properties"]["sample_rate_hz"]["maximum"] == 48000000
@@ -1227,8 +1151,7 @@ class TestResidualResolution:
         the plan and the custom channel instead."""
         reference = json.loads(
             (
-                corpus_root()
-                / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
             ).read_bytes()
         )
         reference["layouts"].append(
@@ -1254,9 +1177,7 @@ class TestResidualResolution:
         derived = _derive_from_document(raw, references_override=[reference])
         features = next(
             page
-            for page in derived.manifest["extensions"][
-                "plugin-ui-class-reference:layout"
-            ]["pages"]
+            for page in derived.manifest["extensions"]["plugin-ui-class-reference:layout"]["pages"]
             if page["page_id"] == "device-features"
         )
         assert [section["id"] for section in features["sections"]] == ["features"]
@@ -1290,9 +1211,7 @@ class TestComposedResolution:
             "claims": list(claims),
             "input_schema": {
                 "type": "object",
-                "properties": {
-                    "burst_count": {"type": "integer", "minimum": 1, "maximum": 1024}
-                },
+                "properties": {"burst_count": {"type": "integer", "minimum": 1, "maximum": 1024}},
                 "required": ["burst_count"],
                 "additionalProperties": False,
             },
@@ -1311,9 +1230,7 @@ class TestComposedResolution:
         """The f1 descriptor with its vendor-catalog pin replaced by one
         composed-class pin per document (the admission resolution keyed
         by digest), plus the burst action declared."""
-        descriptor: dict[str, Any] = json.loads(
-            (FIXTURES / "descriptor-f1.json").read_bytes()
-        )
+        descriptor: dict[str, Any] = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
         catalogs: dict[str, bytes] = {}
         pins: list[dict[str, Any]] = []
         for document in documents:
@@ -1328,8 +1245,7 @@ class TestComposedResolution:
                 }
             )
         descriptor["contracts"] = [
-            row for row in descriptor["contracts"]
-            if str(row["id"]).startswith("urn:otdp:")
+            row for row in descriptor["contracts"] if str(row["id"]).startswith("urn:otdp:")
         ] + pins
         if declare_burst:
             descriptor["actions"][self._BURST_URN] = {
@@ -1351,25 +1267,14 @@ class TestComposedResolution:
         the class's input_schema, D13 narrowing unchanged on them, and
         the member renders in the MAIN section (composed is not
         custom)."""
-        descriptor_raw, catalogs = self._descriptor_with_composed_pin(
-            self._composed_document()
-        )
-        derived = derive_attachment(
-            descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-        )
+        descriptor_raw, catalogs = self._descriptor_with_composed_pin(self._composed_document())
+        derived = derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
         resolutions = {
-            urn: (resolution, class_urn)
-            for urn, resolution, class_urn in derived.resolutions
+            urn: (resolution, class_urn) for urn, resolution, class_urn in derived.resolutions
         }
         assert resolutions[self._BURST_URN] == ("composed", self._CLASS_URN)
-        block = derived.manifest["extensions"][
-            "plugin-ui-class-reference:layout"
-        ]
-        features = next(
-            page
-            for page in block["pages"]
-            if page["page_id"] == "device-features"
-        )
+        block = derived.manifest["extensions"]["plugin-ui-class-reference:layout"]
+        features = next(page for page in block["pages"] if page["page_id"] == "device-features")
         section_ids = [section["id"] for section in features["sections"]]
         assert "device-features-custom" not in section_ids, section_ids
         main = next(
@@ -1377,9 +1282,7 @@ class TestComposedResolution:
             for section in features["sections"]
             if section["id"] == "device-features-section"
         )
-        kinds = [
-            (node.get("kind"), node.get("field")) for node in main["children"]
-        ]
+        kinds = [(node.get("kind"), node.get("field")) for node in main["children"]]
         assert ("numeric", "burst_count") in kinds
         assert ("button", None) in kinds
 
@@ -1395,12 +1298,8 @@ class TestComposedResolution:
             self._composed_document(claims=(unclaimed,)),
             declare_burst=False,
         )
-        derived = derive_attachment(
-            descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-        )
-        assert derived.unapplied_classes == (
-            (self._CLASS_URN, "composed-0.json"),
-        )
+        derived = derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
+        assert derived.unapplied_classes == ((self._CLASS_URN, "composed-0.json"),)
         # The slot check runs against the MERGED map: a procedure slot
         # naming the composed-claimed URN passes (pre-walk this exact
         # input refused classref_unknown_action) — the slot is
@@ -1408,8 +1307,7 @@ class TestComposedResolution:
         # so it contributes no target, exactly the SDK's shape.
         reference = json.loads(
             (
-                corpus_root()
-                / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
             ).read_bytes()
         )
         arm_action = str(reference["slots"]["arm"]["action"])
@@ -1440,9 +1338,7 @@ class TestComposedResolution:
             extra_vendor_catalogs=catalogs,
         )
         settings = next(
-            blob
-            for name, blob in derived.resources.items()
-            if name.startswith("settings/")
+            blob for name, blob in derived.resources.items() if name.startswith("settings/")
         )
         schema = json.loads(settings)
         assert schema["$id"] == f"urn:otdp:action:{unclaimed}:input"
@@ -1452,38 +1348,24 @@ class TestComposedResolution:
     def test_schema_invalid_composed_doc_refuses(self) -> None:
         document = self._composed_document(title=None)  # title is required
         descriptor_raw, catalogs = self._descriptor_with_composed_pin(document)
-        with pytest.raises(
-            ClassRefusal, match="^classref_invalid_composed_class:"
-        ):
-            derive_attachment(
-                descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-            )
+        with pytest.raises(ClassRefusal, match="^classref_invalid_composed_class:"):
+            derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
 
     def test_ambiguous_pin_refuses_naming_the_carried_keys(self) -> None:
         document = self._composed_document()
         document["actions"] = {}
         descriptor_raw, catalogs = self._descriptor_with_composed_pin(document)
-        with pytest.raises(
-            ClassRefusal, match="ambiguous pin"
-        ) as caught:
-            derive_attachment(
-                descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-            )
+        with pytest.raises(ClassRefusal, match="ambiguous pin") as caught:
+            derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
         assert "actions" in str(caught.value)
         assert "urn" in str(caught.value)
         assert "claims" in str(caught.value)
 
     def test_claim_against_the_served_catalog_refuses(self) -> None:
-        document = self._composed_document(
-            claims=("otdp.logic_analyser.arm/1.0.0",)
-        )
+        document = self._composed_document(claims=("otdp.logic_analyser.arm/1.0.0",))
         descriptor_raw, catalogs = self._descriptor_with_composed_pin(document)
-        with pytest.raises(
-            ClassRefusal, match="^classref_composed_claim_conflict:"
-        ) as caught:
-            derive_attachment(
-                descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-            )
+        with pytest.raises(ClassRefusal, match="^classref_composed_claim_conflict:") as caught:
+            derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
         assert "served OTDP catalog" in str(caught.value)
 
     def test_claim_against_a_pinned_row_refuses(self) -> None:
@@ -1491,46 +1373,26 @@ class TestComposedResolution:
         class claiming the same URN — the claim collides with the pinned
         row and refuses naming the pinned document."""
         catalog = json.loads((FIXTURES / "vendor-catalog.json").read_bytes())
-        composed = self._composed_document(
-            claims=("com.veridian-labs.auto-threshold/1.0.0",)
-        )
-        descriptor_raw, catalogs = self._descriptor_with_composed_pin(
-            composed, catalog
-        )
-        with pytest.raises(
-            ClassRefusal, match="^classref_composed_claim_conflict:"
-        ) as caught:
-            derive_attachment(
-                descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-            )
+        composed = self._composed_document(claims=("com.veridian-labs.auto-threshold/1.0.0",))
+        descriptor_raw, catalogs = self._descriptor_with_composed_pin(composed, catalog)
+        with pytest.raises(ClassRefusal, match="^classref_composed_claim_conflict:") as caught:
+            derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
         assert "pinned document" in str(caught.value)
 
     def test_two_classes_one_claim_refuses(self) -> None:
         first = self._composed_document()
         second = self._composed_document(urn="otdp.action.veridian_alt/1.0.0")
-        descriptor_raw, catalogs = self._descriptor_with_composed_pin(
-            first, second
-        )
-        with pytest.raises(
-            ClassRefusal, match="^classref_composed_claim_conflict:"
-        ) as caught:
-            derive_attachment(
-                descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-            )
+        descriptor_raw, catalogs = self._descriptor_with_composed_pin(first, second)
+        with pytest.raises(ClassRefusal, match="^classref_composed_claim_conflict:") as caught:
+            derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
         assert "both class" in str(caught.value)
 
     def test_one_class_urn_in_two_pins_refuses(self) -> None:
         first = self._composed_document()
         second = self._composed_document()
-        descriptor_raw, catalogs = self._descriptor_with_composed_pin(
-            first, second
-        )
-        with pytest.raises(
-            ClassRefusal, match="^classref_composed_claim_conflict:"
-        ) as caught:
-            derive_attachment(
-                descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-            )
+        descriptor_raw, catalogs = self._descriptor_with_composed_pin(first, second)
+        with pytest.raises(ClassRefusal, match="^classref_composed_claim_conflict:") as caught:
+            derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
         assert "two pinned documents" in str(caught.value)
 
     def test_side_effect_under_refuses(self) -> None:
@@ -1540,29 +1402,21 @@ class TestComposedResolution:
         stays legal)."""
         document = self._composed_document(side_effect="none")
         descriptor_raw, catalogs = self._descriptor_with_composed_pin(document)
-        with pytest.raises(
-            ClassRefusal, match="^classref_composed_side_effect_under:"
-        ):
-            derive_attachment(
-                descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-            )
+        with pytest.raises(ClassRefusal, match="^classref_composed_side_effect_under:"):
+            derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
 
     def test_shapeless_pin_is_disclosed_as_ignored(self) -> None:
         """A digest-valid pin matching neither shape discriminator
         contributes nothing and is DISCLOSED (never silently dropped)."""
         document = {"catalog_version": "1.0.0", "vendor": "com.veridian-labs"}
         descriptor_raw, catalogs = self._descriptor_with_composed_pin(document)
-        derived = derive_attachment(
-            descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-        )
+        derived = derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
         assert derived.ignored_pins == ("composed-0.json",)
 
     def test_empty_actions_pin_is_disclosed(self) -> None:
         document: dict[str, Any] = {"actions": {}}
         descriptor_raw, catalogs = self._descriptor_with_composed_pin(document)
-        derived = derive_attachment(
-            descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-        )
+        derived = derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
         assert derived.empty_action_pins == ("composed-0.json",)
 
     def test_stray_composed_class_key_is_stripped_not_laundered(self) -> None:
@@ -1571,9 +1425,9 @@ class TestComposedResolution:
         ``composed_class`` key is stripped and resolves CATALOG, never a
         laundered composed label."""
         catalog = json.loads((FIXTURES / "vendor-catalog.json").read_bytes())
-        catalog["actions"]["com.veridian-labs.auto-threshold/1.0.0"][
-            "composed_class"
-        ] = "otdp.action.veridian_fake/1.0.0"
+        catalog["actions"]["com.veridian-labs.auto-threshold/1.0.0"]["composed_class"] = (
+            "otdp.action.veridian_fake/1.0.0"
+        )
         descriptor_raw, catalogs = self._descriptor_with_composed_pin(catalog)
         # The helper drops the un-pinned vendor action from the declared
         # set; this arm is exactly about that row — re-declare it.
@@ -1587,12 +1441,9 @@ class TestComposedResolution:
             "retry": "never",
         }
         descriptor_raw = json.dumps(descriptor).encode()
-        derived = derive_attachment(
-            descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs
-        )
+        derived = derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs=catalogs)
         resolutions = {
-            urn: (resolution, class_urn)
-            for urn, resolution, class_urn in derived.resolutions
+            urn: (resolution, class_urn) for urn, resolution, class_urn in derived.resolutions
         }
         assert resolutions["com.veridian-labs.auto-threshold/1.0.0"] == (
             "catalog",
@@ -1644,13 +1495,11 @@ class TestAcceptanceM400:
         descriptor["contracts"].remove(composed_pin)
         derived = _derive_from_document(descriptor)
         assert dict(
-            (urn, (resolution, class_urn))
-            for urn, resolution, class_urn in derived.resolutions
+            (urn, (resolution, class_urn)) for urn, resolution, class_urn in derived.resolutions
         )[self._BURST] == ("custom", None)
         derived = _derive("m400")
         resolutions = {
-            urn: (resolution, class_urn)
-            for urn, resolution, class_urn in derived.resolutions
+            urn: (resolution, class_urn) for urn, resolution, class_urn in derived.resolutions
         }
         assert resolutions[self._BURST] == ("composed", self._CLASS)
         assert resolutions[self._SELF_CAL] == ("custom", None)
@@ -1662,28 +1511,22 @@ class TestAcceptanceM400:
         custom section — each action's controls carry its own field
         rows."""
         derived = _derive("m400")
-        block = derived.manifest["extensions"][
-            "plugin-ui-class-reference:layout"
-        ]
-        features = next(
-            page
-            for page in block["pages"]
-            if page["page_id"] == "device-features"
-        )
+        block = derived.manifest["extensions"]["plugin-ui-class-reference:layout"]
+        features = next(page for page in block["pages"] if page["page_id"] == "device-features")
         sections = {section["id"]: section for section in features["sections"]}
         assert set(sections) == {
             "device-features-section",
             "device-features-custom",
         }
         main_fields = [
-            node.get("field")
-            for node in sections["device-features-section"]["children"]
+            node.get("field") for node in sections["device-features-section"]["children"]
         ]
         assert "burst_count" in main_fields
         custom_children = sections["device-features-custom"]["children"]
-        assert [
-            (node.get("kind"), node.get("field")) for node in custom_children
-        ] == [("text", "channel"), ("button", None)]
+        assert [(node.get("kind"), node.get("field")) for node in custom_children] == [
+            ("text", "channel"),
+            ("button", None),
+        ]
 
 
 class TestRefusalSplit:
@@ -1702,9 +1545,7 @@ class TestRefusalSplit:
         SDK's unreadable pinned file (the module docstring's disclosed
         divergence)."""
         descriptor_raw = (FIXTURES / "descriptor-f1.json").read_bytes()
-        with pytest.raises(
-            ClassRefusal, match="^classref_vendor_catalog_unreadable:"
-        ) as caught:
+        with pytest.raises(ClassRefusal, match="^classref_vendor_catalog_unreadable:") as caught:
             derive_attachment(descriptor_raw, corpus=corpus_root(), vendor_catalogs={})
         assert "is not admitted" in str(caught.value)
 
@@ -1728,9 +1569,7 @@ class TestRefusalSplit:
             )
         )
         raw = (FIXTURES / "vendor-catalog.json").read_bytes() + b" "
-        with pytest.raises(
-            ClassRefusal, match="^classref_vendor_catalog_digest_mismatch:"
-        ):
+        with pytest.raises(ClassRefusal, match="^classref_vendor_catalog_digest_mismatch:"):
             derive_attachment(
                 (FIXTURES / "descriptor-f1.json").read_bytes(),
                 corpus=corpus_root(),
@@ -1744,9 +1583,7 @@ class TestRefusalSplit:
         raw = b"[1, 2, 3]\n"
         descriptor = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
         row = next(
-            item
-            for item in descriptor["contracts"]
-            if not str(item["id"]).startswith("urn:otdp:")
+            item for item in descriptor["contracts"] if not str(item["id"]).startswith("urn:otdp:")
         )
         row["sha256"] = hashlib.sha256(raw).hexdigest()
         with pytest.raises(ClassRefusal, match="^classref_vendor_catalog_invalid:"):
@@ -1765,9 +1602,7 @@ class TestRefusalSplit:
         raw = b'{"actions": 5}\n'
         descriptor = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
         row = next(
-            item
-            for item in descriptor["contracts"]
-            if not str(item["id"]).startswith("urn:otdp:")
+            item for item in descriptor["contracts"] if not str(item["id"]).startswith("urn:otdp:")
         )
         row["sha256"] = hashlib.sha256(raw).hexdigest()
         with pytest.raises(ClassRefusal, match="^classref_vendor_catalog_invalid:"):
@@ -1777,9 +1612,7 @@ class TestRefusalSplit:
                 vendor_catalogs={row["sha256"]: raw},
             )
 
-    def test_unserved_profile_catalog_refuses_its_own_code(
-        self, tmp_path: Path
-    ) -> None:
+    def test_unserved_profile_catalog_refuses_its_own_code(self, tmp_path: Path) -> None:
         """A descriptor pinning a version whose profile catalog the corpus
         does not carry is a platform fault (the SDK's own split code
         ``classref_profile_catalog_unserved``) — never the recoverable
@@ -1792,9 +1625,7 @@ class TestRefusalSplit:
         catalog = corpus / "otdp" / str(descriptor["otdp_version"])
         catalog.joinpath("device-profile-catalog.json").unlink()
         with pytest.raises(ClassRefusal, match="^classref_profile_catalog_unserved:"):
-            derive_attachment(
-                (FIXTURES / "descriptor-f1.json").read_bytes(), corpus=corpus
-            )
+            derive_attachment((FIXTURES / "descriptor-f1.json").read_bytes(), corpus=corpus)
 
     def test_absent_profile_refuses_classref_profile_absent(self) -> None:
         """A reference whose profile the served catalog does not carry is
@@ -1802,8 +1633,7 @@ class TestRefusalSplit:
         SDK's own code), still refusing."""
         reference = json.loads(
             (
-                corpus_root()
-                / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
             ).read_bytes()
         )
         reference["profile_id"] = "otdp.meridian_ghost/1.0.0"
@@ -1819,8 +1649,7 @@ class TestRefusalSplit:
         ``classref_unknown_action`` gateway-side."""
         reference = json.loads(
             (
-                corpus_root()
-                / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
             ).read_bytes()
         )
         reference["slots"]["abort"]["action"] = "otdp.logic_analyser.ghost/1.0.0"
@@ -1836,8 +1665,7 @@ class TestRefusalSplit:
         sides, never the later check's."""
         first = json.loads(
             (
-                corpus_root()
-                / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
             ).read_bytes()
         )
         second = json.loads(json.dumps(first))
@@ -1849,9 +1677,7 @@ class TestRefusalSplit:
                 break
         descriptor = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
         with pytest.raises(ClassRefusal, match="^classref_profile_slot_conflict:"):
-            _derive_from_document(
-                descriptor, references_override=[first, second]
-            )
+            _derive_from_document(descriptor, references_override=[first, second])
 
 
 class TestReferenceIntegrity:
@@ -1877,9 +1703,7 @@ class TestReferenceIntegrity:
                 row["sha256"] = hashlib.sha256(raw).hexdigest()
         manifest_path.write_bytes((json.dumps(document, indent=2) + "\n").encode())
 
-    def test_pin_mismatched_reference_refuses_typed_never_silence(
-        self, tmp_path: Path
-    ) -> None:
+    def test_pin_mismatched_reference_refuses_typed_never_silence(self, tmp_path: Path) -> None:
         corpus = self._tampered_corpus(tmp_path)
         relpath = "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
         tampered = (corpus / relpath).read_bytes() + b"\n"
@@ -1888,9 +1712,7 @@ class TestReferenceIntegrity:
         with pytest.raises(ClassRefusal, match="^corpus_pin_mismatch:"):
             select_references(corpus, descriptor)
 
-    def test_malformed_reference_bytes_refuse_typed_never_silence(
-        self, tmp_path: Path
-    ) -> None:
+    def test_malformed_reference_bytes_refuse_typed_never_silence(self, tmp_path: Path) -> None:
         corpus = self._tampered_corpus(tmp_path)
         relpath = "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
         (corpus / relpath).write_bytes(b"{not json")
@@ -1946,9 +1768,7 @@ class TestVendorFeaturesCeilingRemoval:
         actions each declaring two expressible required fields (a numeric
         and a free text) — 8 x (2 staging nodes + 1 button) = 24 children
         in the device-features section, one page, no custom members."""
-        descriptor = json.loads(
-            (FIXTURES / "descriptor-m400.json").read_bytes()
-        )
+        descriptor = json.loads((FIXTURES / "descriptor-m400.json").read_bytes())
         descriptor["id"] = "dev.lodestar.vx480"
         descriptor["display_name"] = "Lodestar VX-480 (fixture)"
         descriptor["description"] = (
@@ -1958,9 +1778,7 @@ class TestVendorFeaturesCeilingRemoval:
         )
         descriptor["identity"]["manufacturer"] = "Lodestar Instruments"
         descriptor["identity"]["model"] = "VX-480"
-        descriptor["integration"]["adapter"]["entry_point"] = (
-            "lodestar_vx480_plugin:create_plugin"
-        )
+        descriptor["integration"]["adapter"]["entry_point"] = "lodestar_vx480_plugin:create_plugin"
         for urn in (
             "com.meridian.m400.burst_mode/1.0.0",
             "com.meridian.m400.self_cal/1.0.0",
@@ -2028,20 +1846,12 @@ class TestVendorFeaturesCeilingRemoval:
             descriptor_raw,
             corpus=corpus_root(),
             vendor_catalogs=catalogs,
-            decoder_docs={
-                hashlib.sha256(decoder_raw).hexdigest(): decoder_raw
-            },
+            decoder_docs={hashlib.sha256(decoder_raw).hexdigest(): decoder_raw},
         )
         from benchweave.presentation.classref import validate_layout_block
 
-        block = derived.manifest["extensions"][
-            "plugin-ui-class-reference:layout"
-        ]
-        features = next(
-            page
-            for page in block["pages"]
-            if page["page_id"] == "device-features"
-        )
+        block = derived.manifest["extensions"]["plugin-ui-class-reference:layout"]
+        features = next(page for page in block["pages"] if page["page_id"] == "device-features")
         main = next(
             section
             for section in features["sections"]

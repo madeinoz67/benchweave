@@ -204,9 +204,7 @@ def energy_sourcing(procedure: dict[str, Any]) -> bool:
     return False
 
 
-def session_warning_bubble(
-    record: SessionRecord, *, now_epoch: Callable[[], int]
-) -> Markup | None:
+def session_warning_bubble(record: SessionRecord, *, now_epoch: Callable[[], int]) -> Markup | None:
     """D1 (GW-44's session half): the shell warning over the session's
     remaining time and GRANTED duration. Names what is lost — the
     session ends and leases held by it cannot be renewed afterwards
@@ -249,9 +247,7 @@ def mode_banner_markup(mode: str) -> Markup:
     """The single-entry §D.1 banner for one active mode (``no-lease`` in
     G3a). Trusted markup: the package renders it from the contract's own
     fixed wording, never request data."""
-    wording = {"no-lease": "NO CONTROLLER LEASE · ACTIONS CANNOT BE AUTHORISED"}.get(
-        mode
-    )
+    wording = {"no-lease": "NO CONTROLLER LEASE · ACTIONS CANNOT BE AUTHORISED"}.get(mode)
     if wording is None:
         raise ValueError(f"unknown mode key: {mode!r}")
     banner = ModeBannerData(modes=(ModeEntry(key="no-lease", wording=wording),))
@@ -321,9 +317,7 @@ def _disabled_control(label: str) -> str:
         ' data-bw-disabled-reason="no-authority">'
         f"{_esc(label)}</button>"
         + render_disabled_label(
-            DisabledLabelData(
-                reason="no-authority", label="No lease or policy authority"
-            )
+            DisabledLabelData(reason="no-authority", label="No lease or policy authority")
         )
     )
 
@@ -341,10 +335,7 @@ def _bounded_control(label: str, note: str) -> str:
 
 
 def _lease_facts_row(state: str, facts: str) -> str:
-    return (
-        f'<dl class="bw-kv" data-bw-lease-facts data-bw-lease-state="{state}">'
-        f"{facts}</dl>"
-    )
+    return f'<dl class="bw-kv" data-bw-lease-facts data-bw-lease-state="{state}">{facts}</dl>'
 
 
 def _render_fragment(
@@ -422,16 +413,13 @@ def _render_fragment(
 
     if not has_control_scope:
         take_html = (
-            f'<div class="bw-control" data-bw-lease-take>'
-            f"{_disabled_control('Take lease')}</div>"
+            f'<div class="bw-control" data-bw-lease-take>{_disabled_control("Take lease")}</div>'
         )
         renew_html = (
-            f'<div class="bw-control" data-bw-lease-renew>'
-            f"{_disabled_control('Renew')}</div>"
+            f'<div class="bw-control" data-bw-lease-renew>{_disabled_control("Renew")}</div>'
         )
         release_html = (
-            f'<div class="bw-control" data-bw-lease-release>'
-            f"{_disabled_control('Release')}</div>"
+            f'<div class="bw-control" data-bw-lease-release>{_disabled_control("Release")}</div>'
         )
     else:
         gw95_note = (
@@ -528,15 +516,11 @@ def _render_fragment(
             f"{max(remaining_live // 1000, 0)} s</dd></div>"
         )
     elif lease_state == "expired":
-        facts = (
-            '<div><dt>Lease</dt><dd data-bw-lease-expired>expired</dd></div>'
-        )
+        facts = "<div><dt>Lease</dt><dd data-bw-lease-expired>expired</dd></div>"
     elif lease_state == "other":
-        facts = (
-            '<div><dt>Lease</dt><dd data-bw-lease-other>held by another caller</dd></div>'
-        )
+        facts = "<div><dt>Lease</dt><dd data-bw-lease-other>held by another caller</dd></div>"
     else:
-        facts = '<div><dt>Lease</dt><dd data-bw-lease-none>none</dd></div>'
+        facts = "<div><dt>Lease</dt><dd data-bw-lease-none>none</dd></div>"
 
     bench_attr = f' data-bw-bench="{_esc(bench_id)}"' if bench_id else ""
     poll_ms_attr = f' data-bw-panel-poll-ms="{poll_ms}"' if bench_id else ""
@@ -549,11 +533,11 @@ def _render_fragment(
     return (
         f'<section class="bw-panel bw-controls" data-bw-controls'
         f'{bench_attr} aria-label="Bench control"'
-        f'{poll_ms_attr}'
+        f"{poll_ms_attr}"
         f"{poll_attrs}>"
         f"{warning_html}"
         f"{_lease_facts_row(lease_state, facts)}"
-        "<div class=\"bw-controls__actions\">"
+        '<div class="bw-controls__actions">'
         f"{take_html}{renew_html}{release_html}"
         "</div>"
         # G3b: the staging panel rides INSIDE the fragment section —
@@ -608,9 +592,7 @@ def register_control_routes(
     def _form_int(form: dict[str, Any], name: str) -> int:
         raw = form.get(name)
         if not isinstance(raw, str):
-            raise OperationFailure(
-                failure("invalid_request", f"{name} is required")
-            )
+            raise OperationFailure(failure("invalid_request", f"{name} is required"))
         try:
             return int(raw)
         except ValueError:
@@ -624,9 +606,9 @@ def register_control_routes(
         — never a failed render over presentation data."""
         try:
             return list(
-                operations.events_get(
-                    identity, bench_id, after=None, limit=_CONTROLS_EVENTS_PAGE
-                )["events"]
+                operations.events_get(identity, bench_id, after=None, limit=_CONTROLS_EVENTS_PAGE)[
+                    "events"
+                ]
             )
         except OperationFailure:
             return []
@@ -639,19 +621,13 @@ def register_control_routes(
         page_events: list[dict[str, Any]] | None = None,
         started: tuple[str, bool] | None = None,
     ) -> HTMLResponse:
-        resolved = (
-            bench_id if bench_id is not None else str(bench.get("bench_id", ""))
-        )
+        resolved = bench_id if bench_id is not None else str(bench.get("bench_id", ""))
         staging_html = ""
         if staging is not None and identity is not None and resolved:
             rows = (
-                page_events
-                if page_events is not None
-                else _first_events_page(identity, resolved)
+                page_events if page_events is not None else _first_events_page(identity, resolved)
             )
-            staging_html = staging.panel_html(
-                record, identity, bench, resolved, rows, started
-            )
+            staging_html = staging.panel_html(record, identity, bench, resolved, rows, started)
         return HTMLResponse(
             _render_fragment(
                 record=record,
@@ -838,9 +814,7 @@ def register_control_routes(
         view = sessions.held_lease_for_lease(record.session_id, lease_id)
         bench_id = view.bench_id if view is not None else ""
         try:
-            operations.lease_release(
-                identity, lease_id, _mint_request_id(), _RELEASE_REASON
-            )
+            operations.lease_release(identity, lease_id, _mint_request_id(), _RELEASE_REASON)
         except OperationFailure as fail:
             if bench_id:
                 sessions.clear_held_lease(record.session_id, bench_id)
@@ -870,16 +844,17 @@ def register_control_routes(
         unauthenticated_page=unauthenticated_page,
         render=render,
         fragment=lambda record, bench, bench_id, identity, started=None: _fragment_response(
-            record, bench, bench_id=bench_id, identity=identity,
+            record,
+            bench,
+            bench_id=bench_id,
+            identity=identity,
             started=started,
         ),
         write_gate=write_gate,
     )
     staging.register(router)
 
-    def _cancel_region(
-        run_id: str, terminal: bool, requested: bool, has_control: bool
-    ) -> str:
+    def _cancel_region(run_id: str, terminal: bool, requested: bool, has_control: bool) -> str:
         """The run page's cancel region as its own swap target (the
         POST re-renders exactly this block — GW-55's marker appears
         without a page reload and gives way to the run's own state)."""
@@ -937,9 +912,7 @@ def register_control_routes(
         render=lambda record, bench, events: _render_fragment(
             record=record,
             bench=bench,
-            held=sessions.held_lease(
-                record.session_id, str(bench.get("bench_id", ""))
-            ),
+            held=sessions.held_lease(record.session_id, str(bench.get("bench_id", ""))),
             now_epoch=now_epoch,
             max_lease_ms=max_lease_ms,
             poll_base_ms=poll_base_ms,
@@ -958,9 +931,7 @@ def register_control_routes(
         bench_mode=lambda record, bench_id: bench_mode(
             sessions.held_lease(record.session_id, bench_id), now_epoch=now_epoch
         ),
-        session_warning=lambda record: session_warning_bubble(
-            record, now_epoch=now_epoch
-        ),
+        session_warning=lambda record: session_warning_bubble(record, now_epoch=now_epoch),
     )
 
 
@@ -993,14 +964,8 @@ def _binding_chain(
     treat missing keys honestly (FOLD-5)."""
     binding_sha = str(binding_ref.get("sha256", ""))
     binding_doc = operations.document_get(identity, binding_sha)["content"]
-    procedure_pin = (
-        binding_doc.get("procedure") if isinstance(binding_doc, dict) else None
-    )
-    procedure_sha = (
-        str(procedure_pin.get("sha256", ""))
-        if isinstance(procedure_pin, dict)
-        else ""
-    )
+    procedure_pin = binding_doc.get("procedure") if isinstance(binding_doc, dict) else None
+    procedure_sha = str(procedure_pin.get("sha256", "")) if isinstance(procedure_pin, dict) else ""
     if not procedure_sha:
         raise OperationFailure(
             failure(
@@ -1142,5 +1107,3 @@ def armed_composition(
                 values.append(f"{_format_number(value)} {unit}".rstrip())
     text = f"{_EFFECT}: {'; '.join(segments)}. Confirm to proceed."
     return energy, manual, text
-
-

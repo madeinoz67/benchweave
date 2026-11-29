@@ -159,9 +159,7 @@ class ComposedLanes:
     delta_t_text: str
 
 
-def _state_segments(
-    states: Sequence[LaneState], columns: int
-) -> list[LaneSegment]:
+def _state_segments(states: Sequence[LaneState], columns: int) -> list[LaneSegment]:
     segments: list[LaneSegment] = []
     for column in reduce_lane(states, columns):
         if column.edge is not None:
@@ -206,9 +204,7 @@ def _state_segments(
     return segments
 
 
-def _member_column_state(
-    states: Sequence[LaneState], first: int, last: int
-) -> str | None:
+def _member_column_state(states: Sequence[LaneState], first: int, last: int) -> str | None:
     """The member's stable state over the column, or None when the column
     does not resolve stably (x/z anywhere, or an interior change)."""
     covered = states[first:last]
@@ -309,18 +305,14 @@ def compose_lanes(
             composed.append(
                 ComposedLane(
                     spec=spec,
-                    segments=tuple(
-                        _state_segments(spec.states, declaration.columns)
-                    ),
+                    segments=tuple(_state_segments(spec.states, declaration.columns)),
                 )
             )
         elif spec.kind == "group":
             composed.append(
                 ComposedLane(
                     spec=spec,
-                    bus_cells=tuple(
-                        _bus_cells(spec, member_states, declaration.columns)
-                    ),
+                    bus_cells=tuple(_bus_cells(spec, member_states, declaration.columns)),
                 )
             )
         else:

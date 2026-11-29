@@ -91,8 +91,7 @@ def _declared_profiles(corpus: Path, version: str) -> tuple[dict[str, str], list
     profiles = document.get("profiles")
     if not isinstance(profiles, list):
         return {}, [
-            f"classref_coverage_catalog_unreadable: {path.as_posix()} carries no"
-            " profiles array"
+            f"classref_coverage_catalog_unreadable: {path.as_posix()} carries no profiles array"
         ]
     declared: dict[str, str] = {}
     for row in profiles:
@@ -111,17 +110,13 @@ def _reference_profiles(corpus: Path, version: str) -> tuple[set[str], list[str]
     """The profile ids the active family's class references bind."""
     family = corpus / CLASS_REFERENCE / version
     if not family.is_dir():
-        return set(), [
-            f"classref_coverage_references_absent: {family.as_posix()} does not exist"
-        ]
+        return set(), [f"classref_coverage_references_absent: {family.as_posix()} does not exist"]
     bound: set[str] = set()
     failures: list[str] = []
     for path in sorted(family.glob("class-*.json")):
         if path.name.endswith(".schema.json"):
             continue
-        document, failure = _read_json(
-            path, "classref_coverage_reference_unreadable"
-        )
+        document, failure = _read_json(path, "classref_coverage_reference_unreadable")
         if document is None:
             failures.append(failure or "classref_coverage_reference_unreadable")
             continue
@@ -149,8 +144,7 @@ def _planned_slugs(root: Path) -> tuple[set[str], list[str]]:
     rows = document.get("planned")
     if not isinstance(rows, list):
         return set(), [
-            "classref_coverage_plan_unreadable: "
-            f"{SWEEP_PLAN.as_posix()} carries no planned array"
+            f"classref_coverage_plan_unreadable: {SWEEP_PLAN.as_posix()} carries no planned array"
         ]
     planned: set[str] = set()
     for row in rows:

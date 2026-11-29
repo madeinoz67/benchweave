@@ -146,16 +146,12 @@ def test_provider_companion_qualifies_the_transaction_properties() -> None:
     §4's security-surface framing is untouched by this pin.
     """
     prose = PROSE_PATH.read_text(encoding="utf-8")
-    assert (
-        "they reject unspecified fields, carry no host/path/credential fields" not in prose
-    )
+    assert "they reject unspecified fields, carry no host/path/credential fields" not in prose
     assert "when the grammar is authored that way" in prose
 
 
 def test_specification_qualifies_the_transaction_properties() -> None:
     """otdp-specification.md §8.1's provider paragraph carries the same qualifier."""
     spec = SPEC_PATH.read_text(encoding="utf-8")
-    assert (
-        "they reject unspecified fields, carry no host/path/credential fields" not in spec
-    )
+    assert "they reject unspecified fields, carry no host/path/credential fields" not in spec
     assert "when the admitted grammar is authored that way" in spec

@@ -290,9 +290,7 @@ def _public_pem(key: Ed25519PrivateKey) -> bytes:
     )
 
 
-def _sign_release_tree(
-    registry_root: Path, registry_id: str, key: Ed25519PrivateKey
-) -> TrustRoot:
+def _sign_release_tree(registry_root: Path, registry_id: str, key: Ed25519PrivateKey) -> TrustRoot:
     """Runtime-key the served tree (issue #226 slice 4): sign every
     release's manifest and status bytes, return the matching trust root.
 
@@ -315,9 +313,7 @@ def _keyed_dev_origin(registry_root: Path, registry_id: str = DEV_ID) -> TrustRo
     return _sign_release_tree(registry_root, registry_id, Ed25519PrivateKey.generate())
 
 
-def _write_status(
-    release_dir: Path, status: dict[str, Any], key: Ed25519PrivateKey | None
-) -> None:
+def _write_status(release_dir: Path, status: dict[str, Any], key: Ed25519PrivateKey | None) -> None:
     """Canonical-encode a status document, write it, and sign it in place.
 
     The registry discipline every status writer follows: canonical JSON
@@ -353,9 +349,7 @@ def _repoint_contracts_to_active(descriptor: dict[str, Any]) -> dict[str, Any]:
     against the corpus they ship — active, derived, never a literal."""
     from benchweave.standards.manifest import load_manifest
 
-    active = next(
-        entry.version for entry in load_manifest(REPO).standards if entry.id == "otdp"
-    )
+    active = next(entry.version for entry in load_manifest(REPO).standards if entry.id == "otdp")
     for contract in descriptor.get("contracts", []):
         urn, _, _ = contract["id"].rpartition(":")
         contract["id"] = f"{urn}:{active}"
@@ -422,13 +416,9 @@ def _write_plugin_source(tmp_path: Path, source: str | None = None) -> Path:
     # active corpus's, in step with the repointed pins.
     from benchweave.standards.manifest import load_manifest
 
-    active = next(
-        entry.version for entry in load_manifest(REPO).standards if entry.id == "otdp"
-    )
+    active = next(entry.version for entry in load_manifest(REPO).standards if entry.id == "otdp")
     for name in ("device-profile-catalog.json", "otdp-measurement.schema.json"):
-        (root / name).write_bytes(
-            (REPO / "standards" / "otdp" / active / name).read_bytes()
-        )
+        (root / name).write_bytes((REPO / "standards" / "otdp" / active / name).read_bytes())
     return tmp_path / "plugin" / PLUGIN_DIRNAME
 
 
@@ -505,7 +495,9 @@ def _lattice(
         # max_body_ms; 45000 + 2000 transition <= 50000 max_energised_ms.
         "max_body_ms": 45000,
         "max_protection_ms": 2000,
-        "steps": steps if steps is not None else [
+        "steps": steps
+        if steps is not None
+        else [
             {
                 "id": "set-voltage",
                 "kind": "write",
@@ -555,7 +547,9 @@ def _lattice(
                 "max_energised_ms": 50000,
             }
         ],
-        "allow_rules": allow_rules if allow_rules is not None else [
+        "allow_rules": allow_rules
+        if allow_rules is not None
+        else [
             {
                 "device_id": DEVICE_ID,
                 "kind": "write",
@@ -781,9 +775,7 @@ def _lattice(
         "policy": {"id": "activation-policy", "version": "0.1.0"},
         "package_lock": {"id": "sim-lock", "version": "0.1.0"},
         "commissioning": {"id": "activation-commissioning", "version": "0.1.0"},
-        "bindings": [
-            {"role": "supply", "device_id": DEVICE_ID, "channels": {"output": "ch1"}}
-        ],
+        "bindings": [{"role": "supply", "device_id": DEVICE_ID, "channels": {"output": "ch1"}}],
     }
     for name, path in (
         ("procedure", procedure_path),
@@ -1113,8 +1105,11 @@ def test_r16_quota_seam_refuses_before_plugin_open(
     """R16: a commissioned adapter device + missing required quota keys →
     ``build_run`` refuses loudly before any device opens, and the worker
     contains the job (terminal projection, no fabricated outcome)."""
-    limits = {key: value for key, value in QUOTA_LIMITS.items()
-              if key not in ("max_dataset_bytes", "max_event_batch")}
+    limits = {
+        key: value
+        for key, value in QUOTA_LIMITS.items()
+        if key not in ("max_dataset_bytes", "max_event_batch")
+    }
     store, content = commissioned.open_store()
     try:
         factory = commissioned.build_run(limits)
@@ -1147,10 +1142,7 @@ def test_r16_quota_seam_refuses_before_plugin_open(
         finally:
             worker.stop()
             assert worker.join(timeout=5.0)
-        states = {
-            str(row["run_id"]): str(row["state"])
-            for row in store2.list_run_states(BENCH_ID)
-        }
+        states = {str(row["run_id"]): str(row["state"]) for row in store2.list_run_states(BENCH_ID)}
         assert states.get("run-r16b") == "terminal"
         run = store2.get_run("run-r16b")
         assert run is None or run["terminal"] is None
@@ -1359,10 +1351,9 @@ def test_r15_fast_bench_signal_degrades_loudly(
         with caplog.at_level(_logging.WARNING, logger="benchweave.control.stream_host"):
             record = coordinator.start_run(run_id, "principal-activation")
         assert record["outcome"] == "passed"
-        assert any(
-            "stream_subscribe_refused" in record_.message
-            for record_ in caplog.records
-        ), "the loud-degradation marker is absent from the log"
+        assert any("stream_subscribe_refused" in record_.message for record_ in caplog.records), (
+            "the loud-degradation marker is absent from the log"
+        )
         assert coordinator.stream_host is not None
         entry = coordinator.stream_host.devices[DEVICE_ID]
         assert entry.engine is None, "a sub-floor subscription must not go live"
@@ -1420,9 +1411,7 @@ def test_f5_measurement_seams_tick_times_and_saturated_polls(
             {
                 "outcome": record["outcome"],
                 "engine": entry.engine is not None,
-                "session_failed": bool(
-                    entry.engine is not None and entry.engine.session_failed
-                ),
+                "session_failed": bool(entry.engine is not None and entry.engine.session_failed),
                 "bridge_failed": entry.bridge._failed,
                 "next_event_spans": [
                     round((ended - started) * 1000, 1)
@@ -1436,13 +1425,12 @@ def test_f5_measurement_seams_tick_times_and_saturated_polls(
         )
         assert len(tick_times) >= 5, "the tick recorder observed no rhythm"
         worst = _worst_tick_gap(tick_times)
-        assert worst >= 0.040, (
-            f"worst tick gap {worst * 1000:.1f} ms — saturated rounds absent"
-        )
+        assert worst >= 0.040, f"worst tick gap {worst * 1000:.1f} ms — saturated rounds absent"
         assert landing_times, "no events landed in the saturated window"
         assert entry.engine is not None
         slow_polls = [
-            span for verb, started, ended in entry.bridge._adapter.dispatch_spans
+            span
+            for verb, started, ended in entry.bridge._adapter.dispatch_spans
             if verb == "next_event" and (ended - started) >= 0.040
             for span in [ended - started]
         ]
@@ -1475,9 +1463,7 @@ def _prettify_impl_manifest(registry_root: Path) -> None:
     (release / "manifest.json").write_text(pretty)
     status = json.loads((release / "status.json").read_bytes())
     status["release"]["manifest_sha256"] = _sha(pretty.encode())
-    canonical_status = (
-        json.dumps(status, sort_keys=True, separators=(",", ":")) + "\n"
-    ).encode()
+    canonical_status = (json.dumps(status, sort_keys=True, separators=(",", ":")) + "\n").encode()
     (release / "status.json").write_bytes(canonical_status)
 
 
@@ -1492,9 +1478,7 @@ def test_f4_pretty_printed_manifest_refused_at_resolution(tmp_path: Path) -> Non
     from benchweave.registry.schemas import RegistryRejected
 
     with pytest.raises(RegistryRejected) as refused:
-        _CommissionedHarness(
-            tmp_path, "req-f4a", release_mutator=_prettify_impl_manifest
-        )
+        _CommissionedHarness(tmp_path, "req-f4a", release_mutator=_prettify_impl_manifest)
     assert refused.value.reason == "manifest_not_canonical"
 
 
@@ -1506,9 +1490,7 @@ def test_f3_unmarked_bench_refuses_sim_substitution(tmp_path: Path) -> None:
     on a bench whose commissioning does NOT declare simulation must refuse
     — never silently substitute the simulator plugin on a device-id
     collision ({psu, controller}) and pass the run."""
-    harness = _CommissionedHarness(
-        tmp_path, "req-f3a", simulated=False, commissioned=False
-    )
+    harness = _CommissionedHarness(tmp_path, "req-f3a", simulated=False, commissioned=False)
     store, content = harness.open_store()
     try:
         factory = harness.build_run(QUOTA_LIMITS)
@@ -1523,9 +1505,7 @@ def test_f3_marked_fallback_discloses_in_record(tmp_path: Path) -> None:
     fallback runs AND the discriminator is record-visible — the terminal
     record's reasons disclose which implementation produced the
     evidence."""
-    harness = _CommissionedHarness(
-        tmp_path, "req-f3b", simulated=True, commissioned=False
-    )
+    harness = _CommissionedHarness(tmp_path, "req-f3b", simulated=True, commissioned=False)
     run_id = "run-f3b"
     coordinator, store, content = _coordinator(harness, run_id, QUOTA_LIMITS)
     try:
@@ -1563,11 +1543,8 @@ def test_f2_violation_during_teardown_window_reaches_the_record(
         module.TRIP_AFTER_UNSUBSCRIBE = True
         record = coordinator.start_run(run_id, "principal-activation")
         module.TRIP_AFTER_UNSUBSCRIBE = False
-        assert any(
-            "dut-voltage-bounds" in reason for reason in record["reasons"]
-        ), (
-            "the teardown-window violation vanished from the record "
-            f"(reasons={record['reasons']})"
+        assert any("dut-voltage-bounds" in reason for reason in record["reasons"]), (
+            f"the teardown-window violation vanished from the record (reasons={record['reasons']})"
         )
     finally:
         store.close()
@@ -1625,9 +1602,7 @@ def test_f1_bridges_close_when_construction_raises_mid_loop(
     before the refusal propagates."""
     from benchweave.registry.otdp_loading import load_otdp_plugin as real_load_bridge
 
-    harness = _CommissionedHarness(
-        tmp_path, "req-f1c", streaming=False, two_devices=True
-    )
+    harness = _CommissionedHarness(tmp_path, "req-f1c", streaming=False, two_devices=True)
     store, content = harness.open_store()
     opened: list[OTDPBridge] = []
 
@@ -1778,17 +1753,14 @@ def test_demo_lattice_without_commissioned_closure_keeps_declarative_fallback(
             "version": "0.1.0",
             "sha256": _sha(binding_raw),
         }
-        coordinator = factory(
-            "run-demo-fallback", "principal-demo", binding_ref, store
-        )
+        coordinator = factory("run-demo-fallback", "principal-demo", binding_ref, store)
         from benchweave.interfaces.app import _RetainingCoordinator
 
         assert isinstance(coordinator, _RetainingCoordinator)
         for device_id, _sim_name in _SIM_PLUGINS:
             plugin = coordinator.plugins[device_id]
             assert not isinstance(plugin, OTDPBridge), (
-                f"demo device {device_id} constructed a bridge without a "
-                "commissioned closure"
+                f"demo device {device_id} constructed a bridge without a commissioned closure"
             )
     finally:
         store.close()
@@ -1813,16 +1785,12 @@ def test_m6_baseline_published_revocation_does_not_reach_run_build(
     ``closure_status_revoked`` at run-build.
     """
     harness = _CommissionedHarness(tmp_path, "req-m6-baseline", signed_dev_origin=True)
-    harness.rewrite_release_status(
-        IMPL_PACKAGE, lifecycle="revoked", reason="published recall"
-    )
+    harness.rewrite_release_status(IMPL_PACKAGE, lifecycle="revoked", reason="published recall")
     store, content = harness.open_store()
     try:
         factory = harness.build_run(QUOTA_LIMITS)
         with pytest.raises(ValueError, match="closure_status_revoked"):
-            factory(
-                "run-m6", "principal-activation", harness.binding_ref(), store
-            )
+            factory("run-m6", "principal-activation", harness.binding_ref(), store)
         assert store.get_run("run-m6") is None
     finally:
         store.close()
@@ -1860,9 +1828,7 @@ class _CountingSource:
     def payload_bytes(
         self, package_id: str, version: str, *, max_archive_bytes: int | None = None
     ) -> bytes:
-        return self._inner.payload_bytes(
-            package_id, version, max_archive_bytes=max_archive_bytes
-        )
+        return self._inner.payload_bytes(package_id, version, max_archive_bytes=max_archive_bytes)
 
     def manifest_signature(self, package_id: str, version: str) -> bytes:
         return self._inner.manifest_signature(package_id, version)
@@ -1901,9 +1867,7 @@ def _upgrade_manifest_with_review(registry_root: Path, outcome: str) -> None:
 def _commissioning_inputs(harness: _CommissionedHarness) -> tuple[dict[str, Any], dict[str, Any]]:
     """The bench's commissioned device and its descriptor document."""
     bench = json.loads((harness.lattice_dir / "bench.json").read_bytes())
-    descriptor = json.loads(
-        (harness.lattice_dir / "descriptor-demo-supply.json").read_bytes()
-    )
+    descriptor = json.loads((harness.lattice_dir / "descriptor-demo-supply.json").read_bytes())
     return bench["devices"][0], descriptor
 
 
@@ -1924,9 +1888,7 @@ def test_d1_revoked_status_refuses_next_run_build(tmp_path: Path) -> None:
     (the mechanism-composed refusal name; design record section 2.1
     step 6)."""
     harness = _CommissionedHarness(tmp_path, "req-d1-revoked", signed_dev_origin=True)
-    harness.rewrite_release_status(
-        IMPL_PACKAGE, lifecycle="revoked", reason="published recall"
-    )
+    harness.rewrite_release_status(IMPL_PACKAGE, lifecycle="revoked", reason="published recall")
     store, content = harness.open_store()
     try:
         factory = harness.build_run(QUOTA_LIMITS)
@@ -1942,9 +1904,7 @@ def test_d1_yanked_status_refuses_next_run_build(tmp_path: Path) -> None:
     class admission refuses at admit time, now enforced at the third
     moment)."""
     harness = _CommissionedHarness(tmp_path, "req-d1-yanked", signed_dev_origin=True)
-    harness.rewrite_release_status(
-        IMPL_PACKAGE, lifecycle="yanked", reason="author yank"
-    )
+    harness.rewrite_release_status(IMPL_PACKAGE, lifecycle="yanked", reason="author yank")
     store, content = harness.open_store()
     try:
         factory = harness.build_run(QUOTA_LIMITS)
@@ -1968,14 +1928,10 @@ def test_d1_advisory_status_proceeds_and_delivers_operator_record(
     run_id = "run-d1-advisory"
     coordinator, store, content = _coordinator(harness, run_id, QUOTA_LIMITS)
     try:
-        with caplog.at_level(
-            logging.WARNING, logger="benchweave.interfaces.device_closures"
-        ):
+        with caplog.at_level(logging.WARNING, logger="benchweave.interfaces.device_closures"):
             record = coordinator.start_run(run_id, "principal-activation")
         assert record["outcome"] == "passed"
-        assert any(
-            "closure_status_advisory" in entry.message for entry in caplog.records
-        )
+        assert any("closure_status_advisory" in entry.message for entry in caplog.records)
         delivered = _advisory_records(harness)
         assert len(delivered) == 1
         assert delivered[0]["kind"] == "operator_advisory"
@@ -2053,9 +2009,7 @@ def test_d1_escalated_advisory_lands_a_second_record(
         harness, "run-d1-esc-b", QUOTA_LIMITS, request_id="req-d1-escalate-b"
     )
     try:
-        with caplog.at_level(
-            logging.WARNING, logger="benchweave.interfaces.device_closures"
-        ):
+        with caplog.at_level(logging.WARNING, logger="benchweave.interfaces.device_closures"):
             record2 = coordinator2.start_run("run-d1-esc-b", "principal-activation")
         assert record2["outcome"] == "passed"
         assert any(
@@ -2103,14 +2057,11 @@ def test_d1_advisory_delivery_io_failure_never_refuses_the_run(
     run_id = "run-r1-io"
     coordinator, store, content = _coordinator(harness, run_id, QUOTA_LIMITS)
     try:
-        with caplog.at_level(
-            logging.WARNING, logger="benchweave.interfaces.device_closures"
-        ):
+        with caplog.at_level(logging.WARNING, logger="benchweave.interfaces.device_closures"):
             record = coordinator.start_run(run_id, "principal-activation")
         assert record["outcome"] == "passed"
         assert any(
-            "closure_status_record_unwritten" in entry.message
-            for entry in caplog.records
+            "closure_status_record_unwritten" in entry.message for entry in caplog.records
         ), "the unwritten-record warning is absent"
     finally:
         store.close()
@@ -2131,10 +2082,7 @@ def test_d2_cached_view_past_expiry_is_refused(tmp_path: Path) -> None:
         IMPL_PACKAGE, expires_at="2026-09-14T00:00:01Z", reason="lapses in a second"
     )
     device, descriptor = _commissioning_inputs(harness)
-    assert (
-        commissioned_device_closure(harness.session, BENCH_ID, device, descriptor)
-        is not None
-    )
+    assert commissioned_device_closure(harness.session, BENCH_ID, device, descriptor) is not None
     harness.session.now_ns = lambda: NOW_NS + 2 * 1_000_000_000
     with pytest.raises(ValueError, match="closure_status_expired_status"):
         commissioned_device_closure(harness.session, BENCH_ID, device, descriptor)
@@ -2181,19 +2129,13 @@ def test_d2_exactly_at_the_bound_the_cached_view_still_serves(
     clock = {"now": NOW_NS}
     harness.session.now_ns = lambda: clock["now"]
     device, descriptor = _commissioning_inputs(harness)
-    assert (
-        commissioned_device_closure(harness.session, BENCH_ID, device, descriptor)
-        is not None
-    )
+    assert commissioned_device_closure(harness.session, BENCH_ID, device, descriptor) is not None
     assert sum(reads.values()) == 3
 
     from benchweave.interfaces.device_closures import _STATUS_CONSULT_BOUND_NS
 
     clock["now"] = NOW_NS + _STATUS_CONSULT_BOUND_NS
-    assert (
-        commissioned_device_closure(harness.session, BENCH_ID, device, descriptor)
-        is not None
-    )
+    assert commissioned_device_closure(harness.session, BENCH_ID, device, descriptor) is not None
     assert sum(reads.values()) == 3, "a consult at exactly the bound must not re-read"
 
 
@@ -2268,9 +2210,7 @@ def test_d1_resurrection_via_origin_rollback_refused(tmp_path: Path) -> None:
     release = harness.release_dir(IMPL_PACKAGE)
     restored_status = (release / "status.json").read_bytes()
     restored_sig = (release / "status.sig").read_bytes()
-    harness.rewrite_release_status(
-        IMPL_PACKAGE, lifecycle="revoked", reason="published recall"
-    )
+    harness.rewrite_release_status(IMPL_PACKAGE, lifecycle="revoked", reason="published recall")
     store, content = harness.open_store()
     try:
         factory = harness.build_run(QUOTA_LIMITS)
@@ -2398,28 +2338,19 @@ def test_d2_staleness_bound_bounds_status_reads(tmp_path: Path) -> None:
 
     # Consult 1, cold: exactly one status read per release (three
     # releases in the closure: implementation, descriptor, profile).
-    assert (
-        commissioned_device_closure(harness.session, BENCH_ID, device, descriptor)
-        is not None
-    )
+    assert commissioned_device_closure(harness.session, BENCH_ID, device, descriptor) is not None
     assert sum(reads.values()) == 3
     assert len(reads) == 3 and all(count == 1 for count in reads.values())
 
     # Consult 2, within the bound: the cached view serves — zero reads.
-    assert (
-        commissioned_device_closure(harness.session, BENCH_ID, device, descriptor)
-        is not None
-    )
+    assert commissioned_device_closure(harness.session, BENCH_ID, device, descriptor) is not None
     assert sum(reads.values()) == 3
 
     # Beyond the bound: the view is stale, every release re-reads.
     from benchweave.interfaces.device_closures import _STATUS_CONSULT_BOUND_NS
 
     clock["now"] = NOW_NS + _STATUS_CONSULT_BOUND_NS + 1
-    assert (
-        commissioned_device_closure(harness.session, BENCH_ID, device, descriptor)
-        is not None
-    )
+    assert commissioned_device_closure(harness.session, BENCH_ID, device, descriptor) is not None
     assert sum(reads.values()) == 6
     assert all(count == 2 for count in reads.values())
 
@@ -2509,22 +2440,15 @@ def test_d4_review_changes_requested_surfaces_approval_drift(
         tmp_path,
         "req-d4-drift",
         signed_dev_origin=True,
-        release_mutator=lambda root: _upgrade_manifest_with_review(
-            root, "changes-requested"
-        ),
+        release_mutator=lambda root: _upgrade_manifest_with_review(root, "changes-requested"),
     )
     run_id = "run-d4-drift"
     coordinator, store, content = _coordinator(harness, run_id, QUOTA_LIMITS)
     try:
-        with caplog.at_level(
-            logging.WARNING, logger="benchweave.interfaces.device_closures"
-        ):
+        with caplog.at_level(logging.WARNING, logger="benchweave.interfaces.device_closures"):
             record = coordinator.start_run(run_id, "principal-activation")
         assert record["outcome"] == "passed"
-        assert any(
-            "closure_status_approval_drift" in entry.message
-            for entry in caplog.records
-        )
+        assert any("closure_status_approval_drift" in entry.message for entry in caplog.records)
         surfaced = _advisory_records(harness)
         assert len(surfaced) == 1
         assert surfaced[0]["kind"] == "approval_drift"
@@ -2549,15 +2473,10 @@ def test_d4_control_accepted_review_surfaces_nothing(
     run_id = "run-d4-accepted"
     coordinator, store, content = _coordinator(harness, run_id, QUOTA_LIMITS)
     try:
-        with caplog.at_level(
-            logging.WARNING, logger="benchweave.interfaces.device_closures"
-        ):
+        with caplog.at_level(logging.WARNING, logger="benchweave.interfaces.device_closures"):
             record = coordinator.start_run(run_id, "principal-activation")
         assert record["outcome"] == "passed"
-        assert not any(
-            "closure_status_approval_drift" in entry.message
-            for entry in caplog.records
-        )
+        assert not any("closure_status_approval_drift" in entry.message for entry in caplog.records)
         assert _advisory_records(harness) == []
     finally:
         store.close()

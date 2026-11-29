@@ -49,10 +49,7 @@ BENIGN_ENTRY = b"def create_plugin():\n    return type('Adapter', (), {})()\n"
 #: The entry module raises if it is ever executed — the before-import
 #: property is proved by absence: when the gate works, the refusal fires
 #: while this code has not run.
-RAISING_ENTRY = (
-    b"def create_plugin():\n"
-    b'    raise AssertionError("executed")\n'
-)
+RAISING_ENTRY = b'def create_plugin():\n    raise AssertionError("executed")\n'
 
 IMAGE_BYTES = b"BW-SYNTHETIC-IMAGE-v1" + bytes(range(64)) * 4
 IMAGE_SHA256 = hashlib.sha256(IMAGE_BYTES).hexdigest()
@@ -96,9 +93,7 @@ def _descriptor(path: str, sha256: str = IMAGE_SHA256) -> dict[str, Any]:
         "integration": {
             "mode": "adapter",
             "adapter": {
-                "configuration": {
-                    "files": [{"id": "bench_image", "path": path, "sha256": sha256}]
-                }
+                "configuration": {"files": [{"id": "bench_image", "path": path, "sha256": sha256}]}
             },
         }
     }
@@ -189,9 +184,7 @@ def test_malformed_configuration_shape_load_refused(tmp_path: Path) -> None:
     """Defense-in-depth at the loader: a malformed shape (not the
     schema-guaranteed one) refuses rather than type-errors — present
     bytes that lie refuse the load, the resolve_otdp_contracts posture."""
-    descriptor = {
-        "integration": {"adapter": {"configuration": {"files": ["not-an-object"]}}}
-    }
+    descriptor = {"integration": {"adapter": {"configuration": {"files": ["not-an-object"]}}}}
     manifest, digest = bundle(tmp_path, descriptor)
     with pytest.raises(ActivationRejected, match="adapter_config_invalid:"):
         load(tmp_path, manifest, digest, descriptor)

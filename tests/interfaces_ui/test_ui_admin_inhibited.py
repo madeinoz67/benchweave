@@ -45,9 +45,7 @@ class _Clock:
     def iso(self) -> str:
         from datetime import UTC, datetime
 
-        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace(
-            "+00:00", "Z"
-        )
+        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace("+00:00", "Z")
 
 
 def _compose(data_dir: Any, name: str, clock: _Clock) -> Any:
@@ -75,14 +73,10 @@ def inhibited_rig(tmp_path: Any) -> Any:
     app = _compose(tmp_path, "g4-inhibited", clock)
     with TestClient(app, base_url=_CLIENT_BASE) as client:
         record = _session(app, scopes=ADMIN)
-        yield SimpleNamespace(
-            app=app, client=client, clock=clock, record=record
-        )
+        yield SimpleNamespace(app=app, client=client, clock=clock, record=record)
 
 
-def _session(
-    app: Any, *, principal: str = "admin-op", scopes: frozenset[str]
-) -> Any:
+def _session(app: Any, *, principal: str = "admin-op", scopes: frozenset[str]) -> Any:
     sessions: SessionStore = app.state.ui_sessions
     code = sessions.mint_login_code(
         Identity(
@@ -129,9 +123,7 @@ def _change_rows(rig: Any) -> list[tuple[str, str]]:
     none; G4-D2). Read-only SQL over the rig's database file."""
     connection = sqlite3.connect(f"file:{rig.app.state.g4_db_path}?mode=ro", uri=True)
     try:
-        return list(
-            connection.execute("SELECT change_id, state FROM changes ORDER BY change_id")
-        )
+        return list(connection.execute("SELECT change_id, state FROM changes ORDER BY change_id"))
     finally:
         connection.close()
 
@@ -182,9 +174,7 @@ def _set_state(rig: Any, change_id: str, state: str) -> None:
     renders — the rendered state must follow the record."""
     connection = sqlite3.connect(rig.app.state.g4_db_path)
     try:
-        connection.execute(
-            "UPDATE changes SET state = ? WHERE change_id = ?", (state, change_id)
-        )
+        connection.execute("UPDATE changes SET state = ? WHERE change_id = ?", (state, change_id))
         connection.commit()
     finally:
         connection.close()
@@ -280,9 +270,7 @@ def test_acknowledge_clears_the_alert_and_lifts_the_disables(
     after = _get(rig, f"/ui/benches/{_BENCH}")
     assert 'data-severity="critical"' not in after.text
     # the gateway record never changed
-    assert _change_rows(rig) == sorted(
-        [(failed, "failed"), (proposed, "proposed")]
-    )
+    assert _change_rows(rig) == sorted([(failed, "failed"), (proposed, "proposed")])
 
 
 def test_the_alert_persists_across_reloads(inhibited_rig: Any) -> None:

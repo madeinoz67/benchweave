@@ -120,9 +120,7 @@ def _source_measure_channels(
     return [c for c in descriptor["channels"] if str(c["role"]) == where_role]
 
 
-def _structural_counters(
-    reference: dict[str, Any], descriptor: dict[str, Any]
-) -> dict[str, int]:
+def _structural_counters(reference: dict[str, Any], descriptor: dict[str, Any]) -> dict[str, int]:
     """The closed counter set over (reference x fixture): every counter is
     an expression over the fixture's declared channels and their declared
     quantities — never a count imported from the mockup."""
@@ -210,8 +208,7 @@ def test_every_hook_sits_on_its_contract_root_and_container() -> None:
             # the stack at recording time holds ANCESTORS only (the
             # current element is appended after the hook check)
             assert any(
-                container in ancestor_classes
-                for _ancestor_tag, ancestor_classes in ancestors
+                container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
             ), (theme, hook, container)
     # the staged-source control card: one per theme, tag section, no hook carried
     assert len(parser.control_hooks) == 2, parser.control_hooks
@@ -236,9 +233,9 @@ def test_the_count_conserving_move_of_a_reading_onto_the_control_card_reds() -> 
     the moved occurrence's tag is a section, not the §E.1 article root,
     and the readings container is no longer an ancestor."""
     html = MOCKUP.read_text(encoding="utf-8")
-    moved = html.replace(
+    moved = html.replace('class="card warning bw-reading"', 'class="card warning"', 1).replace(
         'class="card warning bw-reading"', 'class="card warning"', 1
-    ).replace('class="card warning bw-reading"', 'class="card warning"', 1)
+    )
     moved = moved.replace('class="card control"', 'class="card control bw-reading"')
     assert moved != html, "the mutation must change the mockup bytes"
     parser = _census_of(moved)
@@ -254,8 +251,7 @@ def test_the_count_conserving_move_of_a_reading_onto_the_control_card_reds() -> 
         root_ok = tag == PLACEMENT_TAG[hook]
         container = PLACEMENT_CONTAINER.get(hook)
         container_ok = container is None or any(
-            container in ancestor_classes
-            for _ancestor_tag, ancestor_classes in ancestors
+            container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
         )
         if not (root_ok and container_ok):
             reds += 1
@@ -269,9 +265,7 @@ def test_the_count_conserving_move_of_the_plot_out_of_the_lower_grid_reds() -> N
     placement arm reds on both the root (aside, not section) and the
     container (the alert is not inside the lower grid)."""
     html = MOCKUP.read_text(encoding="utf-8")
-    moved = html.replace(
-        'class="plot bw-plot"', 'class="plot"'
-    ).replace(
+    moved = html.replace('class="plot bw-plot"', 'class="plot"').replace(
         'class="alert bw-alert-bubble"', 'class="alert bw-alert-bubble bw-plot"'
     )
     assert moved != html, "the mutation must change the mockup bytes"
@@ -285,8 +279,7 @@ def test_the_count_conserving_move_of_the_plot_out_of_the_lower_grid_reds() -> N
         root_ok = tag == PLACEMENT_TAG[hook]
         container = PLACEMENT_CONTAINER.get(hook)
         container_ok = container is None or any(
-            container in ancestor_classes
-            for _ancestor_tag, ancestor_classes in ancestors
+            container in ancestor_classes for _ancestor_tag, ancestor_classes in ancestors
         )
         if not (root_ok and container_ok):
             reds += 1
@@ -342,13 +335,10 @@ def test_a_dc_psu_reference_refuses_the_smu_descriptor() -> None:
     check — and refuses at the CHANNELS arm, the role mismatch itself:
     every other refusal would be a descriptor-authoring artefact, not
     the structural claim under test."""
-    reference = json.loads(
-        (FAMILY_DIR / "class-dc_psu.json").read_text(encoding="utf-8")
-    )
+    reference = json.loads((FAMILY_DIR / "class-dc_psu.json").read_text(encoding="utf-8"))
     descriptor = json.loads(DESCRIPTOR.read_text(encoding="utf-8"))
     dc_psu_example = json.loads(
-        (REPO_ROOT / "standards/otdp/0.2.4/examples/class-dc_psu.json")
-        .read_text(encoding="utf-8")
+        (REPO_ROOT / "standards/otdp/0.2.4/examples/class-dc_psu.json").read_text(encoding="utf-8")
     )
     descriptor["profiles"] = ["otdp.dc_psu/1.0.0"]
     descriptor["actions"] = {
@@ -435,10 +425,7 @@ def test_the_catalog_conditional_keys_the_engage_direction() -> None:
     conditions = [
         condition
         for condition in schema.get("allOf", [])
-        if condition.get("if", {}).get("properties", {}).get("enabled", {}).get(
-            "const"
-        )
-        is True
+        if condition.get("if", {}).get("properties", {}).get("enabled", {}).get("const") is True
     ]
     assert conditions, "the enabled-true conditional is absent from the catalog"
     for condition in conditions:
@@ -468,9 +455,7 @@ def test_the_energise_confirm_values_pair_by_the_sourced_function() -> None:
     for field in ("source_function", "level", "compliance_abs"):
         assert field in schema.get("required", []), field
     reference = load_document(REFERENCE)
-    row = next(
-        r for r in reference["cannot_derive"] if str(r["id"]) == "output-control"
-    )
+    row = next(r for r in reference["cannot_derive"] if str(r["id"]) == "output-control")
     reason = str(row["reason"])
     assert "opposite-quantity" in reason, reason
     assert "transpose" in reason, reason
@@ -530,10 +515,7 @@ def test_the_reference_authors_structure_not_data() -> None:
     for value in walk(reference):
         if isinstance(value, str):
             assert value not in banned, value
-    structural = {
-        key: reference[key]
-        for key in ("slots", "pages", "layouts", "expect", "targets")
-    }
+    structural = {key: reference[key] for key in ("slots", "pages", "layouts", "expect", "targets")}
     raw_structural = json.dumps(structural)
     for data_string in banned:
         assert data_string not in raw_structural, data_string
@@ -580,12 +562,8 @@ def _sweep_absence_violations(derived: Any) -> list[str]:
         for section in layout_page.get("sections", []):
             for child in section.get("children", []):
                 binding_id = str(child.get("binding_id", ""))
-                if binding_id in SWEEP_SLUGS and layout_page["page_id"] != (
-                    "device-features"
-                ):
-                    violations.append(
-                        f"layout-control:{layout_page['page_id']}:{binding_id}"
-                    )
+                if binding_id in SWEEP_SLUGS and layout_page["page_id"] != ("device-features"):
+                    violations.append(f"layout-control:{layout_page['page_id']}:{binding_id}")
     return violations
 
 
@@ -593,9 +571,7 @@ def _device_features_binding_ids(derived: Any) -> set[str]:
     """The binding ids whose controls render on the Device features page
     (the vendor_actions coverage home)."""
     block = derived.manifest["extensions"][LAYOUT_EXTENSION_KEY]
-    page = next(
-        p for p in block["pages"] if p["page_id"] == "device-features"
-    )
+    page = next(p for p in block["pages"] if p["page_id"] == "device-features")
     ids: set[str] = set()
     for section in page.get("sections", []):
         for child in section.get("children", []):
@@ -639,9 +615,7 @@ def test_the_sweep_absence_holds_over_the_committed_pair() -> None:
     feature_ids = _device_features_binding_ids(derived)
     assert {"arm", "trigger", "abort", "fetch"} <= feature_ids, feature_ids
     assert "configure_sweep" not in feature_ids, feature_ids
-    output_page = next(
-        p for p in derived.manifest["pages"] if p["id"] == "output"
-    )
+    output_page = next(p for p in derived.manifest["pages"] if p["id"] == "output")
     reference = load_document(REFERENCE)
     over = str(reference["pages"][0]["plot"]["over_slot"])
     fixture = load_document(DESCRIPTOR)
@@ -665,9 +639,7 @@ def test_the_sweep_absence_holds_over_the_committed_pair() -> None:
     assert binding_ids == {"measure"}, binding_ids
     plots = [
         child
-        for layout_page in derived.manifest["extensions"][LAYOUT_EXTENSION_KEY][
-            "pages"
-        ]
+        for layout_page in derived.manifest["extensions"][LAYOUT_EXTENSION_KEY]["pages"]
         for section in layout_page.get("sections", [])
         for child in section.get("children", [])
         if "plot_index" in child
@@ -697,9 +669,7 @@ def test_a_slotted_sweep_action_reds_the_absence_arm() -> None:
         references_override=[reference],
     )
     violations = _sweep_absence_violations(derived)
-    assert any(v.startswith("catalogue-target:otdp.smu.arm") for v in violations), (
-        violations
-    )
+    assert any(v.startswith("catalogue-target:otdp.smu.arm") for v in violations), violations
     assert "layout-control:output:arm" in violations, violations
 
 
@@ -738,9 +708,7 @@ def test_the_direction_pin_holds_over_the_committed_reference() -> None:
     reference = load_document(REFERENCE)
     assert _direction_pin_violations(reference) == []
     assert reference["expect"]["controls"][CONFIGURE_ACTION] == "preset"
-    row = next(
-        r for r in reference["cannot_derive"] if str(r["id"]) == "output-control"
-    )
+    row = next(r for r in reference["cannot_derive"] if str(r["id"]) == "output-control")
     assert "energise" in str(row["reason"])
     assert "R-DEENERGISE-1" in str(row["reason"])
 

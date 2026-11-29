@@ -286,9 +286,7 @@ UI_ROUTES: tuple[RouteSpec, ...] = (
     ),
     RouteSpec(
         path="/{path:path}",
-        methods=_methods(
-            "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"
-        ),
+        methods=_methods("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"),
         operations=frozenset(),
         classification="shell",
     ),
@@ -308,15 +306,12 @@ def route_mapping_violations(routes: list[APIRoute]) -> list[str]:
         seen.add(path)
         spec = declared.get(path)
         if spec is None:
-            violations.append(
-                f"route {path} is mounted but has no UI_ROUTES row"
-            )
+            violations.append(f"route {path} is mounted but has no UI_ROUTES row")
             continue
         methods = frozenset(route.methods or ())
         if methods != spec.methods:
             violations.append(
-                f"route {path} serves {sorted(methods)} but its row declares"
-                f" {sorted(spec.methods)}"
+                f"route {path} serves {sorted(methods)} but its row declares {sorted(spec.methods)}"
             )
         if spec.classification == "interface" and methods & {
             "POST",
@@ -336,7 +331,5 @@ def route_mapping_violations(routes: list[APIRoute]) -> list[str]:
                 )
     for spec in UI_ROUTES:
         if spec.path not in seen:
-            violations.append(
-                f"UI_ROUTES row {spec.path} is declared but not mounted"
-            )
+            violations.append(f"UI_ROUTES row {spec.path} is declared but not mounted")
     return violations

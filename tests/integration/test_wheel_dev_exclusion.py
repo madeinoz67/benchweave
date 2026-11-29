@@ -70,9 +70,9 @@ def test_wheel_carries_no_dev_stage_bytes(tmp_path: Path) -> None:
     shipped = [name for name in names if "-dev/" in name]
     assert not shipped, f"dev-stage bytes shipped in the wheel: {shipped}"
     # Carriage preserved: an active version directory and the root manifests.
-    assert any(
-        name.startswith("benchweave/_vendored/contracts/otdp/0.2.0/") for name in names
-    ), "the active contracts tree must keep shipping"
+    assert any(name.startswith("benchweave/_vendored/contracts/otdp/0.2.0/") for name in names), (
+        "the active contracts tree must keep shipping"
+    )
     # cross-constraints.json ships beside the two manifests: the pairwise
     # admission check reads it fail-closed, so a wheel that dropped it would
     # break every provider-bearing admission at runtime, not a test (#217
@@ -109,6 +109,5 @@ def test_sdist_carriage_is_the_disclosed_posture(tmp_path: Path) -> None:
     # staged directory but never "otdp-device-descriptor" ("-devi", not "-dev/").
     dev_entries = [name for name in names if "-dev/" in name]
     assert dev_entries, (
-        "the sdist lost its disclosed dev-byte carriage — posture drift, "
-        "not a ruled change"
+        "the sdist lost its disclosed dev-byte carriage — posture drift, not a ruled change"
     )

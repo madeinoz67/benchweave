@@ -101,9 +101,7 @@ PROTECT_PREFIX = "protect:"
 STREAM_FIELDS: dict[str, frozenset[str]] = {
     "stream_send": frozenset({"kind", "data"}),
     "stream_receive": frozenset({"kind", "max_bytes", "termination", "exact_bytes"}),
-    "stream_exchange": frozenset(
-        {"kind", "data", "max_bytes", "termination", "exact_bytes"}
-    ),
+    "stream_exchange": frozenset({"kind", "data", "max_bytes", "termination", "exact_bytes"}),
 }
 
 #: The reserved-but-unserved generic kinds (the corpus §8.1 table's
@@ -284,9 +282,7 @@ def grammar_op_consts(contract: dict[str, Any]) -> dict[str, frozenset[str]]:
         request = entry.get("request_schema") or {}
         found: set[str] = set()
         for branch in request.get("oneOf", []):
-            const = (
-                (branch.get("properties") or {}).get("op") or {}
-            ).get("const")
+            const = ((branch.get("properties") or {}).get("op") or {}).get("const")
             if isinstance(const, str):
                 found.add(const)
         consts[kind] = frozenset(found)
@@ -365,17 +361,11 @@ class FtdiRuntime:
                 "faulted runtime stays faulted (reconnect is a new run)"
             )
         if self._closed:
-            raise ConnectionError(
-                "provider_runtime_closed: the device session is closed"
-            )
+            raise ConnectionError("provider_runtime_closed: the device session is closed")
         if self._driver is None:
-            raise ConnectionError(
-                "provider_runtime_not_open: the device handle is not open"
-            )
+            raise ConnectionError("provider_runtime_not_open: the device handle is not open")
 
-    async def _provider_path(
-        self, transaction: dict[str, Any], context: Any
-    ) -> dict[str, Any]:
+    async def _provider_path(self, transaction: dict[str, Any], context: Any) -> dict[str, Any]:
         op = transaction.get("op")
         if not isinstance(op, str) or op not in _OPS:
             raise ValueError(
@@ -387,9 +377,7 @@ class FtdiRuntime:
             await self._intent_first(transaction, context)
         args = [transaction[name] for name in _OPS[op]]
         try:
-            result = await asyncio.to_thread(
-                self._dispatch, op, tuple(args)
-            )
+            result = await asyncio.to_thread(self._dispatch, op, tuple(args))
         except Exception as exc:
             self._faulted = True
             raise ConnectionError(
@@ -398,9 +386,7 @@ class FtdiRuntime:
         if op == "read_pins":
             # The document form the guard validates on the way out: the one
             # byte as its padded base64 text (the contract's own spelling).
-            if not isinstance(result, int) or isinstance(result, bool) or not (
-                0 <= result <= 255
-            ):
+            if not isinstance(result, int) or isinstance(result, bool) or not (0 <= result <= 255):
                 raise ValueError(
                     f"provider_runtime_result_grammar: read_pins answered "
                     f"{result!r}, which is not the one byte the admitted "
@@ -420,9 +406,7 @@ class FtdiRuntime:
             )
         return getattr(self._driver, op)(*args)
 
-    async def _intent_first(
-        self, transaction: dict[str, Any], context: Any
-    ) -> None:
+    async def _intent_first(self, transaction: dict[str, Any], context: Any) -> None:
         """A07 made ordering: land the intent row before the driver call.
 
         A row failure refuses the op (``provider_runtime_audit_refused:``)
@@ -433,11 +417,7 @@ class FtdiRuntime:
         entry = {
             "kind": "provider_op_intent",
             "operation_id": getattr(context, "operation_id", None),
-            "transaction": {
-                key: value
-                for key, value in transaction.items()
-                if key != "kind"
-            }
+            "transaction": {key: value for key, value in transaction.items() if key != "kind"}
             | {"kind": transaction["kind"]},
             "monotonic": self._monotonic(context),
         }
@@ -476,9 +456,7 @@ class FtdiRuntime:
         clock = getattr(services, "monotonic", None)
         return clock() if callable(clock) else None
 
-    async def _stream_path(
-        self, transaction: dict[str, Any], context: Any
-    ) -> dict[str, Any]:
+    async def _stream_path(self, transaction: dict[str, Any], context: Any) -> dict[str, Any]:
         """The §8.1 stream trio over the data pipe (design §2.3.4)."""
         kind = transaction["kind"]
         fields = STREAM_FIELDS[kind]
@@ -511,9 +489,7 @@ class FtdiRuntime:
                 )
         if kind == "stream_send":
             return {}
-        received = await self._receive(
-            max_bytes, terminator, exact, context
-        )
+        received = await self._receive(max_bytes, terminator, exact, context)
         return {"data": received}
 
     async def _write(self, data: bytes) -> int:
@@ -618,8 +594,7 @@ class FtdiRuntime:
                 # handle is gone from this session's authority either way.
                 self._faulted = True
                 raise ConnectionError(
-                    f"provider_runtime_driver_fault: close failed: "
-                    f"{type(exc).__name__}: {exc}"
+                    f"provider_runtime_driver_fault: close failed: {type(exc).__name__}: {exc}"
                 ) from exc
 
 
@@ -658,21 +633,14 @@ def _stream_receive_bounds(transaction: dict[str, Any]) -> tuple[int, bytes, int
         or isinstance(max_bytes, bool)
         or not 1 <= max_bytes <= TRANSFER_CEILING
     ):
-        raise ValueError(
-            f"provider_runtime_stream_bounds: max_bytes must be 1..{TRANSFER_CEILING}"
-        )
+        raise ValueError(f"provider_runtime_stream_bounds: max_bytes must be 1..{TRANSFER_CEILING}")
     if termination not in _TERMINATORS:
         raise ValueError(
             "provider_runtime_stream_bounds: termination must be 'lf' or "
             "'crlf' on a serial-class data pipe (eom is unsupported)"
         )
     if exact is not None and (
-        not isinstance(exact, int)
-        or isinstance(exact, bool)
-        or not 0 <= exact <= max_bytes
+        not isinstance(exact, int) or isinstance(exact, bool) or not 0 <= exact <= max_bytes
     ):
-        raise ValueError(
-            "provider_runtime_stream_bounds: exact_bytes must be None or "
-            "0..max_bytes"
-        )
+        raise ValueError("provider_runtime_stream_bounds: exact_bytes must be None or 0..max_bytes")
     return max_bytes, _TERMINATORS[termination], exact or 0

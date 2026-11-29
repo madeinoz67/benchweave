@@ -61,9 +61,7 @@ def test_f10_a_three_key_manifest_fails_at_the_projection_not_the_walk() -> None
         "sha256": "0" * 64,
     }
     with pytest.raises(ScopeError, match="not a captureManifest") as refused:
-        _resolve_ref(
-            {"step": "grab", "pointer": "/byte_length"}, _scope(partial)
-        )
+        _resolve_ref({"step": "grab", "pointer": "/byte_length"}, _scope(partial))
     assert "key 'byte_length' missing" not in str(refused.value)
 
 
@@ -78,9 +76,7 @@ def test_f8_an_x_extension_member_resolves() -> None:
         "unit": "V",
         "x-acq-site-42": {"bay": 3},
     }
-    value = _resolve_ref(
-        {"step": "grab", "pointer": "/x-acq-site-42/bay"}, _scope(manifest)
-    )
+    value = _resolve_ref({"step": "grab", "pointer": "/x-acq-site-42/bay"}, _scope(manifest))
     assert value == 3
 
 
@@ -93,15 +89,11 @@ def test_f8_a_non_json_leaf_inside_a_projected_member_still_refuses() -> None:
         "x-acq-site-42": {"bay": ("not", "json")},
     }
     with pytest.raises(ScopeError, match="non-JSON"):
-        _resolve_ref(
-            {"step": "grab", "pointer": "/x-acq-site-42/bay"}, _scope(manifest)
-        )
+        _resolve_ref({"step": "grab", "pointer": "/x-acq-site-42/bay"}, _scope(manifest))
 
 
 def test_optional_members_stay_presence_filtered() -> None:
     """The waveform-conditional members are not fabricated: a raw_binary
     manifest (six members only) refuses a ``/sample_count`` pointer."""
     with pytest.raises(ScopeError, match="sample_count"):
-        _resolve_ref(
-            {"step": "grab", "pointer": "/sample_count"}, _scope(dict(SIX))
-        )
+        _resolve_ref({"step": "grab", "pointer": "/sample_count"}, _scope(dict(SIX)))

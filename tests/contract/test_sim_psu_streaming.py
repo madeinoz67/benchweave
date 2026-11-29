@@ -32,15 +32,7 @@ ADAPTER_SUB_INTERVAL_MS = 50
 
 
 def load_adapter_module() -> ModuleType:
-    path = (
-        ROOT
-        / "plugins"
-        / "benchweave"
-        / "sim_psu"
-        / "src"
-        / "benchweave_sim_psu"
-        / "adapter.py"
-    )
+    path = ROOT / "plugins" / "benchweave" / "sim_psu" / "src" / "benchweave_sim_psu" / "adapter.py"
     assert path.is_file(), f"bridge-leg adapter missing: {path}"
     spec = importlib.util.spec_from_file_location("benchweave_sim_psu_adapter", path)
     assert spec is not None and spec.loader is not None
@@ -222,9 +214,7 @@ def test_the_fixture_descriptor_declares_the_streaming_surface() -> None:
     """The demo descriptor's row-D authoring values, pinned: the event_sink
     permission and the stream_limits the subscribe gate enforces (fixture
     authoring choices for a synthetic bench — not commissioned numbers)."""
-    descriptor = json.loads(
-        (EXECUTION_FIXTURES / "descriptor-sim-psu.json").read_bytes()
-    )
+    descriptor = json.loads((EXECUTION_FIXTURES / "descriptor-sim-psu.json").read_bytes())
     assert descriptor["integration"]["adapter"]["permissions"] == [
         "scoped_transport",
         "event_sink",

@@ -57,9 +57,7 @@ VERSION_PATTERN = re.compile(r"\d+\.\d+\.\d+")
 #: drift that would otherwise load and then match no real version, silently
 #: un-yanking the pin it meant to yank; the load-time refusal agrees with the
 #: export-time validator.
-CANONICAL_VERSION_PATTERN = re.compile(
-    r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)"
-)
+CANONICAL_VERSION_PATTERN = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)")
 
 
 @dataclass(frozen=True)
@@ -206,10 +204,7 @@ def _check_normative_row_path(entry_id: str, relative: str) -> None:
         or "\\" in relative
         or ".." in posix.parts
         or posixpath.normpath(relative) != relative
-        or (
-            relative.lower().startswith("standards/")
-            and not relative.startswith("standards/")
-        )
+        or (relative.lower().startswith("standards/") and not relative.startswith("standards/"))
     ):
         raise StandardsError(
             f"normative_path_escape: {entry_id}: {relative} "
@@ -266,9 +261,7 @@ def _entries_from_document(document: dict[str, Any]) -> StandardsManifest:
             released=str(raw["released"]),
             supersedes=raw.get("supersedes"),
             normative=normative,
-            dev=_load_dev_head(
-                raw.get("dev"), entry_id, version, _retired_for(document, entry_id)
-            ),
+            dev=_load_dev_head(raw.get("dev"), entry_id, version, _retired_for(document, entry_id)),
         )
         if entry.id in seen:
             # Two entries for one id make every id-keyed derivation (identity,
@@ -345,8 +338,7 @@ def _load_dev_head(
     match = DEV_VERSION_PATTERN.fullmatch(version)
     if match is None:
         raise StandardsError(
-            f"dev_version_invalid: {entry_id}: {version} "
-            "(expected <major>.<minor>.<patch>-dev)"
+            f"dev_version_invalid: {entry_id}: {version} (expected <major>.<minor>.<patch>-dev)"
         )
     target = match.group(1)
     # Both guards below rely on the caller's pure-semver check having run on
@@ -364,8 +356,7 @@ def _load_dev_head(
         # The class-escalated form: active was promoted HIGHER than the head
         # named, so the head now targets a version below the release line.
         raise StandardsError(
-            f"dev_head_stale: {entry_id}: dev target {target} is below "
-            f"active {active_version}"
+            f"dev_head_stale: {entry_id}: dev target {target} is below active {active_version}"
         )
     if target in retired:
         # Refute fold, lane A (#218): a retired identifier is used-and-dead,
@@ -397,9 +388,7 @@ def _load_dev_head(
         # posixpath.normpath keeps a literal, which resolves deeper into
         # the head on Windows.
         _check_normative_row_path(entry_id, relative)
-    return DevHead(
-        version=version, opened=opened, normative=tuple(normative), candidate=candidate
-    )
+    return DevHead(version=version, opened=opened, normative=tuple(normative), candidate=candidate)
 
 
 def declared_dev_head(corpus: Path, standard_id: str) -> DevHead | None:
@@ -420,9 +409,7 @@ def declared_dev_head(corpus: Path, standard_id: str) -> DevHead | None:
     document = _read_corpus_manifest(corpus)
     if document.get("manifest_version") != 1:
         raise StandardsError("standards_manifest_version_unsupported")
-    matches = [
-        raw for raw in document.get("standards", []) if str(raw.get("id")) == standard_id
-    ]
+    matches = [raw for raw in document.get("standards", []) if str(raw.get("id")) == standard_id]
     if len(matches) > 1:
         raise StandardsError(
             f"standards_entry_duplicate: {standard_id} appears "
@@ -489,9 +476,7 @@ def active_version_from_corpus(corpus: Path, standard_id: str) -> str:
     document = _read_corpus_manifest(corpus)
     if document.get("manifest_version") != 1:
         raise StandardsError("standards_manifest_version_unsupported")
-    matches = [
-        raw for raw in document.get("standards", []) if str(raw.get("id")) == standard_id
-    ]
+    matches = [raw for raw in document.get("standards", []) if str(raw.get("id")) == standard_id]
     if len(matches) > 1:
         # Fold row 9: the corpus twins refuse duplicates the way
         # load_manifest does — first-match-wins would let a spliced second
@@ -533,9 +518,7 @@ def load_manifest_from_corpus(corpus: Path) -> StandardsManifest:
     return _entries_from_document(_read_corpus_manifest(corpus))
 
 
-def normative_path_from_corpus(
-    corpus: Path, standard_id: str, document_name: str
-) -> Path:
+def normative_path_from_corpus(corpus: Path, standard_id: str, document_name: str) -> Path:
     """The corpus-joined path of the exactly-once normative row named
     ``document_name`` in ``standard_id``'s entry, under the full load
     discipline (issue #367 D1 — the runtime sites' ONE resolver).
@@ -564,9 +547,7 @@ def normative_path_from_corpus(
             "absence is corruption, not an empty answer)"
         )
     matches = [
-        relative
-        for relative in entry.normative
-        if PurePosixPath(relative).name == document_name
+        relative for relative in entry.normative if PurePosixPath(relative).name == document_name
     ]
     if len(matches) != 1:
         raise StandardsError(
@@ -709,12 +690,9 @@ def _dependency_policy_from_bytes(raw: bytes) -> DependencyPolicy:
                 date.fromisoformat(since)
             except ValueError:
                 raise StandardsError(
-                    f"{where}: yanked entry {version!r} since {since!r} is not a real "
-                    "calendar date"
+                    f"{where}: yanked entry {version!r} since {since!r} is not a real calendar date"
                 ) from None
-            yanked.append(
-                YankRecord(version=str(version), reason=record["reason"], since=since)
-            )
+            yanked.append(YankRecord(version=str(version), reason=record["reason"], since=since))
         retired_raw = raw.get("retired")
         if not isinstance(retired_raw, list) or not all(
             isinstance(item, str) for item in retired_raw
@@ -772,28 +750,40 @@ def _parse_range(value: object) -> tuple[str | None, str | None, str | None]:
         return None, None, "unexpanded"
     match = RANGE_PATTERN.fullmatch(value)
     if match is None:
-        return None, None, (
-            f"range {value!r} is not an explicit half-open interval "
-            "(>=X.Y.Z,<X.Y.Z — inclusive lower, exclusive upper)"
+        return (
+            None,
+            None,
+            (
+                f"range {value!r} is not an explicit half-open interval "
+                "(>=X.Y.Z,<X.Y.Z — inclusive lower, exclusive upper)"
+            ),
         )
     lower, upper = match.group(1), match.group(2)
     lower_order, upper_order = version_tuple(lower), version_tuple(upper)
     if lower_order == upper_order:
         # Issue #288 LOW 7 + refute slate mech-F7: an equal pair forms an
         # EMPTY interval — not a reversal. Same prefix, honest remediation.
-        return None, None, (
-            f"constraint_bounds_reversed: range {value!r} — the bounds are "
-            "equal and form an empty interval; nothing can be inside it "
-            "(widen the upper bound or raise the lower)"
+        return (
+            None,
+            None,
+            (
+                f"constraint_bounds_reversed: range {value!r} — the bounds are "
+                "equal and form an empty interval; nothing can be inside it "
+                "(widen the upper bound or raise the lower)"
+            ),
         )
     if lower_order > upper_order:
         # Issue #288 LOW 7: an inverted pair parsed clean and failed far
         # downstream (an empty served set, "no served version inside");
         # the typo refuses at the parse boundary where it lives.
-        return None, None, (
-            f"constraint_bounds_reversed: range {value!r} — the bounds are "
-            "reversed (the lower bound orders above the exclusive upper); "
-            "correct the pair"
+        return (
+            None,
+            None,
+            (
+                f"constraint_bounds_reversed: range {value!r} — the bounds are "
+                "reversed (the lower bound orders above the exclusive upper); "
+                "correct the pair"
+            ),
         )
     return lower, upper, None
 
@@ -860,9 +850,7 @@ def _served_from(
         )
     yanked = {record.version for record in entry.yanked}
     return tuple(
-        version
-        for version in retained
-        if entry.in_range(version) and version not in yanked
+        version for version in retained if entry.in_range(version) and version not in yanked
     )
 
 
@@ -886,9 +874,7 @@ def carried_versions(policy: DependencyPolicy, root: Path, standard_id: str) -> 
             f"dependency_policy_invalid: no policy row for standard {standard_id!r}"
         )
     return tuple(
-        version
-        for version in retained_versions(root, standard_id)
-        if entry.in_range(version)
+        version for version in retained_versions(root, standard_id) if entry.in_range(version)
     )
 
 
@@ -992,9 +978,7 @@ def validate_manifest(manifest: StandardsManifest, root: Path) -> None:
             _check_normative_path(root, entry.id, relative, pins)
 
 
-def _check_normative_path(
-    root: Path, entry_id: str, relative: str, pins: dict[str, str]
-) -> None:
+def _check_normative_path(root: Path, entry_id: str, relative: str, pins: dict[str, str]) -> None:
     path = root / relative
     if not path.is_file():
         raise StandardsError(f"missing_normative_file: {entry_id}: {relative}")

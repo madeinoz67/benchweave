@@ -65,9 +65,7 @@ def _mounted_routes() -> list[APIRoute]:
             if isinstance(mounted, APIRoute):
                 routes.append(mounted)
             continue
-        routes.extend(
-            candidate.original_route for candidate in candidates()
-        )
+        routes.extend(candidate.original_route for candidate in candidates())
     assert routes, "the UI sub-app has no routes to enumerate"
     return routes
 
@@ -75,9 +73,7 @@ def _mounted_routes() -> list[APIRoute]:
 def test_every_mounted_route_is_declared_and_vice_versa() -> None:
     """Both directions: the mounted set IS ``UI_ROUTES`` (path + methods)
     — nothing extra mounted, nothing declared but missing."""
-    mounted = {
-        (route.path, frozenset(route.methods or ())) for route in _mounted_routes()
-    }
+    mounted = {(route.path, frozenset(route.methods or ())) for route in _mounted_routes()}
     declared = {(spec.path, spec.methods) for spec in UI_ROUTES}
     assert mounted == declared, (
         f"mounted-but-undeclared: {sorted(mounted - declared)}; "
@@ -111,9 +107,7 @@ def test_the_non_interface_set_is_exactly_the_declared_one() -> None:
     non-interface set — itself asserted, so a new non-interface route
     must extend this list deliberately (R7's tripwire: any mutating
     ``/ui`` route beyond the session trio is scope creep into G3)."""
-    non_interface = {
-        spec.path for spec in UI_ROUTES if spec.classification != "interface"
-    }
+    non_interface = {spec.path for spec in UI_ROUTES if spec.classification != "interface"}
     assert non_interface == {
         "/login-codes",
         "/login",
@@ -191,9 +185,7 @@ def test_a_planted_mutating_route_without_mapping_reds() -> None:
     async def _planted(bench_id: str) -> object:  # pragma: no cover - never called
         return {}
 
-    routes = [
-        route for route in router.routes if isinstance(route, APIRoute)
-    ]
+    routes = [route for route in router.routes if isinstance(route, APIRoute)]
     violations = route_mapping_violations(routes)
     assert any("/benches/{bench_id}/runs" in violation for violation in violations), (
         f"the checker did not name the planted route: {violations}"
@@ -230,9 +222,7 @@ def test_a_planted_undeclared_read_route_reds() -> None:
 # MAPPING JUDGEMENT, which is the clauses' own input space.
 
 
-def _checker_input(
-    monkeypatch: pytest.MonkeyPatch, spec: RouteSpec
-) -> list[APIRoute]:
+def _checker_input(monkeypatch: pytest.MonkeyPatch, spec: RouteSpec) -> list[APIRoute]:
     """A one-route list matching ``spec`` against a registry carrying it
     (param-free paths keep the planted handler honest — it is never
     called; the checker reads the route table, not handlers)."""
@@ -247,9 +237,7 @@ def _checker_input(
     async def _planted() -> object:  # pragma: no cover - never called
         return {}
 
-    router.add_api_route(
-        spec.path, _planted, methods=[method], include_in_schema=False
-    )
+    router.add_api_route(spec.path, _planted, methods=[method], include_in_schema=False)
     return [route for route in router.routes if isinstance(route, APIRoute)]
 
 
@@ -286,7 +274,6 @@ def test_a_mutating_route_mapping_outside_the_vocabulary_reds(
     )
     violations = route_mapping_violations(_checker_input(monkeypatch, spec))
     assert any(
-        "outside GW-10's mutating vocabulary" in violation
-        and "/planted-sneaky" in violation
+        "outside GW-10's mutating vocabulary" in violation and "/planted-sneaky" in violation
         for violation in violations
     ), violations

@@ -65,7 +65,7 @@ ORIGIN_MAIN = activation.ORIGIN_MAIN
 QUOTA_LIMITS = dict(activation.QUOTA_LIMITS)
 ACTIVATED_GENERATION = activation.ACTIVATED_GENERATION
 
-_CAPTURE_ARM = '''\
+_CAPTURE_ARM = """\
         if verb == "capture":
             if CAPTURE_FAIL:
                 return {
@@ -105,9 +105,9 @@ _CAPTURE_ARM = '''\
                 "status": "ok",
                 "data": manifest,
             }
-'''
+"""
 
-_CAPTURE_ARM_ORIGINAL = '''\
+_CAPTURE_ARM_ORIGINAL = """\
         if verb == "capture":
             # The capture lane over the composed bundle: staged appends and
             # a finalise whose manifest metadata the writer (not the
@@ -134,7 +134,7 @@ _CAPTURE_ARM_ORIGINAL = '''\
                     context,
                 ),
             }
-'''
+"""
 
 # The capture harness adapter: the activation harness's recording supply
 # with the invoke arm added (the $stg_ref consumer of a landed manifest),
@@ -143,7 +143,7 @@ _CAPTURE_ARM_ORIGINAL = '''\
 # composed artifact_writer services exactly as the activation arm does.
 ADAPTER_SOURCE = activation.ADAPTER_SOURCE.replace(
     _CAPTURE_ARM_ORIGINAL,
-    '''        if verb == "invoke":
+    """        if verb == "invoke":
             self.invokes.append(
                 {"action_id": arguments["action_id"], "input": arguments["input"]}
             )
@@ -153,7 +153,8 @@ ADAPTER_SOURCE = activation.ADAPTER_SOURCE.replace(
                 "status": "ok",
                 "data": {"result": {"annotated": True}},
             }
-''' + _CAPTURE_ARM,
+"""
+    + _CAPTURE_ARM,
     1,
 ).replace(
     """class DemoSupplyAdapter:
@@ -553,9 +554,7 @@ def _lattice(
         "policy": {"id": "capture-policy", "version": "0.1.0"},
         "package_lock": {"id": "sim-lock", "version": "0.1.0"},
         "commissioning": {"id": "capture-commissioning", "version": "0.1.0"},
-        "bindings": [
-            {"role": "supply", "device_id": DEVICE_ID, "channels": {"output": "ch1"}}
-        ],
+        "bindings": [{"role": "supply", "device_id": DEVICE_ID, "channels": {"output": "ch1"}}],
     }
     for name, path in (
         ("procedure", procedure_path),
@@ -580,9 +579,7 @@ class _CaptureHarness:
         capture_rule: str = "conform",
     ) -> None:
         self.root = tmp_path
-        self.lattice_dir = _lattice(
-            tmp_path / "lattice", request_id, capture_rule=capture_rule
-        )
+        self.lattice_dir = _lattice(tmp_path / "lattice", request_id, capture_rule=capture_rule)
         descriptor_path = self.lattice_dir / "descriptor-demo-supply.json"
         # The plugin source: activation's writer with the capture harness's
         # adapter (invoke arm + fail flag) swapped in through its module
@@ -958,9 +955,9 @@ def test_rebuild_boundary_keeps_invalidated_status_and_never_remints(
         assert list(adapter.dispatches) == before, "replay must not re-dispatch"
         assert (run_id, "grab", ()) not in replay._issued, "replay must not re-mint"
         assert (
-            coordinator.occurrence_ledger[(run_id, "grab", ())]["issued_ids"][
-                "capture_id"
-            ]["status"]
+            coordinator.occurrence_ledger[(run_id, "grab", ())]["issued_ids"]["capture_id"][
+                "status"
+            ]
             == "invalidated"
         )
         assert body.step_events, "the replay re-walks the recorded occurrence"

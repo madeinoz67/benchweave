@@ -82,11 +82,7 @@ class _Clock:
         return self.epoch
 
     def iso(self) -> str:
-        return (
-            datetime.fromtimestamp(self.epoch, tz=UTC)
-            .isoformat()
-            .replace("+00:00", "Z")
-        )
+        return datetime.fromtimestamp(self.epoch, tz=UTC).isoformat().replace("+00:00", "Z")
 
     def advance(self, seconds: int) -> None:
         self.epoch += seconds
@@ -102,9 +98,7 @@ def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespace
     clock = _Clock()
     data_dir = tmp_path_factory.mktemp("g3b-browser")
     lattice_dir, binding_sha = author_g3b_lattice(data_dir, request_id=CHAIN_REQUEST_ID)
-    store = Store.open(
-        str(data_dir / "state-g3b-browser.sqlite"), check_same_thread=False
-    )
+    store = Store.open(str(data_dir / "state-g3b-browser.sqlite"), check_same_thread=False)
     app = create_app(
         store=store,
         content=ContentStore(store),
@@ -226,9 +220,8 @@ def _assert_wire(post_tokens: list[str | None], responses: list[Response]) -> No
     assert post_tokens, "no POST left the page"
     assert all(post_tokens), f"a POST carried no CSRF token: {post_tokens}"
     refused = [r for r in responses if r.status == 403]
-    assert refused == [], (
-        "a session-bearing POST was refused: "
-        + "; ".join(f"{r.url} -> {r.status}" for r in refused)
+    assert refused == [], "a session-bearing POST was refused: " + "; ".join(
+        f"{r.url} -> {r.status}" for r in refused
     )
 
 
@@ -253,9 +246,7 @@ def _wait_fresh_section(page: Page) -> None:
 
 
 def _mark_stale_section(page: Page) -> None:
-    page.eval_on_selector(
-        "[data-bw-controls]", "el => { el.__staleSection = true; }"
-    )
+    page.eval_on_selector("[data-bw-controls]", "el => { el.__staleSection = true; }")
 
 
 def _click_swap(page: Page, selector: str) -> None:
@@ -265,9 +256,7 @@ def _click_swap(page: Page, selector: str) -> None:
     _wait_fresh_section(page)
 
 
-def _stage_via_form(
-    page: Page, served: SimpleNamespace, sha: str, *, staged: bool
-) -> None:
+def _stage_via_form(page: Page, served: SimpleNamespace, sha: str, *, staged: bool) -> None:
     """Stage (or re-stage) a binding through the panel's REAL form: fill
     the digest input, click the submit button, wait for the section's
     own swap (the staged row may already be attached from an earlier
@@ -282,20 +271,19 @@ def _stage_via_form(
     page.wait_for_selector('[data-bw-staged="true"]', state="attached")
 
 
-def _cycle_to_armed(
-    page: Page, served: SimpleNamespace, sha: str, *, staged: bool
-) -> None:
+def _cycle_to_armed(page: Page, served: SimpleNamespace, sha: str, *, staged: bool) -> None:
     """Re-stage, check, arm — the cycle every run-bearing arm re-enters
     through the panel's own controls."""
     _stage_via_form(page, served, sha, staged=staged)
-    assert page.locator(
-        '[data-bw-start-control] button[disabled]'
-        '[data-bw-disabled-reason="invalid-staged-input"]'
-    ).count() == 1, "a fresh stage must render the check-gated start control"
+    assert (
+        page.locator(
+            "[data-bw-start-control] button[disabled]"
+            '[data-bw-disabled-reason="invalid-staged-input"]'
+        ).count()
+        == 1
+    ), "a fresh stage must render the check-gated start control"
     _click_check(page, served)
-    expect(
-        page.locator('[data-bw-check-state="valid"]')
-    ).to_be_attached()
+    expect(page.locator('[data-bw-check-state="valid"]')).to_be_attached()
     _click_swap(page, '[data-bw-arm-control] button[type="submit"]')
     page.wait_for_selector('[data-bw-confirm="armed"]', state="attached")
 
@@ -354,10 +342,13 @@ def test_staging_cycle_renders_staged_and_the_check_gate_opens(
     )
     # the check gate, before any preflight
     assert page.locator("[data-bw-check-none]").count() == 1
-    assert page.locator(
-        '[data-bw-start-control] button[disabled]'
-        '[data-bw-disabled-reason="invalid-staged-input"]'
-    ).count() == 1, "the unchecked staged set must render the gated start control"
+    assert (
+        page.locator(
+            "[data-bw-start-control] button[disabled]"
+            '[data-bw-disabled-reason="invalid-staged-input"]'
+        ).count()
+        == 1
+    ), "the unchecked staged set must render the gated start control"
     assert page.locator("form[data-bw-start-control]").count() == 0, (
         "the unchecked staged set must not be handed a live start form"
     )
@@ -371,10 +362,13 @@ def test_staging_cycle_renders_staged_and_the_check_gate_opens(
     expect(verdict).to_be_attached()
     # the gate opened: the gated shape is gone, the energy start path
     # advances to the arm control
-    assert page.locator(
-        '[data-bw-start-control] button[disabled]'
-        '[data-bw-disabled-reason="invalid-staged-input"]'
-    ).count() == 0, "the start control is still gated after the check returned"
+    assert (
+        page.locator(
+            "[data-bw-start-control] button[disabled]"
+            '[data-bw-disabled-reason="invalid-staged-input"]'
+        ).count()
+        == 0
+    ), "the start control is still gated after the check returned"
     assert page.locator("form[data-bw-arm-control]").count() == 1, (
         "the checked energy-sourcing set must render the arm control"
     )
@@ -406,9 +400,7 @@ def test_axe_zero_violations_on_the_staged_and_armed_panel(
     assert results.violations_count == 0, results.generate_snapshot()
 
 
-def test_confirm_flow_starts_one_run_in_place_no_403(
-    served: SimpleNamespace, page: Page
-) -> None:
+def test_confirm_flow_starts_one_run_in_place_no_403(served: SimpleNamespace, page: Page) -> None:
     """The energy-sourcing confirm (§E.1) through real buttons: the arm
     composes the confirm from the documents (FOLD-5's armed text — the
     exact values and mapped target of the lattice's enable step), the
@@ -432,9 +424,9 @@ def test_confirm_flow_starts_one_run_in_place_no_403(
     assert "psu ch1" in armed_text, (
         f"the armed text does not carry the enable's mapped target: {armed_text!r}"
     )
-    assert "Confirm: Start run" in page.locator(
-        '[data-bw-confirm="armed"]'
-    ).inner_text(), "the armed confirm does not offer the confirm action"
+    assert "Confirm: Start run" in page.locator('[data-bw-confirm="armed"]').inner_text(), (
+        "the armed confirm does not offer the confirm action"
+    )
 
     _click_swap(page, '[data-bw-confirm-action="true"]')
     started = page.locator("[data-bw-run-started]")
@@ -497,9 +489,9 @@ def test_cancel_during_a_live_run_marks_the_page_in_place(
     started_link = page.locator("[data-bw-run-started] a.bw-link")
     expect(started_link).to_be_attached()
     assert started_link.get_attribute("href") == f"/ui/runs/{run_id}"
-    assert "already started run" in page.locator(
-        "[data-bw-run-started]"
-    ).inner_text(), "the prior-start disclosure does not render"
+    assert "already started run" in page.locator("[data-bw-run-started]").inner_text(), (
+        "the prior-start disclosure does not render"
+    )
 
     page.goto(f"{served.base}/ui/runs/{run_id}", wait_until="networkidle")
     cancel_form = page.locator("form[data-bw-cancel-control]")
@@ -550,9 +542,9 @@ def test_replay_after_terminal_restage_renders_the_replay_row(
 
     _poll_terminal(served, run_id)
     _open(page, served, record, f"/ui/benches/{BENCH_ID}")
-    assert "already started run" in page.locator(
-        "[data-bw-run-started]"
-    ).inner_text(), "the prior-start disclosure does not render"
+    assert "already started run" in page.locator("[data-bw-run-started]").inner_text(), (
+        "the prior-start disclosure does not render"
+    )
 
     _cycle_to_armed(page, served, served.binding_sha, staged=True)
     _click_swap(page, '[data-bw-confirm-action="true"]')
@@ -605,7 +597,7 @@ def test_staged_non_binding_digest_renders_the_unreadable_shape(
     assert page.locator("[data-bw-staged-sha]").inner_text() == procedure_sha
 
     disabled = page.locator(
-        '[data-bw-start-control] button[disabled]'
+        "[data-bw-start-control] button[disabled]"
         '[data-bw-disabled-reason="staged-chain-unreadable"]'
     )
     assert disabled.count() == 1, (
