@@ -24,6 +24,10 @@
       "core": 12,
       "total": 12
     },
+    "tests/cli/test_deploy_egress_decision.py": {
+      "core": 0,
+      "total": 4
+    },
     "tests/cli/test_diagnose.py": {
       "core": 41,
       "total": 41

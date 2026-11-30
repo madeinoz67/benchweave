@@ -1332,6 +1332,16 @@ wins (§3), so the unit file keeps its priority. When the unit file omits
 Every directive's threat rationale lives in
 **`deploy/PERMISSIONS-REVIEW.md`** — read it before changing the unit.
 
+**Outbound plugin traffic.** The unit does not bound the outbound
+connections that a plugin makes. It fences address families only. A plugin
+runs in-process with the authority of the gateway. It can connect to any
+address that the permitted families let it reach. This is an accepted risk
+until the lane can name the legitimate endpoints of a plugin. The operator
+deploy configuration owns the address allowlist when it comes. Read
+`deploy/PERMISSIONS-REVIEW.md` §8 before you commission a plugin from a
+publisher that you do not control. Read the capability declaration of the
+plugin in the catalogue. A declaration of network egress is not a limit.
+
 > **macOS boundary.** Development happens on macOS, where neither systemd
 > nor `systemd-analyze` exists. The unit's *syntax* gate is CI: the
 > `systemd` job in `.github/workflows/ci.yml` renders the template and
