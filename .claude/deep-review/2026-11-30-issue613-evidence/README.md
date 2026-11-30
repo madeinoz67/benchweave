@@ -51,3 +51,5 @@ and `environment.json` from `measure.py`:
 UV_PROJECT_ENVIRONMENT=venv uv run python scripts/investigations/613/summarize.py \
     <run-dir> --markdown summary.md --compact records-compact.jsonl
 ```
+
+A probe run directory carries `probe.json` with `{"kind": "probe"}`: the summariser then treats a structural zero as expected, not as a dropped arm; a missing or malformed marker never exempts one.
