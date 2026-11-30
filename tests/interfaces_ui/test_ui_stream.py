@@ -24,6 +24,7 @@ Two fixtures, one file:
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import Iterator
 from types import SimpleNamespace
@@ -42,6 +43,7 @@ from ui_gateway_support import (
 )
 
 from benchweave.interfaces.identity import Identity
+from benchweave.interfaces.ui_stream import _BridgeStreamingResponse
 
 BENCH_ID = "sim-bench"
 STREAM_PATH = f"/ui/benches/{BENCH_ID}/events/stream"
@@ -425,6 +427,130 @@ def test_served_host_script_announces_stream_termination(
     assert asset.status_code == 200
     assert 'addEventListener("bw-end"' in asset.text
     assert "Event stream ended" in asset.text
+
+
+# --- the response-lifetime bridge release (issue #613 row 4) --------------------
+
+
+class _ReleaseRecorder:
+    """Counts the response's release calls (the one-owner contract)."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def __call__(self) -> None:
+        self.calls += 1
+
+
+def _http_scope() -> dict[str, Any]:
+    return {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "GET",
+        "path": "/",
+        "headers": [],
+    }
+
+
+async def _no_disconnect() -> dict[str, Any]:
+    """A ``receive`` that never delivers a disconnect (the stream task's
+    completion cancels the listener)."""
+    await asyncio.Event().wait()
+    raise AssertionError("unreachable")
+
+
+def _bridge_response(body: Any, recorder: _ReleaseRecorder) -> _BridgeStreamingResponse:
+    return _BridgeStreamingResponse(body, release=recorder, media_type="text/event-stream")
+
+
+def test_bridge_response_releases_on_normal_completion() -> None:
+    """The happy path: the body ends, the response returns, one release."""
+    recorder = _ReleaseRecorder()
+
+    async def body() -> Any:
+        yield "data: one\n\n"
+
+    async def send(message: dict[str, Any]) -> None:
+        pass
+
+    async def scenario() -> None:
+        await _bridge_response(body(), recorder)(_http_scope(), _no_disconnect, send)
+
+    asyncio.run(scenario())
+    assert recorder.calls == 1
+
+
+def test_bridge_response_releases_when_send_fails() -> None:
+    """A response-body send failure ends the stream; the release still runs."""
+    recorder = _ReleaseRecorder()
+
+    async def body() -> Any:
+        yield "data: one\n\n"
+
+    async def send(message: dict[str, Any]) -> None:
+        if message.get("type") == "http.response.body" and message.get("body"):
+            raise RuntimeError("send failed")
+
+    async def scenario() -> None:
+        with pytest.raises(RuntimeError, match="send failed"):
+            await _bridge_response(body(), recorder)(_http_scope(), _no_disconnect, send)
+
+    asyncio.run(scenario())
+    assert recorder.calls == 1
+
+
+def test_bridge_response_releases_on_cancel_before_first_yield() -> None:
+    """A cancellation before the generator's first yield still releases."""
+    recorder = _ReleaseRecorder()
+    gate = asyncio.Event()
+
+    async def body() -> Any:
+        await gate.wait()
+        yield "never"
+
+    async def send(message: dict[str, Any]) -> None:
+        pass
+
+    async def scenario() -> None:
+        task = asyncio.create_task(
+            _bridge_response(body(), recorder)(_http_scope(), _no_disconnect, send)
+        )
+        await asyncio.sleep(0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert recorder.calls == 1
+
+
+def test_bridge_response_releases_on_cancel_while_send_is_suspended() -> None:
+    """The measured failure: the disconnect's cancellation lands inside the
+    stream task's ``await send(...)``, the task ends without resuming the
+    generator, and the release must not wait for generator finalization."""
+    recorder = _ReleaseRecorder()
+    entered = asyncio.Event()
+
+    async def body() -> Any:
+        yield "data: one\n\n"
+
+    async def send(message: dict[str, Any]) -> None:
+        if message.get("body"):
+            entered.set()
+            await asyncio.Event().wait()
+
+    async def scenario() -> None:
+        task = asyncio.create_task(
+            _bridge_response(body(), recorder)(_http_scope(), _no_disconnect, send)
+        )
+        await entered.wait()
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(scenario())
+    assert recorder.calls == 1
 
 
 def test_the_announce_region_is_the_only_live_region(

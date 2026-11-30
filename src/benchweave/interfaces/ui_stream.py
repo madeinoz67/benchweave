@@ -2,8 +2,10 @@
 
 One bridge per (session, bench): the route claims the pair in the
 session store's registry (a held pair renders the ``conflict`` §C.3 row;
-the per-session cap renders it too), and the generator's ``finally``
-releases it — a closed tab ends every read made on its behalf (GW-33).
+the per-session cap renders it too), and the stream response releases it
+for the response's own lifetime — a closed tab ends every read made on
+its behalf (GW-33), even when the disconnect lands while the stream task
+is inside ``await send(...)``.
 Logout and expiry end the stream the same way: every poll re-resolves
 the session, and a dead session ends the loop.
 
@@ -154,8 +156,10 @@ async def _bridge_events(
     streams_closing: Any = None,
 ) -> AsyncIterator[str]:
     """The bridge loop. The cursor is a local: it advances here and is
-    never serialized (I09). Session death, client disconnect (via
-    cancellation) and generator close all land in the ``finally``.
+    never serialized (I09). The bridge registration is owned by the
+    response (``_BridgeStreamingResponse``), not this generator: a
+    cancellation inside the stream task's send does not resume the
+    generator, so a release here could only run at finalizer time.
 
     ``streams_closing`` (issue #422 inc3, record §0.2's F2 fold) is the
     stop decision's close event: when it fires the stream ENDS at the
@@ -167,107 +171,129 @@ async def _bridge_events(
     advisory: Mapping[str, Any] | None = None
     pending_fragment = True  # the probe batch always flushes
     cursor: str | None = None
-    try:
-        yield sse_retry(poll_ms)
-        fresh = _fresh(list(probe["events"]), delivered)
-        fragment = render(
-            "event-batch.j2",
-            events=fresh,
-            gap_html=None,
-            advisory_html=None,
-        )
-        yield sse_message(fragment)
-        _advance(delivered, fresh)
-        # The probe's cursor seeds the loop — the listing continues from
-        # where the probe stopped (a forgotten seed makes every poll run
-        # from after=None, which can never gap and re-pages the head).
-        cursor = probe["cursor"] if probe["events"] else None
-        while True:
-            if streams_closing is not None and streams_closing.is_set():
-                break  # the stop decision closed the live streams (F2 fold)
-            if streams_closing is None:
-                await sleep(poll_ms / 1000)
-            else:
-                sleep_task = asyncio.ensure_future(sleep(poll_ms / 1000))
-                close_task = asyncio.ensure_future(streams_closing.wait())
-                done, pending = await asyncio.wait(
-                    {sleep_task, close_task},
-                    return_when=asyncio.FIRST_COMPLETED,
-                )
-                for task in pending:
-                    task.cancel()
-                if streams_closing.is_set():
-                    break
-            record = sessions.resolve(session_id)
-            if record is None:
-                break  # logout or expiry: teardown (GW-33)
-            identity = Identity(
-                principal=record.principal,
-                audience=record.audience,
-                scopes=record.scopes,
-                expires_at=record.expires_at,
+    yield sse_retry(poll_ms)
+    fresh = _fresh(list(probe["events"]), delivered)
+    fragment = render(
+        "event-batch.j2",
+        events=fresh,
+        gap_html=None,
+        advisory_html=None,
+    )
+    yield sse_message(fragment)
+    _advance(delivered, fresh)
+    # The probe's cursor seeds the loop — the listing continues from
+    # where the probe stopped (a forgotten seed makes every poll run
+    # from after=None, which can never gap and re-pages the head).
+    cursor = probe["cursor"] if probe["events"] else None
+    while True:
+        if streams_closing is not None and streams_closing.is_set():
+            break  # the stop decision closed the live streams (F2 fold)
+        if streams_closing is None:
+            await sleep(poll_ms / 1000)
+        else:
+            sleep_task = asyncio.ensure_future(sleep(poll_ms / 1000))
+            close_task = asyncio.ensure_future(streams_closing.wait())
+            done, pending = await asyncio.wait(
+                {sleep_task, close_task},
+                return_when=asyncio.FIRST_COMPLETED,
             )
-            try:
-                # One poll tick owns the WHOLE backlog: read pages with
-                # the returned cursor until a short/empty page, so a
-                # burst spanning pages still flushes as one boundary and
-                # no row is silently dropped (FOLD-1). Each read is
-                # bounded by ``page_limit``; the drain is bounded by the
-                # retained window (every full page strictly advances the
-                # cursor). A restart-class failure mid-drain discards the
-                # partial batch — the mark never advanced, and the
-                # restart's from-None listing re-delivers whatever
-                # retention still holds.
-                batch: list[dict[str, Any]] = []
-                poll_cursor: str | None = cursor
-                while True:
-                    result = operations.events_get(
-                        identity, bench_id, after=poll_cursor, limit=page_limit
-                    )
-                    batch.extend(_fresh(list(result["events"]), delivered))
-                    poll_cursor = result["cursor"]
-                    if len(result["events"]) < page_limit:
-                        break  # short or empty page: the window is drained
-            except OperationFailure as fail:
-                code = fail.failure.code
-                if code in ("event_gap", "cursor_expired"):
-                    # §2.5: restart the listing from after=None. The
-                    # failure's own closed details object rides the
-                    # named event; the §C.3 warning/advisory rides the
-                    # NEXT fragment (the retained window re-read), so
-                    # the page renders it even when dedupe leaves the
-                    # replay without a single fresh row.
-                    if code == "event_gap":
-                        gap = dict(fail.failure.details)
-                        yield sse_named("bw-gap", json.dumps(gap, sort_keys=True))
-                    else:
-                        advisory = dict(fail.failure.details)
-                        yield sse_named("bw-cursor", json.dumps(advisory, sort_keys=True))
-                    cursor = None
-                    pending_fragment = True
-                    continue
-                yield sse_named("bw-end", json.dumps(fail.failure.body()["error"], sort_keys=True))
+            for task in pending:
+                task.cancel()
+            if streams_closing.is_set():
                 break
-            cursor = poll_cursor
-            if batch or pending_fragment:
-                fragment = render(
-                    "event-batch.j2",
-                    events=batch,
-                    gap_html=_watermark_html("event_gap", gap) if gap else None,
-                    advisory_html=(
-                        _watermark_html("cursor_expired", advisory) if advisory else None
-                    ),
+        record = sessions.resolve(session_id)
+        if record is None:
+            break  # logout or expiry: teardown (GW-33)
+        identity = Identity(
+            principal=record.principal,
+            audience=record.audience,
+            scopes=record.scopes,
+            expires_at=record.expires_at,
+        )
+        try:
+            # One poll tick owns the WHOLE backlog: read pages with
+            # the returned cursor until a short/empty page, so a
+            # burst spanning pages still flushes as one boundary and
+            # no row is silently dropped (FOLD-1). Each read is
+            # bounded by ``page_limit``; the drain is bounded by the
+            # retained window (every full page strictly advances the
+            # cursor). A restart-class failure mid-drain discards the
+            # partial batch — the mark never advanced, and the
+            # restart's from-None listing re-delivers whatever
+            # retention still holds.
+            batch: list[dict[str, Any]] = []
+            poll_cursor: str | None = cursor
+            while True:
+                result = operations.events_get(
+                    identity, bench_id, after=poll_cursor, limit=page_limit
                 )
-                yield sse_message(fragment)
-                _advance(delivered, batch)
-                # The gap warning is persistent (GW-31); the advisory is
-                # one-shot (its §C.3 severity).
-                advisory = None
-                pending_fragment = False
-            else:
-                yield ": keep-alive\n\n"
-    finally:
-        sessions.deregister_bridge(session_id, bench_id)
+                batch.extend(_fresh(list(result["events"]), delivered))
+                poll_cursor = result["cursor"]
+                if len(result["events"]) < page_limit:
+                    break  # short or empty page: the window is drained
+        except OperationFailure as fail:
+            code = fail.failure.code
+            if code in ("event_gap", "cursor_expired"):
+                # §2.5: restart the listing from after=None. The
+                # failure's own closed details object rides the
+                # named event; the §C.3 warning/advisory rides the
+                # NEXT fragment (the retained window re-read), so
+                # the page renders it even when dedupe leaves the
+                # replay without a single fresh row.
+                if code == "event_gap":
+                    gap = dict(fail.failure.details)
+                    yield sse_named("bw-gap", json.dumps(gap, sort_keys=True))
+                else:
+                    advisory = dict(fail.failure.details)
+                    yield sse_named("bw-cursor", json.dumps(advisory, sort_keys=True))
+                cursor = None
+                pending_fragment = True
+                continue
+            yield sse_named("bw-end", json.dumps(fail.failure.body()["error"], sort_keys=True))
+            break
+        cursor = poll_cursor
+        if batch or pending_fragment:
+            fragment = render(
+                "event-batch.j2",
+                events=batch,
+                gap_html=_watermark_html("event_gap", gap) if gap else None,
+                advisory_html=(_watermark_html("cursor_expired", advisory) if advisory else None),
+            )
+            yield sse_message(fragment)
+            _advance(delivered, batch)
+            # The gap warning is persistent (GW-31); the advisory is
+            # one-shot (its §C.3 severity).
+            advisory = None
+            pending_fragment = False
+        else:
+            yield ": keep-alive\n\n"
+
+
+class _BridgeStreamingResponse(StreamingResponse):
+    """A stream response that owns the bridge registration for its lifetime.
+
+    Starlette cancels the stream task when the client disconnects. A
+    cancellation that lands inside that task's ``await send(...)`` ends the
+    task without resuming the body generator, so a release in the
+    generator's ``finally`` would run only at generator finalization (the
+    measured failure: at loop teardown, 5 s after the abort). This response
+    releases in its own ``finally`` — the response's lifetime IS the
+    connection's lifetime — and it is the only release path, so a late
+    finalizer can never discard a replacement connection's registration.
+    """
+
+    def __init__(self, *args: Any, release: Callable[[], None], **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._release = release
+        self._released = False
+
+    async def __call__(self, scope: Any, receive: Any, send: Any) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            if not self._released:
+                self._released = True
+                self._release()
 
 
 def register_stream_route(
@@ -328,7 +354,7 @@ def register_stream_route(
                     )
                 )
             )
-        return StreamingResponse(
+        return _BridgeStreamingResponse(
             _bridge_events(
                 operations=operations,
                 sessions=sessions,
@@ -340,6 +366,7 @@ def register_stream_route(
                 render=render,
                 streams_closing=streams_closing,
             ),
+            release=lambda: sessions.deregister_bridge(record.session_id, bench_id),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-store"},
         )

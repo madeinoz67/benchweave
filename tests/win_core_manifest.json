@@ -586,7 +586,7 @@
     },
     "tests/interfaces_ui/test_ui_stream.py": {
       "core": 0,
-      "total": 12
+      "total": 16
     },
     "tests/interfaces_ui/test_ui_stream_gaps.py": {
       "core": 0,
