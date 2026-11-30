@@ -316,6 +316,7 @@ All notable changes to this project will be documented in this file.
 - Scripted verification skill for the gateway (#683)
 - Plugin-ui-class-reference 0.7.0 — the L18-L21 class references (#691)
 - Publish the interface 0.1.2 reconciliation corpus (#395) (#693)
+- Add per-bench change enumeration and migration v9 (#696) (#697)
 
 ### GW-1
 
