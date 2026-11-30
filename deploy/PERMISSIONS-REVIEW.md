@@ -140,9 +140,10 @@ cross-service channel that the nine leave open:
 Deliberately **omitted**, with reasons: `SystemCallFilter=` (a wrong
 allowlist bricks a runtime that legitimately makes broad syscalls —
 verifiable syntax is not verifiable behavior; revisit only with a tested
-profile), `IPAddressAllow/Deny=` (loopback bind + the AF fence already
-constrain the surface; cgroup-bpf filtering adds runtime risk for no
-marginal gain at this posture), and socket activation (the gateway's
+profile), `IPAddressAllow/Deny=` (the address-FAMILY fence and the
+loopback bind bound BIND surfaces only — they do not bound OUTBOUND
+connections; the omission is a recorded accepted risk, not a closed one —
+see §8, the egress decision), and socket activation (the gateway's
 identity/bench surface has no per-socket credentialing need).
 
 ## 5. Secret posture
@@ -169,6 +170,29 @@ identity/bench surface has no per-socket credentialing need).
   greps all of `deploy/` for secret-shaped keys with non-placeholder
   values and for high-entropy blobs; CI's render+verify job and the test
   suite both fail if a real secret ever lands in the tree.
+
+**Trust-root provisioning (issue #228, CR-40 and CR-41).** Two keys, and
+only their public halves belong on this host:
+
+| Key | Path on this host | Custody of the private half |
+| --- | --- | --- |
+| Origin root | `<registry>/keys/main.pub.pem` | Registry release operations |
+| Trust-metadata verifier | The file `BENCHWEAVE_TRUST_VERIFIER` names | Registry release operations |
+
+The verifier is provisioned by the operator OUTSIDE the registry tree and
+outside the data directory (for example `/etc/benchweave/`, root-owned and
+read-only to `benchweave`; `ProtectSystem=strict` keeps `/etc` read-only to
+the service). It is the point of the design that it is not co-located with
+what it verifies: a compromised registry checkout cannot forge the signed
+fingerprint list that vouches for its own keys. With the verifier
+provisioned, the origin root is trusted only after that list verifies
+against it and names the root's fingerprint `active`; every refusal is a
+named reason (`registry/trust.py`) and refuses the boot before the store
+opens. With no verifier provisioned the root is loaded as it sits — the
+staged cutover's interim posture (see §7). The two settings are environment
+keys, not secrets: both are allowlisted for the env file (obligation 29),
+and a refusal never echoes the configured path (the #629 rule for
+env-file values).
 
 ## 6. CI verification (`.github/workflows/ci.yml`, job `systemd`)
 
@@ -201,3 +225,75 @@ deployment-install step, not a unit property.
 - The verifier proves syntax and executable existence, not runtime
   behavior under the sandbox; the first install on a real host should
   smoke-boot the gateway and run `benchweave status` against it.
+- Until `BENCHWEAVE_TRUST_VERIFIER` is provisioned (the staged cutover,
+  issue #228), the origin root is loaded as it sits at the keys path. The
+  unit keeps the service from rewriting the registry checkout, but a
+  deploy-time swap of that one file is not detected. The trust policy,
+  once armed, closes it; requiring it in production is the operator's
+  cutover decision, not this unit's.
+- The trust-metadata sequence floor
+  (`<data dir>/registry/trust-metadata-floor.json`) is gateway-local state
+  and shares the CR-55 posture: a local writer with access to the data
+  directory can lower it. The recorded cutover
+  (`BENCHWEAVE_TRUST_MINIMUM_SEQUENCE`, in the root-owned env file) is the
+  anchor that writer cannot move.
+
+## 8. Egress decision (CR-47, issue #228)
+
+The deploy set fences address **families** (`RestrictAddressFamilies=AF_UNIX
+AF_INET AF_INET6`) and omits an address allowlist
+(`IPAddressAllow/Deny=`). The omission used to be justified as "loopback
+bind + the AF fence already constrain the surface". That rationale is
+withdrawn: it constrains **bind** surfaces, not **outbound** connections.
+
+**What the existing directives bound, and what they do not.**
+
+| Directive | Bounds | Does not bound |
+| --- | --- | --- |
+| Loopback bind (`serve` default) | Where the gateway **listens** | Where a plugin **connects** |
+| `RestrictAddressFamilies=` | Exotic socket families (netlink, packet, raw) | Any address under the three allowed families |
+| `PrivateDevices=` | Host device nodes | IP sockets |
+
+Under the allowed families, a plugin executing in-process with the
+gateway's authority can open an outbound TCP or UDP connection to any
+reachable address. Nothing in the shipped unit refuses it.
+
+**Affected traffic.** Plugin-originated outbound connections. Plugin code
+runs in-process (PRD §5(l.1), class M4): the standard library is
+importable through the bundle import fence, including `socket`, and that
+fence is anti-accident, not anti-exfiltration. The gateway's own serve
+path is not in this denominator: at this revision a source search of
+`src/benchweave/` for outbound network clients finds one, the CLI's
+loopback REST client (`src/benchweave/cli/client.py`), which runs in the
+operator's client process and not in this unit.
+
+**Decision — accepted risk, recorded (PRD §9, Q18).** No address allowlist
+ships yet. The lane cannot name the legitimate endpoints a plugin may
+need: an instrument plugin that drives its device over TCP is a legitimate
+egress the lane cannot yet enumerate (the LAN transport that
+`docs/adr/0094-rigol-dm858.md` keeps outside its first increment is one
+such). An allowlist written before those endpoints are nameable would
+either refuse legitimate plugins or be wide enough to be decoration.
+**The risk accepted until then:** a malicious or
+compromised plugin can exfiltrate whatever it can read in-process — the
+data dir, the in-process gateway secret — to any reachable address. This
+sits inside §1's stated non-goal: the unit hardens the blast radius; it is
+not a VM boundary.
+
+**Allowlist owner: operator deploy configuration.** When legitimate
+endpoints become nameable, the allowlist lands as operator deploy
+configuration (Q18) — `IPAddressAllow=` rendered from operator
+configuration — never as publisher or origin policy. The publisher
+declares; the operator decides.
+
+**Discovery input: the CR-45 publisher capability declaration.** Every
+published release declares network egress, subprocess or native-library
+use, and filesystem writes at package time. Those declarations, rendered in
+the approval decision input, are how the lane learns which endpoints are
+legitimate. The first publisher with nameable legitimate endpoints is the
+reopen trigger (design record §6, deferral D7).
+
+**What is true today, plainly.** The shipped unit does not bound plugin
+egress. An operator who needs that bound before the allowlist ships owns it
+in deploy configuration, and must expect every egress-declaring plugin to
+fail under it.

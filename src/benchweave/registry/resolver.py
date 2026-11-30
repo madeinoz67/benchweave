@@ -179,11 +179,33 @@ class ResolvedClosure:
 class Resolver:
     """Resolve dependency closures from configured origins under strict routing."""
 
-    def __init__(self, origins: Mapping[str, OriginConfig]) -> None:
+    def __init__(self, origins: Mapping[str, OriginConfig], *, production: bool = False) -> None:
         # No map-level posture re-check: OriginConfig.__post_init__ owns the
         # required-root / dev-unsigned fence at construction, so an inverted
         # posture cannot reach the map (surface-audit wave 1, item 5).
+        #
+        # The production fence (Q17, issue #228) is the one exception that
+        # IS this constructor: a ``dev-unsigned`` origin skips exactly the
+        # two authenticity checks, which is the honest development posture
+        # and never a production one. A production-mode resolver refuses to
+        # hold such an origin, so it can never be resolved from one. There
+        # is no second check at resolve time on purpose — an origin that
+        # cannot enter the map cannot be routed, and a duplicated posture
+        # re-check is the shape pruned above. Development mode is the
+        # default: the documented dev loop (``publish_dev.py`` → dev origin)
+        # runs there. This is execution posture, not admission semantics
+        # (CR-13 held, Q12).
+        if production:
+            for origin in origins.values():
+                if origin.signature_policy == "dev-unsigned":
+                    raise RegistryRejected("dev_origin_refused_in_production")
         self._origins: dict[str, OriginConfig] = dict(origins)
+        self._production = production
+
+    @property
+    def production(self) -> bool:
+        """Is this resolver in production posture (no development origins)?"""
+        return self._production
 
     def _origin_for(self, registry_id: str, package_id: str) -> OriginConfig:
         namespace = package_id.split("/")[0]

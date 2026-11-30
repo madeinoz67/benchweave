@@ -42,6 +42,7 @@ from benchweave.registry.admission import AdmissionLimits
 from benchweave.registry.authenticity import TrustRoot, load_trust_root
 from benchweave.registry.manifests import Key
 from benchweave.registry.resolver import LocalDirectorySource, OriginConfig, Resolver
+from benchweave.registry.trust import TrustProvisioning, provision_trust_root
 from benchweave.state.store import Store
 from benchweave.vendoring import active_contract_family
 
@@ -473,7 +474,12 @@ class StatusView:
 
 
 def build_registry_session(
-    registry_dir: Path, work_root: Path, *, now_ns: Callable[[], int]
+    registry_dir: Path,
+    work_root: Path,
+    *,
+    now_ns: Callable[[], int],
+    production: bool = False,
+    trust: TrustProvisioning | None = None,
 ) -> RegistrySession:
     """Construct the fixture resolver session (the proven pattern).
 
@@ -489,8 +495,24 @@ def build_registry_session(
     activation records). Signature posture is the fail-closed default
     (``required``): every manifest and status is verified against the trust
     root.
+
+    Trust posture (CR-40, issue #228). With no ``trust`` provisioning the
+    root is loaded as it sits — the pre-cutover and development workflow.
+    With a ``trust`` provisioning (an independently provisioned verifier),
+    the root is trusted only after the signed fingerprint list vouches for
+    it; every refusal names its reason (``registry/trust.py``), and the
+    session's sequence floor persists as ``<work_root>/trust-metadata-floor.json``.
+
+    ``production`` (Q17, issue #228): the resolver then refuses to hold an
+    unsigned development origin. It is armed by ``BENCHWEAVE_ENV=production``
+    at the entry point; the default posture is development.
     """
-    root = load_trust_root(REGISTRY_ORIGIN, registry_dir / "keys" / "main.pub.pem")
+    root_pem_path = registry_dir / "keys" / "main.pub.pem"
+    root = (
+        provision_trust_root(REGISTRY_ORIGIN, root_pem_path, trust)
+        if trust is not None
+        else load_trust_root(REGISTRY_ORIGIN, root_pem_path)
+    )
     origins: dict[str, OriginConfig] = {
         REGISTRY_ORIGIN: OriginConfig(
             registry_id=REGISTRY_ORIGIN,
@@ -500,7 +522,7 @@ def build_registry_session(
         )
     }
     return RegistrySession(
-        resolver=Resolver(origins),
+        resolver=Resolver(origins, production=production),
         roots={REGISTRY_ORIGIN: root},
         high_water={},
         cache_root=work_root / "cache",

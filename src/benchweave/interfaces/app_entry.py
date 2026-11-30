@@ -16,6 +16,15 @@ chosen database file:
 - ``BENCHWEAVE_ENV``: set ``production`` to arm the secret posture.
 - ``BENCHWEAVE_REGISTRY_DIR``: fixture registry root for the resolver
   session (default: the repository ``fixtures/registry``).
+- ``BENCHWEAVE_TRUST_VERIFIER``: file holding the independently provisioned
+  trust-metadata verifier's public key (issue #228, CR-40). Unset, the
+  origin root is loaded as it sits — the pre-cutover and development
+  posture. Set, the root is trusted only after the signed fingerprint list
+  published with the registry verifies against that verifier and names it
+  active; every refusal is a named reason and refuses the boot.
+- ``BENCHWEAVE_TRUST_MINIMUM_SEQUENCE``: the recorded cutover — the lowest
+  fingerprint-list sequence this gateway accepts (default 1). A replayed
+  older list refuses.
 
 Production secret posture (WP08 Task 14, completed by the closing
 audit): with ``BENCHWEAVE_ENV=production`` the composition REFUSES to
@@ -26,6 +35,12 @@ since a known secret in a deployment mints tokens anyone with the
 public source can mint. The refusal fires before the store is opened,
 so a refused boot leaves no file behind. Every other posture keeps the
 suites' default-secret behaviour unchanged.
+
+Production origin posture (issue #228, Q17): the same ``BENCHWEAVE_ENV``
+switch puts the registry session's resolver in production posture, where
+it structurally refuses to hold an unsigned development origin. Without
+it the posture is development, and the documented local workflow over a
+disposable dev root runs unchanged.
 
 Registry wiring (the Task 7 carry): ``registry_session_from_env`` builds
 the fixture resolver session (:func:`bootstrap.build_registry_session`) so
@@ -53,6 +68,13 @@ from fastapi import FastAPI
 from benchweave.content.store import ContentStore
 from benchweave.interfaces.app import create_app
 from benchweave.interfaces.bootstrap import RegistrySession, build_registry_session
+from benchweave.registry.authenticity import AuthenticityRejected
+from benchweave.registry.trust import (
+    FLOOR_FILENAME,
+    METADATA_FILENAME,
+    SIGNATURE_FILENAME,
+    TrustProvisioning,
+)
 from benchweave.state.store import Store
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -246,6 +268,55 @@ def _require_production_secret(secret: bytes) -> None:
     )
 
 
+def _trust_provisioning_from_env(registry_dir: Path, work_root: Path) -> TrustProvisioning | None:
+    """The trust-root provisioning from the environment (CR-40, issue #228).
+
+    ``BENCHWEAVE_TRUST_VERIFIER`` unset is the pre-cutover and development
+    posture: ``None``, and the origin root is loaded as it sits. Set, it
+    names the file holding the INDEPENDENTLY PROVISIONED verifier's public
+    key — provisioned by the operator outside the registry tree, so a
+    compromised registry cannot forge the list that vouches for its own
+    keys. A value that is set but unusable (blank, or a file that cannot be
+    read) refuses: a provisioning that silently disarms is the defect this
+    closes. ``BENCHWEAVE_TRUST_MINIMUM_SEQUENCE`` records the cutover — the
+    floor no gateway-local writer can lower.
+    """
+    configured = os.environ.get("BENCHWEAVE_TRUST_VERIFIER")
+    if configured is None:
+        return None
+    if not configured.strip():
+        raise RuntimeError(
+            "refusing to boot: BENCHWEAVE_TRUST_VERIFIER is set but empty or "
+            "whitespace-only — unset it for the development posture, or name the "
+            "file holding the provisioned trust-metadata verifier's public key"
+        )
+    try:
+        verifier_pem = Path(configured).read_bytes()
+    except OSError as error:
+        raise RuntimeError(
+            "refusing to boot: BENCHWEAVE_TRUST_VERIFIER names a file that cannot "
+            f"be read ({type(error).__name__}) — provision the trust-metadata "
+            "verifier's public key there before requiring the trust policy"
+        ) from error
+    minimum = os.environ.get("BENCHWEAVE_TRUST_MINIMUM_SEQUENCE")
+    minimum_sequence = 1
+    if minimum is not None:
+        if not minimum.strip().isdigit() or int(minimum) < 1:
+            raise RuntimeError(
+                "refusing to boot: BENCHWEAVE_TRUST_MINIMUM_SEQUENCE must be an "
+                "integer >= 1 (the recorded cutover — the lowest fingerprint-list "
+                "sequence this gateway accepts)"
+            )
+        minimum_sequence = int(minimum)
+    return TrustProvisioning(
+        verifier_pem=verifier_pem,
+        metadata_path=registry_dir / METADATA_FILENAME,
+        signature_path=registry_dir / SIGNATURE_FILENAME,
+        minimum_sequence=minimum_sequence,
+        floor_path=work_root / FLOOR_FILENAME,
+    )
+
+
 def registry_session_from_env(data_dir: Path) -> RegistrySession | None:
     """The fixture resolver session from the environment (Task 7 carry).
 
@@ -258,11 +329,32 @@ def registry_session_from_env(data_dir: Path) -> RegistrySession | None:
     DB's parent directory), so a deployment's single writable root stays
     the data directory. ``now_ns`` is the real wall clock: status gates
     judge expiry against it, not a frozen test instant.
+
+    ``BENCHWEAVE_ENV=production`` puts the resolver in production posture
+    (no development origins). ``BENCHWEAVE_TRUST_VERIFIER`` arms trust-root
+    verification; a refused root then refuses the boot with a handled
+    message, the same posture as the production secret refusal — a gateway
+    that cannot verify its trust root must stay loudly down, never boot on
+    whatever PEM sits at the keys path.
     """
     registry_dir = Path(os.environ.get("BENCHWEAVE_REGISTRY_DIR", str(_DEFAULT_REGISTRY)))
     if not (registry_dir / "keys" / "main.pub.pem").is_file():
         return None
-    return build_registry_session(registry_dir, data_dir / "registry", now_ns=time.time_ns)
+    work_root = data_dir / "registry"
+    trust = _trust_provisioning_from_env(registry_dir, work_root)
+    production = os.environ.get("BENCHWEAVE_ENV") == PRODUCTION_ENV_VALUE
+    try:
+        return build_registry_session(
+            registry_dir, work_root, now_ns=time.time_ns, production=production, trust=trust
+        )
+    except AuthenticityRejected as error:
+        raise RuntimeError(
+            "refusing to boot: the registry trust root was refused "
+            f"({error.reason}) — BENCHWEAVE_TRUST_VERIFIER is provisioned, so the "
+            "origin root is trusted only when the signed fingerprint list "
+            "verifies and names it active; see the operator guide's "
+            "trust-root provisioning section"
+        ) from error
 
 
 def build(*, supervision_armed: bool = False) -> FastAPI:
@@ -299,9 +391,13 @@ def build(*, supervision_armed: bool = False) -> FastAPI:
         )
     secret = os.environ.get("BENCHWEAVE_SECRET", _DEFAULT_SECRET.decode()).encode()
     _require_production_secret(secret)
+    # The registry session — and with it the trust-root verification (issue
+    # #228, CR-40) — composes BEFORE the store is opened: a gateway whose
+    # trust root is refused touches nothing, the secret posture's own
+    # "a refused boot leaves no file behind". The session needs no store.
+    session = registry_session_from_env(Path(db_path).parent)
     store = Store.open(db_path, check_same_thread=False)
     content = ContentStore(store)
-    session = registry_session_from_env(Path(db_path).parent)
     if session is None:
         # M2 (review): make the fail-closed posture observable at build
         # time — a silent capability downgrade is indistinguishable from

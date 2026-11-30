@@ -104,6 +104,87 @@ Packaging refuses, with a stable machine prefix, when:
 | `namespace_lookalike:` | a name similar to an existing namespace under the committed similarity rule. The tool flags it for review. It does not refuse it. The finding rides the submission draft (`namespace_lookalikes`) and prints at package time, so the reviewer consults it (CR-39) |
 | `component_absent:<name>` | a required artefact component is missing from the plugin tree |
 
+## Trial a plugin from an untrusted publisher
+
+A trial executes the code of a plugin before you trust its publisher. This
+is the evaluation posture for a submission, a newly-verified publisher, or a
+`community-shared` plugin. A trial runs only under the deployed unit's
+isolation. It never runs with your own login identity.
+
+The entry point is `benchweave.trial.run_untrusted_trial`. Put your
+evaluation in its callable. The entry point probes the running process at
+launch. It calls your evaluation only when each protection is effective.
+When a protection is missing, the trial refuses to start. The refusal is
+`trial_isolation_missing`. Its message names each protection that is
+missing. No plugin code runs.
+
+| Marker | Deployed unit directive | What the probe reads |
+|---|---|---|
+| `unprivileged_identity` | `User=benchweave` | The effective identity is not root |
+| `read_only_filesystem` | `ProtectSystem=strict` with one `ReadWritePaths` data directory | The code root is not writable |
+| `no_write_exec_memory` | `MemoryDenyWriteExecute=true` | The kernel refuses a memory mapping that is writable and executable |
+
+**Deployment requirement (the support contract).** Run the trial inside the
+deployed service unit, or inside a service that has equivalent hardening.
+`deploy/systemd/benchweave.service.template` is the reference. The entry
+point has no argument through which you can declare a posture. A launch
+that does not have the protections refuses. This is intentional. A trial
+on a developer workstation, in a container without the directives, or under
+your own account does not start.
+
+> **CAUTION:** THE TRIAL DOES NOT MAKE THE PLUGIN SAFE TO APPROVE. THE
+> ISOLATION LIMITS THE DAMAGE THAT THE PLUGIN CAN DO. IT IS NOT A VIRTUAL
+> MACHINE BOUNDARY. A TRIAL IS NOT A REVIEW, AND IT DOES NOT VERIFY INTENT.
+
+The isolation is the interim posture. Per-plugin process isolation, a
+tamper-evident evidence chain, and a plugin-independent safe-state path are
+recorded structural needs. They are not shipped (the Q16 ruling).
+
+## Qualification evidence: protective-path responsiveness
+
+An instrument plugin must show that its protective path is responsive. The
+protective path has two legs. One leg dispatches a protective action. The
+other leg reads the signal that confirms the result. A plugin that blocks
+the gateway for more than the protective budget does not qualify.
+
+The deadline of the gateway cannot interrupt an adapter that blocks. For
+this reason the measured evidence is the control. Run the harness on the
+open plugin:
+
+```python
+from benchweave.qualification import (
+    LoadProfile,
+    ProtectiveBudget,
+    qualify_protective_responsiveness,
+)
+
+record = qualify_protective_responsiveness(
+    plugin,
+    plugin_id="<publisher>/<plugin>",
+    budget=ProtectiveBudget(dispatch_ns=50_000_000, verify_ns=50_000_000),
+    load=LoadProfile(workers=2, samples=5),
+)
+```
+
+Supply the protective budget that the bench commissioned. The harness does
+not derive it. The load is a documented count of threads that contend for
+the interpreter.
+
+The record contains the measured latency of each leg. It also contains the
+budget, the load and the number of samples. A dispatch that returns after
+the budget fails its leg. A dispatch that does not return fails its leg,
+and the record does not invent a figure for it. The outcome is then
+`failure`.
+
+The field `protective_responsiveness` is necessary in a qualification
+record with the outcome `pass`. `validate_qualification_record` refuses a
+record without this field. It also refuses a record with a failing
+measurement and the outcome `pass`. Include the record with the conformance
+evidence of the plugin.
+
+> **CAUTION:** A PASS SHOWS RESPONSIVENESS ONLY. IT DOES NOT SHOW THAT THE
+> PLUGIN IS SAFE. IT DOES NOT SHOW THAT ITS READINGS ARE TRUE.
+
 ## Honest boundaries (read before you rely on any of this)
 
 - **Measurement truth (CR-51).** Run evidence is integrity-pinned but
@@ -116,14 +197,25 @@ Packaging refuses, with a stable machine prefix, when:
   accepted review record carries this disclosure verbatim. The maintainer
   was told what the approval grants.
 - **Local state (CR-55).** Gateway-local admission state (lock, cache,
-  high-water, activation records) is never provenance evidence. Local
-  write access to a gateway's work root can disarm rollback with a
-  well-formed lower high-water. It can re-point a commissioned closure to
-  older origin-served releases. It can forge the unbound approval block.
-  The single-writer store hold is the mitigation that is in place. The
-  project records tamper-evident state work as a structural need. It is
-  not shipped. The publishing lane never accepts gateway-local state as
-  provenance.
+  high-water, activation records, the trust-metadata sequence floor) is
+  never provenance evidence. Local write access to a gateway's work root
+  can disarm rollback with a well-formed lower high-water. It can
+  re-point a commissioned closure to older origin-served releases. It can
+  forge the unbound approval block. It can lower the trust-metadata
+  sequence floor. The single-writer store hold is the mitigation that is
+  in place. The project records tamper-evident state work as a structural
+  need. It is not shipped. The publishing lane never accepts gateway-local
+  state as provenance.
+- **Trust root (CR-40, CR-41).** A gateway verifies each registry
+  signature against one origin root. Before the trust cutover the gateway
+  loads that key with no check. After the cutover the gateway trusts the
+  key only when a signed fingerprint list names it. An independently
+  provisioned verifier key confirms the list. One new list with a higher
+  sequence retires, rotates, or revokes a key. A release that only a
+  retired key signed then fails verification. The release is not
+  withdrawn. The registry repository must publish the list and must agree
+  to its format before the cutover. The registry repository does not
+  publish the list at this revision.
 - **Response reach (NFR-S2/NFR-S3, issue #226).** A published revocation,
   yank or advisory reaches the gateway at the NEXT run-build of a
   commissioned closure. The delay is at most 5 minutes (300 s) after the

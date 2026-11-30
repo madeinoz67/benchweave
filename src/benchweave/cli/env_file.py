@@ -36,6 +36,11 @@ ENV_FILE_HAND_NAMED_KEYS = (
     "BENCHWEAVE_FIXTURES",
     "BENCHWEAVE_REGISTRY_DIR",
     "BENCHWEAVE_UI",
+    # Trust-root provisioning (issue #228, CR-40): the independently
+    # provisioned verifier's public-key file and the recorded cutover. The
+    # verifier FILE is provisioned outside this file; this key names it.
+    "BENCHWEAVE_TRUST_VERIFIER",
+    "BENCHWEAVE_TRUST_MINIMUM_SEQUENCE",
 )
 
 #: Keys that may NEVER come from the file, each with its refusal reason

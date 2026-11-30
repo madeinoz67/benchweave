@@ -24,6 +24,10 @@
       "core": 12,
       "total": 12
     },
+    "tests/cli/test_deploy_egress_decision.py": {
+      "core": 0,
+      "total": 4
+    },
     "tests/cli/test_diagnose.py": {
       "core": 41,
       "total": 41
@@ -63,6 +67,10 @@
     "tests/cli/test_token.py": {
       "core": 0,
       "total": 20
+    },
+    "tests/cli/test_trust_provisioning_env.py": {
+      "core": 0,
+      "total": 22
     },
     "tests/cli/test_ui_login_cmd.py": {
       "core": 0,
@@ -117,6 +125,10 @@
       "total": 10
     },
     "tests/contract/test_plugin_descriptor_dialect.py": {
+      "core": 0,
+      "total": 4
+    },
+    "tests/contract/test_production_dev_origin_refusal.py": {
       "core": 0,
       "total": 4
     },
@@ -195,6 +207,10 @@
     "tests/contract/test_sim_scope_plugin.py": {
       "core": 0,
       "total": 48
+    },
+    "tests/contract/test_trust_root_provisioning.py": {
+      "core": 0,
+      "total": 34
     },
     "tests/contract/test_website_plugins_teaser.py": {
       "core": 0,
@@ -400,6 +416,10 @@
       "core": 0,
       "total": 5
     },
+    "tests/integration/test_loader_parity.py": {
+      "core": 0,
+      "total": 2
+    },
     "tests/integration/test_mcp_baseline.py": {
       "core": 0,
       "total": 14
@@ -427,6 +447,10 @@
     "tests/integration/test_provider_runtime_run.py": {
       "core": 0,
       "total": 6
+    },
+    "tests/integration/test_qualification_responsiveness.py": {
+      "core": 0,
+      "total": 16
     },
     "tests/integration/test_registry_activation.py": {
       "core": 0,
@@ -1032,6 +1056,10 @@
       "core": 0,
       "total": 16
     },
+    "tests/unit/test_sim_lane_guard.py": {
+      "core": 0,
+      "total": 14
+    },
     "tests/unit/test_store_busy_window.py": {
       "core": 0,
       "total": 8
@@ -1051,6 +1079,10 @@
     "tests/unit/test_stream_services.py": {
       "core": 0,
       "total": 18
+    },
+    "tests/unit/test_trial_isolation.py": {
+      "core": 2,
+      "total": 12
     },
     "tests/unit/test_vendoring.py": {
       "core": 0,

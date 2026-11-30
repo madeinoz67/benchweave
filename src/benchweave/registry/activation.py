@@ -140,8 +140,18 @@ def load_plugin(
     reaches the import machinery, and the module then executes exactly those
     verified bytes — the spec supplies module identity only, never a second
     disk read, so nothing can change on disk between the check and the
-    execution (surface-audit wave 1, item 4). The module is imported by
-    explicit location under a name suffixed with the manifest sha, so two
+    execution (surface-audit wave 1, item 4). Lineage is the last
+    pre-execution gate (CR-43): the manifest's ``registry_id`` must be
+    ``dev-``-prefixed — admitted development lineage — or the load refuses
+    ``legacy_leg_refuses_published`` before any import. This leg has no
+    import fence, so a registry-published package executes only through the
+    OTDP loader (``registry/otdp_loading.load_otdp_plugin``); the refusal is
+    lineage-keyed, so the documented dev loop keeps loading. This is
+    execution posture, not admission semantics (CR-13 held, Q12): what
+    admission verifies is unchanged, and a plugin's intent is compensated
+    by publishing-process controls, never by this gate. The module is
+    imported by explicit location under a name suffixed with the manifest
+    sha, so two
     cache versions of one package never collide in ``sys.modules``. Construction
     goes through the module's ``create_plugin(now_fn, monotonic_ns_fn)``
     factory — the construction seam every plugin module exposes and the
@@ -171,6 +181,24 @@ def load_plugin(
         or entry.get("sha256") != hashlib.sha256(entry_bytes).hexdigest()
     ):
         raise ActivationRejected("file_hash_mismatch")
+
+    # Loader parity (CR-43, issue #228): this legacy leg executes verified
+    # bytes with NO import fence, so it runs admitted DEVELOPMENT lineage
+    # only — the documented ``publish_dev.py`` → dev origin → ``load_plugin``
+    # loop, whose manifests carry a ``dev-``-prefixed ``registry_id``. A
+    # registry-PUBLISHED package resolves only through the OTDP loader leg
+    # (bundle import fence + exec-time digest re-verification,
+    # ``registry/otdp_loading.load_otdp_plugin``). The refusal is
+    # lineage-keyed — a dev-lineage load is unaffected — and joins the
+    # pre-execution refusal family AFTER the integrity family (containment,
+    # inventory role, exec-time re-hash), so a tampered cache is still
+    # reported as tampered and each cause stays honest; nothing executes
+    # either way. Execution posture only, never admission semantics (CR-13
+    # held, Q12): what admission verifies is unchanged, and the published
+    # execution path carries the import fence.
+    registry_id = manifest.get("registry_id")
+    if not (isinstance(registry_id, str) and registry_id.startswith("dev-")):
+        raise ActivationRejected("legacy_leg_refuses_published")
 
     module_name = f"{entry_relpath.replace('/', '_').replace('.', '_')}_{manifest_sha256}"
     # Module identity from the spec; execution from the VERIFIED bytes — the

@@ -3,9 +3,14 @@
 
 The PRD-02 "and runs" leg at ABI level: a plugin imported from the admitted,
 content-addressed cache — never from ``plugins/`` — opens on scoped services
-and dispatches the same configure vector the contract suite pins. The
-admission clock is fixed (fixtures expire 2027-09-11); loader clock defaults
-are real time observed only through deadlines generous by construction.
+and dispatches the same configure vector the contract suite pins. Since
+CR-43 (issue #228) the legacy loader runs admitted DEV lineage only: its
+"and runs" coverage is the dev-lineage loop
+(``tests/integration/test_registry_dev_publish.py``); here the published
+fixture catalogue refuses ``legacy_leg_refuses_published`` and the
+loader-mechanics arms carry dev-lineage manifests. The admission clock is
+fixed (fixtures expire 2027-09-11); loader clock defaults are real time
+observed only through deadlines generous by construction.
 """
 
 from __future__ import annotations
@@ -20,7 +25,6 @@ from typing import Any
 
 import pytest
 
-from benchweave.host import OperationRequest, OperationVerb, QuotaState
 from benchweave.registry.activation import (
     ActivationRecord,
     ActivationRejected,
@@ -48,18 +52,6 @@ ACTIVATED_AT = "2026-09-12T00:00:00Z"
 LOCK_SHA = "ab" * 32
 
 MAIN_ROOT = load_trust_root("origin-main", REG / "keys" / "main.pub.pem")
-
-# The configure invoke vector, verbatim from tests/contract/test_sim_plugins.py
-# (that file is the authority for ABI request construction).
-CONFIGURE_ACTION = "otdp.dc_psu.configure/1.0.0"
-CONFIGURE_INPUT: dict[str, Any] = {
-    "configuration_id": "cfg-1",
-    "channel": "ch1",
-    "voltage_v": 5.0,
-    "current_limit_a": 0.5,
-    "ovp_v": 5.5,
-    "ocp_a": 0.5,
-}
 
 
 def _canonical(obj: object) -> bytes:
@@ -105,44 +97,6 @@ def _synthetic_admitted(work: Path) -> Admitted:
         lock_path=work / "packages.lock.json",
         lock_sha256=LOCK_SHA,
         manifest_sha256s=("cd" * 32,),
-    )
-
-
-class _NullServices:
-    """Minimal scoped-services double, mirroring test_sim_plugins.NullServices.
-
-    One typing repair: ``quota_state`` returns the typed ``QuotaState`` (the
-    contract double's plain dict is behaviourally identical for these vectors
-    — nothing here reads quotas — but would not satisfy HostServices).
-    """
-
-    def __init__(self) -> None:
-        self.touches: list[str] = []
-
-    def resolve_content(self, content_id: str) -> bytes:
-        self.touches.append(f"resolve:{content_id}")
-        return b"{}"
-
-    def retain_evidence(self, key: str, payload: bytes) -> str:
-        self.touches.append(f"retain:{key}")
-        return f"evidence-{key}"
-
-    def emit_event(self, kind: str, body: dict[str, Any]) -> None:
-        self.touches.append(f"event:{kind}")
-
-    def quota_state(self) -> QuotaState:
-        return QuotaState(dataset_bytes_used=0, evidence_entries_used=0, events_emitted=0)
-
-    def register_reading_sink(self, sink: Any) -> None:
-        self.touches.append("reading-sink")
-
-
-def _invoke(action_id: str, input_: dict[str, Any]) -> OperationRequest:
-    """Verbatim construction from test_sim_plugins._invoke."""
-    return OperationRequest(
-        operation_id="op-1",
-        verb=OperationVerb.INVOKE,
-        arguments={"action_id": action_id, "input": input_},
     )
 
 
@@ -245,7 +199,15 @@ def test_activation_refuses_generation_overwrite(tmp_path: Path) -> None:
 # --- load_plugin: the "runs" leg at ABI level ---------------------------------
 
 
-def test_load_plugin_from_cache(tmp_path: Path) -> None:
+def test_load_refuses_published_lineage(tmp_path: Path) -> None:
+    """CR-43 (issue #228): the legacy leg refuses a published package.
+
+    This fixture pipeline is the signed ``origin-main`` catalogue — published
+    lineage — so the load refuses ``legacy_leg_refuses_published`` before any
+    import. The legacy leg's "and runs" coverage is the dev-lineage loop
+    (``tests/integration/test_registry_dev_publish.py``'s roundtrip and the
+    loader-mechanics arms below), which the refusal is keyed to keep working.
+    """
     closure = _resolve()
     admitted = _admit(closure, tmp_path)
     record = activate(
@@ -258,26 +220,14 @@ def test_load_plugin_from_cache(tmp_path: Path) -> None:
     assert record.new_generation == 1
 
     release = _sim_psu_release(closure)
-    plugin = load_plugin(
-        tmp_path / "cache",
-        release.manifest,
-        release.manifest_sha256,
-        entry_relpath="plugin/plugin.py",
-    )
-    assert plugin.simulation.simulated is True
-
-    plugin.plugin_open(_NullServices())
-    try:
-        configured = plugin.dispatch(_invoke(CONFIGURE_ACTION, CONFIGURE_INPUT), deadline_ns=10**12)
-        assert configured.status.value == "ok"
-        assert configured.data["result"]["configuration_id"] == "cfg-1"
-        reading = plugin.dispatch(
-            OperationRequest.read("op-2", parameter="voltage_setpoint_v"),
-            deadline_ns=10**12,
+    with pytest.raises(ActivationRejected) as exc:
+        load_plugin(
+            tmp_path / "cache",
+            release.manifest,
+            release.manifest_sha256,
+            entry_relpath="plugin/plugin.py",
         )
-        assert reading.data.value == 5.0
-    finally:
-        plugin.plugin_close()
+    assert exc.value.reason == "legacy_leg_refuses_published"
 
 
 def test_load_refuses_non_implementation_entry(tmp_path: Path) -> None:
@@ -327,7 +277,11 @@ def test_load_refuses_module_without_factory(tmp_path: Path) -> None:
     entry = tmp_path / "cache" / sha / "payload.py"
     entry.parent.mkdir(parents=True)
     entry.write_bytes(payload)
+    # Dev lineage (``dev-``-prefixed registry id) — the legacy leg's remaining
+    # contract under CR-43: the loader mechanics pinned below are
+    # lineage-independent, and a lineage-less manifest refuses earlier.
     manifest = {
+        "registry_id": "dev-local",
         "payload": {
             "files": [
                 {
@@ -337,7 +291,7 @@ def test_load_refuses_module_without_factory(tmp_path: Path) -> None:
                     "sha256": hashlib.sha256(payload).hexdigest(),
                 }
             ]
-        }
+        },
     }
     with pytest.raises(ActivationRejected) as exc:
         load_plugin(tmp_path / "cache", manifest, sha, entry_relpath="payload.py")
@@ -382,6 +336,7 @@ def test_load_pops_sys_modules_on_exec_failure(tmp_path: Path) -> None:
     entry.parent.mkdir(parents=True)
     entry.write_bytes(payload)
     manifest = {
+        "registry_id": "dev-local",  # CR-43: the legacy leg loads dev lineage only
         "payload": {
             "files": [
                 {
@@ -391,7 +346,7 @@ def test_load_pops_sys_modules_on_exec_failure(tmp_path: Path) -> None:
                     "sha256": hashlib.sha256(payload).hexdigest(),
                 }
             ]
-        }
+        },
     }
     module_name = f"plugin_py_{sha}"
     with pytest.raises(RuntimeError, match="boom at import"):
@@ -419,6 +374,7 @@ def test_load_executes_verified_bytes_not_a_reread(
     entry.parent.mkdir(parents=True)
     entry.write_bytes(verified)
     manifest = {
+        "registry_id": "dev-local",  # CR-43: the legacy leg loads dev lineage only
         "payload": {
             "files": [
                 {
@@ -428,7 +384,7 @@ def test_load_executes_verified_bytes_not_a_reread(
                     "sha256": hashlib.sha256(verified).hexdigest(),
                 }
             ]
-        }
+        },
     }
 
     real_read = Path.read_bytes
