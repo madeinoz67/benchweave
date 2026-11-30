@@ -17,4 +17,4 @@
 	# otdp 0.2.4). This is a mid-train SHA pin: the sync commit carries the
 	# SDK MINOR bump 0.24.0 -> 0.25.0 the range change forces; the release
 	# tag and publish are the maintainer's.
-	pin = 6b2f0f6bb6754987bcec1e4c4aa5920edb173e9f
+	pin = f006dd846f3e9899080899b862ef6665a125ff53
