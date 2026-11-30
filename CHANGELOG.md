@@ -237,6 +237,7 @@ All notable changes to this project will be documented in this file.
 - Record root Ruff format gate decision (#663)
 - Record contributor execution and trust cutover design (#658)
 - Publish accepted verification skill ADR (#679)
+- Record accepted class reference batch ADR (#646) (#688)
 
 ### Features
 
