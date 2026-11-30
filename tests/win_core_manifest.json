@@ -1034,11 +1034,11 @@
     },
     "tests/unit/test_store_hygiene.py": {
       "core": 0,
-      "total": 14
+      "total": 16
     },
     "tests/unit/test_store_v2.py": {
       "core": 0,
-      "total": 13
+      "total": 18
     },
     "tests/unit/test_stream_services.py": {
       "core": 0,

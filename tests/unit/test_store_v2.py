@@ -161,3 +161,68 @@ def test_list_benches_has_more_beyond_limit(store: Store) -> None:
     assert [b["bench_id"] for b in items] == ["bench-0", "bench-1"] and has_more
     rest, rest_has_more = store.list_benches(limit=2, offset=2)
     assert [b["bench_id"] for b in rest] == ["bench-2"] and not rest_has_more
+
+
+# --- #696 wave 1: per-bench change enumeration ------------------------------
+
+
+def _seed_changes(store: Store) -> None:
+    """Two benches, four states, and a (created_at, change_id) tie:
+    ``chg-b`` and ``chg-c`` share a timestamp so the change-id half of the
+    order is exercised, not just insertion order."""
+    store.put_change("chg-a", "bench-1", "trip_reset", "{}", 1, "r", "2026-09-12T00:00:02Z")
+    store.put_change("chg-b", "bench-1", "trip_reset", "{}", 1, "r", "2026-09-12T00:00:01Z")
+    store.put_change("chg-c", "bench-1", "trip_reset", "{}", 1, "r", "2026-09-12T00:00:01Z")
+    store.put_change("chg-d", "bench-1", "trip_reset", "{}", 1, "r", "2026-09-12T00:00:03Z")
+    store.put_change("chg-e", "bench-2", "trip_reset", "{}", 1, "r", "2026-09-12T00:00:00Z")
+    store.set_change_state("chg-b", "failed", ["trip"], "2026-09-12T00:00:04Z")
+    store.set_change_state("chg-c", "unknown", ["crash"], "2026-09-12T00:00:04Z")
+    store.set_change_state("chg-d", "applied", [], "2026-09-12T00:00:04Z")
+    store.set_change_state("chg-e", "failed", ["trip"], "2026-09-12T00:00:04Z")
+
+
+def test_list_changes_orders_by_created_at_then_change_id(store: Store) -> None:
+    _seed_changes(store)
+    ids = [c["change_id"] for c in store.list_changes("bench-1")]
+    assert ids == ["chg-b", "chg-c", "chg-a", "chg-d"]
+
+
+def test_list_changes_filters_by_state(store: Store) -> None:
+    _seed_changes(store)
+    unresolved = store.list_changes("bench-1", states=("failed", "unknown"))
+    assert [c["change_id"] for c in unresolved] == ["chg-b", "chg-c"]
+    only_failed = store.list_changes("bench-1", states=("failed",))
+    assert [c["change_id"] for c in only_failed] == ["chg-b"]
+
+
+def test_list_changes_empty_states_tuple_is_empty_and_unknown_bench_is_empty(
+    store: Store,
+) -> None:
+    _seed_changes(store)
+    assert store.list_changes("bench-1", states=()) == []
+    assert store.list_changes("bench-absent") == []
+
+
+def test_list_changes_returns_decoded_records_for_one_bench_only(store: Store) -> None:
+    _seed_changes(store)
+    records = store.list_changes("bench-1", states=("failed",))
+    assert len(records) == 1
+    record = records[0]
+    assert record["change_id"] == "chg-b"
+    assert record["bench_id"] == "bench-1"
+    assert record["state"] == "failed"
+    assert record["reasons"] == ["trip"]
+    assert store.list_changes("bench-2")[0]["change_id"] == "chg-e"
+
+
+def test_list_changes_survives_restart(store: Store, tmp_path: Path) -> None:
+    _seed_changes(store)
+    before = store.list_changes("bench-1", states=("failed", "unknown"))
+    store.close()
+    reopened = Store.open(tmp_path / "state.db")
+    try:
+        after = reopened.list_changes("bench-1", states=("failed", "unknown"))
+    finally:
+        reopened.close()
+    assert [c["change_id"] for c in after] == [c["change_id"] for c in before]
+    assert [c["state"] for c in after] == ["failed", "unknown"]
