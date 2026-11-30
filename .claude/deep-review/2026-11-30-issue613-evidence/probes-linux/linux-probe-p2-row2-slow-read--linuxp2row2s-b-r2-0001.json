@@ -1,0 +1,1420 @@
+{
+ "boundaries": {
+  "dispatches": {
+   "max_dur_ms": 50.93,
+   "median_dur_ms": 0.035,
+   "min_margin_ms": 41.028,
+   "n": 67,
+   "not_ok": [
+    {
+     "code": "INVALID_ARGUMENT",
+     "dispatch_state": "not_dispatched",
+     "dur": 0.081,
+     "ev": "dispatch",
+     "failed": false,
+     "margin_ms": 4969.684,
+     "op": "stream:run-r15:dut-voltage",
+     "status": "error",
+     "t": 644.466,
+     "t_in": 644.385,
+     "verb": "stream_subscribe",
+     "w": 1796014502218181947
+    },
+    {
+     "code": "TIMEOUT",
+     "dispatch_state": "unknown",
+     "dur": 50.93,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 49.989,
+     "op": "signal:dut-voltage",
+     "status": "unknown",
+     "t": 816.145,
+     "t_in": 765.215,
+     "verb": "read",
+     "w": 1796014502389864677
+    },
+    {
+     "code": "INTERNAL_ERROR",
+     "dispatch_state": "not_dispatched",
+     "dur": 0.027,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 49.989,
+     "op": "signal:dut-voltage",
+     "status": "error",
+     "t": 827.116,
+     "t_in": 827.089,
+     "verb": "read",
+     "w": 1796014502400832092
+    },
+    {
+     "code": "INTERNAL_ERROR",
+     "dispatch_state": "not_dispatched",
+     "dur": 0.039,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 49.97,
+     "op": "signal:dut-voltage",
+     "status": "error",
+     "t": 840.606,
+     "t_in": 840.567,
+     "verb": "read",
+     "w": 1796014502414322359
+    },
+    {
+     "code": "INTERNAL_ERROR",
+     "dispatch_state": "not_dispatched",
+     "dur": 0.035,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 49.988,
+     "op": "signal:dut-voltage",
+     "status": "error",
+     "t": 869.249,
+     "t_in": 869.214,
+     "verb": "read",
+     "w": 1796014502442965446
+    },
+    {
+     "code": "INTERNAL_ERROR",
+     "dispatch_state": "not_dispatched",
+     "dur": 0.031,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 498.099,
+     "op": "protect:disable",
+     "status": "error",
+     "t": 871.111,
+     "t_in": 871.08,
+     "verb": "write",
+     "w": 1796014502444827418
+    },
+    {
+     "code": "INTERNAL_ERROR",
+     "dispatch_state": "not_dispatched",
+     "dur": 0.007,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 49.993,
+     "op": "signal:dut-voltage",
+     "status": "error",
+     "t": 871.136,
+     "t_in": 871.129,
+     "verb": "read",
+     "w": 1796014502444851793
+    },
+    {
+     "code": "INTERNAL_ERROR",
+     "dispatch_state": "not_dispatched",
+     "dur": 0.022,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 49.994,
+     "op": "signal:dut-voltage",
+     "status": "error",
+     "t": 876.141,
+     "t_in": 876.119,
+     "verb": "read",
+     "w": 1796014502449857122
+    },
+    {
+     "code": "INTERNAL_ERROR",
+     "dispatch_state": "not_dispatched",
+     "dur": 0.029,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 1991.834,
+     "op": "signal:dut-voltage",
+     "status": "error",
+     "t": 877.363,
+     "t_in": 877.335,
+     "verb": "read",
+     "w": 1796014502451079548
+    },
+    {
+     "code": "INTERNAL_ERROR",
+     "dispatch_state": "not_dispatched",
+     "dur": 0.006,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 49.993,
+     "op": "signal:dut-voltage",
+     "status": "error",
+     "t": 877.388,
+     "t_in": 877.382,
+     "verb": "read",
+     "w": 1796014502451103548
+    },
+    {
+     "code": "INTERNAL_ERROR",
+     "dispatch_state": "not_dispatched",
+     "dur": 0.04,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 49.989,
+     "op": "signal:dut-voltage",
+     "status": "error",
+     "t": 929.376,
+     "t_in": 929.337,
+     "verb": "read",
+     "w": 1796014502503092766
+    },
+    {
+     "code": "INTERNAL_ERROR",
+     "dispatch_state": "not_dispatched",
+     "dur": 0.044,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 1916.045,
+     "op": "signal:dut-voltage",
+     "status": "error",
+     "t": 953.165,
+     "t_in": 953.121,
+     "verb": "read",
+     "w": 1796014502526881651
+    }
+   ],
+   "over_budget": [
+    {
+     "code": "TIMEOUT",
+     "dispatch_state": "unknown",
+     "dur": 50.93,
+     "ev": "dispatch",
+     "failed": true,
+     "margin_ms": 49.989,
+     "op": "signal:dut-voltage",
+     "status": "unknown",
+     "t": 816.145,
+     "t_in": 765.215,
+     "verb": "read",
+     "w": 1796014502389864677
+    }
+   ],
+   "poisoned_after": true
+  },
+  "monitors": [
+   {
+    "cause": "tripped",
+    "first_rejection": null,
+    "retention_failures": 0,
+    "run": "run-r15",
+    "violations": [
+     "dut-voltage-bounds: signal_invalid: dut-voltage"
+    ]
+   }
+  ],
+  "protection": [
+   {
+    "actions": [
+     {
+      "error": "INTERNAL_ERROR: A fresh opened bridge is required",
+      "id": "disable",
+      "status": "error"
+     }
+    ],
+    "dur": 2092.471,
+    "ev": "protection",
+    "reasons": [
+     "dut-voltage-bounds: signal_invalid: dut-voltage",
+     "implementation_disclosure: device=psu kind=commissioned-closure manifest_sha256=cd1dc16f9683",
+     "safe_action disable: error"
+    ],
+    "safe_state": "unknown",
+    "t": 2961.647,
+    "w": 1796014504535366783
+   }
+  ],
+  "retention_attempts": 45,
+  "retention_rejections": 0
+ },
+ "child_traces": [],
+ "elapsed": {
+  "child_sys_cpu_s": 0.194,
+  "child_user_cpu_s": 1.702,
+  "gates_wall_s": 4.687,
+  "pytest_suite_time_s": 3.874,
+  "test_case_time_s": 3.011
+ },
+ "failure_signature": "tests/integration/test_run_activation.py:1353 AssertionError: assert 'outcome_unknown' == 'passed'\n  \n  - passed\n  + outcome_unknown",
+ "failure_signature_class": "tests/integration/test_run_activation.py:<n> AssertionError: assert 'outcome_unknown' == 'passed'\n  \n  - passed\n  + outcome_unknown",
+ "failures": {
+  "call": {
+   "captured": {
+    "Captured log call": "WARNING  benchweave.control.stream_host:stream_host.py:223 stream_subscribe_refused: signal=dut-voltage device=psu run=run-r15 code=INVALID_ARGUMENT requested min_interval_ms 50 is shorter than the descriptor floor 100 (spec \u00a77: requested intervals cannot be shorter)"
+   },
+   "e_lines": [],
+   "lineno": 1353,
+   "message": "AssertionError: assert 'outcome_unknown' == 'passed'\n  \n  - passed\n  + outcome_unknown",
+   "outcome": "failed",
+   "path": "tests/integration/test_run_activation.py"
+  }
+ },
+ "gates": {
+  "exit_code": 1,
+  "leftover_processes_killed": false,
+  "lines": [
+   "GATE pytest 1 1 0 0 FAIL"
+  ],
+  "runner_timeout": false
+ },
+ "gates_command": [
+  "uv",
+  "run",
+  "python",
+  "<repo>/scripts/gate.py",
+  "--fast",
+  "--only",
+  "pytest",
+  "tests/integration/test_run_activation.py::test_r15_fast_bench_signal_degrades_loudly"
+ ],
+ "git_sha": "4b2cc6b9061caf0aef906d0fceb7ef9e6f6804f3",
+ "hardware": {
+  "capacity_basis": "cgroup cpu.max 500000/100000",
+  "cpu_model": "",
+  "effective_cpu_capacity": 5,
+  "memory_gib": 10.4
+ },
+ "harness_sha256": {
+  "bw613_intervene.py": "9781005441408fc7c90fe39e428980bc97edfaf26a19c1331c54b83f2e0113e2",
+  "bw613_loadgen.py": "af83ca5a1743c6a389e146609993a9d5f40a963299a6798525820810d8dc73e6",
+  "bw613_probe.py": "c60076215f34964b76de45645d5f2fe4cb0f5bc6f7c3f9b12143074f9d93a30d",
+  "bw613_trace.py": "5919ac548d8d6178cc1302a9168933b62384212eb3d1061b4b75f4f52a62e192",
+  "measure.py": "a493a2e167bd44927947841495e1ff59fc4c155c836564a7631dd398c9cbcfa4",
+  "sitecustomize.py": "ed0b0578178d0efc2937038a283c1526b4db0420bfe899d7e86cad9bec721741",
+  "summarize.py": "21ebbcb7ee2e7e7344764dddddb52337f6e4e1ac0f54d264495ceddceadcda46"
+ },
+ "image": "container (no image label available)",
+ "interventions": {
+  "row2_slow_read_ms": 80
+ },
+ "junit": {
+  "errors": 0,
+  "failures": 1,
+  "skipped": 0,
+  "suite_time_s": 3.874,
+  "tests": 1
+ },
+ "load_profile": {
+  "condition": "baseline",
+  "generator": null,
+  "generator_ceiling": {
+   "count_basis": "not applicable",
+   "count_cap": 16,
+   "duty_cycle": null,
+   "max_seconds_each": null,
+   "requested": 0,
+   "stop": "stop file, then 10 s wait, then kill"
+  },
+  "generators": 0,
+  "host_loadavg_after": [
+   0.16,
+   0.11,
+   0.62
+  ],
+  "host_loadavg_before": [
+   0.08,
+   0.09,
+   0.62
+  ],
+  "nice": 0
+ },
+ "lockfile": {
+  "path": "uv.lock",
+  "revision": 5,
+  "sha256": "f86bf953643f442f684b77ea75f138849ab5401cb54b23b158ac2da9144c0202"
+ },
+ "logs": [
+  {
+   "level": "WARNING",
+   "logger": "benchweave.control.stream_host",
+   "msg": "stream_subscribe_refused: signal=dut-voltage device=psu run=run-r15 code=INVALID_ARGUMENT requested min_interval_ms 50 is shorter than the descriptor floor 100 (spec \u00a77: requested intervals cannot be shorter)",
+   "t": 682.781,
+   "w": 1796014502256502522
+  }
+ ],
+ "os": {
+  "machine": "aarch64",
+  "os_release": "Debian GNU/Linux 12 (bookworm)",
+  "platform": "Linux-7.1.3-200.fc44.aarch64-aarch64-with-glibc2.36",
+  "release": "7.1.3-200.fc44.aarch64",
+  "system": "Linux",
+  "version": "#1 SMP PREEMPT_DYNAMIC Sat Jul  4 19:23:52 UTC 2026"
+ },
+ "outcome": "failed",
+ "phases": {
+  "call": {
+   "duration_ms": 3008.437,
+   "outcome": "failed"
+  },
+  "setup": {
+   "duration_ms": 1.699,
+   "outcome": "passed"
+  },
+  "teardown": {
+   "duration_ms": 0.42,
+   "outcome": "passed"
+  }
+ },
+ "post_hoc": {
+  "databases": {
+   "state.db": {
+    "evidence_rows": [
+     {
+      "context_key": "run:run-r15",
+      "kind": "dataset",
+      "n": 45
+     }
+    ],
+    "run_states": [],
+    "runs": [
+     {
+      "binding_json": {
+       "id": "req-activation-r15",
+       "sha256": "5c5b119b867e46a82963ac985d337787f22cc54b8ef16bce01aa00c842aa2890",
+       "version": "0.2.0"
+      },
+      "principal_id": "principal-activation",
+      "run_id": "run-r15",
+      "started_at": "2026-11-30T04:55:02.134184Z",
+      "terminal_json": {
+       "body_outcome": "tripped",
+       "outcome": "outcome_unknown",
+       "reasons": [
+        "dut-voltage-bounds: signal_invalid: dut-voltage",
+        "implementation_disclosure: device=psu kind=commissioned-closure manifest_sha256=cd1dc16f9683",
+        "safe_action disable: error"
+       ],
+       "safe_state": "unknown"
+      },
+      "tombstoned": 0
+     }
+    ],
+    "streams": {
+     "run:run-r15": {
+      "kinds": {
+       "delay": 1,
+       "devices_pinned": 1,
+       "read": 1,
+       "write": 1
+      },
+      "n": 4,
+      "not_ok": [
+       {
+        "dispatch_state": "not_dispatched",
+        "error_code": "DEVICE_REJECTED",
+        "kind": "read",
+        "seq": 4,
+        "status": "error",
+        "step": null
+       }
+      ]
+     }
+    }
+   }
+  },
+  "files": {}
+ },
+ "pytest_process_events": [
+  {
+   "ev": "cyclic_gc",
+   "gen": 2,
+   "t": 54.012
+  },
+  {
+   "ev": "probe_row2_armed",
+   "ms": 80.0,
+   "nth": 6,
+   "t": 560.379,
+   "w": 1796014502134099991
+  },
+  {
+   "code": null,
+   "dispatch_state": null,
+   "dur": 0.211,
+   "ev": "dispatch",
+   "failed": false,
+   "margin_ms": 49.974,
+   "op": "signal:dut-voltage",
+   "status": "ok",
+   "t": 614.003,
+   "t_in": 613.792,
+   "verb": "read",
+   "w": 1796014502187719804
+  },
+  {
+   "code": null,
+   "dispatch_state": null,
+   "dur": 0.068,
+   "ev": "dispatch",
+   "failed": false,
+   "margin_ms": 49.994,
+   "op": "signal:dut-voltage",
+   "status": "ok",
+   "t": 614.177,
+   "t_in": 614.108,
+   "verb": "read",
+   "w": 1796014502187892889
+  },
+  {
+   "code": "INVALID_ARGUMENT",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.081,
+   "ev": "dispatch",
+   "failed": false,
+   "margin_ms": 4969.684,
+   "op": "stream:run-r15:dut-voltage",
+   "status": "error",
+   "t": 644.466,
+   "t_in": 644.385,
+   "verb": "stream_subscribe",
+   "w": 1796014502218181947
+  },
+  {
+   "code": null,
+   "dispatch_state": null,
+   "dur": 0.131,
+   "ev": "dispatch",
+   "failed": false,
+   "margin_ms": 49.99,
+   "op": "signal:dut-voltage",
+   "status": "ok",
+   "t": 644.671,
+   "t_in": 644.54,
+   "verb": "read",
+   "w": 1796014502218387073
+  },
+  {
+   "code": null,
+   "dispatch_state": null,
+   "dur": 0.177,
+   "ev": "dispatch",
+   "failed": false,
+   "margin_ms": 49.991,
+   "op": "signal:dut-voltage",
+   "status": "ok",
+   "t": 683.231,
+   "t_in": 683.054,
+   "verb": "read",
+   "w": 1796014502256948109
+  },
+  {
+   "code": null,
+   "dispatch_state": null,
+   "dur": 0.25,
+   "ev": "dispatch",
+   "failed": false,
+   "margin_ms": 9937.868,
+   "op": "op:run-r15:set-voltage",
+   "status": "ok",
+   "t": 745.368,
+   "t_in": 745.118,
+   "verb": "write",
+   "w": 1796014502319084028
+  },
+  {
+   "code": null,
+   "dispatch_state": null,
+   "dur": 0.052,
+   "ev": "dispatch",
+   "failed": false,
+   "margin_ms": 49.991,
+   "op": "signal:dut-voltage",
+   "status": "ok",
+   "t": 745.48,
+   "t_in": 745.428,
+   "verb": "read",
+   "w": 1796014502319196320
+  },
+  {
+   "ev": "probe_row2_slow_read_begin",
+   "ms": 80.0,
+   "nth": 6,
+   "t": 765.314,
+   "w": 1796014502339031342
+  },
+  {
+   "code": "TIMEOUT",
+   "dispatch_state": "unknown",
+   "dur": 50.93,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.989,
+   "op": "signal:dut-voltage",
+   "status": "unknown",
+   "t": 816.145,
+   "t_in": 765.215,
+   "verb": "read",
+   "w": 1796014502389864677
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.027,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.989,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 827.116,
+   "t_in": 827.089,
+   "verb": "read",
+   "w": 1796014502400832092
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.039,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.97,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 840.606,
+   "t_in": 840.567,
+   "verb": "read",
+   "w": 1796014502414322359
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.035,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.988,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 869.249,
+   "t_in": 869.214,
+   "verb": "read",
+   "w": 1796014502442965446
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.031,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 498.099,
+   "op": "protect:disable",
+   "status": "error",
+   "t": 871.111,
+   "t_in": 871.08,
+   "verb": "write",
+   "w": 1796014502444827418
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.007,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.993,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 871.136,
+   "t_in": 871.129,
+   "verb": "read",
+   "w": 1796014502444851793
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.022,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.994,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 876.141,
+   "t_in": 876.119,
+   "verb": "read",
+   "w": 1796014502449857122
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.029,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1991.834,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 877.363,
+   "t_in": 877.335,
+   "verb": "read",
+   "w": 1796014502451079548
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.993,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 877.388,
+   "t_in": 877.382,
+   "verb": "read",
+   "w": 1796014502451103548
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.04,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.989,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 929.376,
+   "t_in": 929.337,
+   "verb": "read",
+   "w": 1796014502503092766
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.044,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1916.045,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 953.165,
+   "t_in": 953.121,
+   "verb": "read",
+   "w": 1796014502526881651
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.989,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 953.198,
+   "t_in": 953.192,
+   "verb": "read",
+   "w": 1796014502526913776
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.034,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.99,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1005.424,
+   "t_in": 1005.39,
+   "verb": "read",
+   "w": 1796014502579139871
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.04,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1835.942,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1033.264,
+   "t_in": 1033.224,
+   "verb": "read",
+   "w": 1796014502606980036
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.99,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1033.313,
+   "t_in": 1033.307,
+   "verb": "read",
+   "w": 1796014502607029078
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.039,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.981,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1107.894,
+   "t_in": 1107.855,
+   "verb": "read",
+   "w": 1796014502681610881
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.028,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1756.022,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1113.174,
+   "t_in": 1113.146,
+   "verb": "read",
+   "w": 1796014502686890503
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.005,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.993,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1113.197,
+   "t_in": 1113.192,
+   "verb": "read",
+   "w": 1796014502686913337
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.034,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.99,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1179.614,
+   "t_in": 1179.58,
+   "verb": "read",
+   "w": 1796014502753330870
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.029,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1687.491,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1181.707,
+   "t_in": 1181.678,
+   "verb": "read",
+   "w": 1796014502755422928
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.993,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1181.729,
+   "t_in": 1181.724,
+   "verb": "read",
+   "w": 1796014502755445594
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.038,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.988,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1238.343,
+   "t_in": 1238.305,
+   "verb": "read",
+   "w": 1796014502812060139
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.035,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1627.045,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1242.157,
+   "t_in": 1242.122,
+   "verb": "read",
+   "w": 1796014502815872959
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.99,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1242.185,
+   "t_in": 1242.179,
+   "verb": "read",
+   "w": 1796014502815901334
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.037,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.989,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1336.819,
+   "t_in": 1336.782,
+   "verb": "read",
+   "w": 1796014502910535619
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.041,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1512.176,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1357.032,
+   "t_in": 1356.991,
+   "verb": "read",
+   "w": 1796014502930747935
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.99,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1357.062,
+   "t_in": 1357.056,
+   "verb": "read",
+   "w": 1796014502930778185
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.041,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.988,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1429.362,
+   "t_in": 1429.322,
+   "verb": "read",
+   "w": 1796014503003078846
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.042,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1420.048,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1449.16,
+   "t_in": 1449.118,
+   "verb": "read",
+   "w": 1796014503022876493
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.991,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1449.189,
+   "t_in": 1449.183,
+   "verb": "read",
+   "w": 1796014503022905326
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.037,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.967,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1518.33,
+   "t_in": 1518.293,
+   "verb": "read",
+   "w": 1796014503092047088
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.041,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1335.782,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1533.426,
+   "t_in": 1533.385,
+   "verb": "read",
+   "w": 1796014503107142200
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.99,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1533.456,
+   "t_in": 1533.45,
+   "verb": "read",
+   "w": 1796014503107172076
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.038,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.989,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1600.264,
+   "t_in": 1600.226,
+   "verb": "read",
+   "w": 1796014503173980321
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.041,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1257.472,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1611.736,
+   "t_in": 1611.695,
+   "verb": "read",
+   "w": 1796014503185452197
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.99,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1611.765,
+   "t_in": 1611.759,
+   "verb": "read",
+   "w": 1796014503185481281
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.034,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.989,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1683.986,
+   "t_in": 1683.952,
+   "verb": "read",
+   "w": 1796014503257702358
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.035,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1176.79,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1692.413,
+   "t_in": 1692.378,
+   "verb": "read",
+   "w": 1796014503266128920
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.007,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.992,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1692.453,
+   "t_in": 1692.446,
+   "verb": "read",
+   "w": 1796014503266169170
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.035,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.989,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1763.027,
+   "t_in": 1762.992,
+   "verb": "read",
+   "w": 1796014503336744068
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.035,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 1097.411,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1771.791,
+   "t_in": 1771.756,
+   "verb": "read",
+   "w": 1796014503345507092
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.991,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1771.819,
+   "t_in": 1771.813,
+   "verb": "read",
+   "w": 1796014503345535300
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.035,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.99,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 1839.545,
+   "t_in": 1839.51,
+   "verb": "read",
+   "w": 1796014503413261635
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.119,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 842.991,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2026.294,
+   "t_in": 2026.175,
+   "verb": "read",
+   "w": 1796014503600011352
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.009,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.988,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2026.333,
+   "t_in": 2026.324,
+   "verb": "read",
+   "w": 1796014503600048811
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.036,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.989,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2101.01,
+   "t_in": 2100.975,
+   "verb": "read",
+   "w": 1796014503674726864
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.072,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 756.497,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2112.74,
+   "t_in": 2112.669,
+   "verb": "read",
+   "w": 1796014503686457743
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.008,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.986,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2112.781,
+   "t_in": 2112.773,
+   "verb": "read",
+   "w": 1796014503686497118
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.035,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.988,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2176.089,
+   "t_in": 2176.054,
+   "verb": "read",
+   "w": 1796014503749805796
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.04,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 678.861,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2190.346,
+   "t_in": 2190.306,
+   "verb": "read",
+   "w": 1796014503764062443
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.99,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2190.377,
+   "t_in": 2190.371,
+   "verb": "read",
+   "w": 1796014503764093526
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.05,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.918,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2248.026,
+   "t_in": 2247.976,
+   "verb": "read",
+   "w": 1796014503821742454
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.043,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 561.777,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2307.432,
+   "t_in": 2307.388,
+   "verb": "read",
+   "w": 1796014503881147852
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.99,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2307.464,
+   "t_in": 2307.458,
+   "verb": "read",
+   "w": 1796014503881179894
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.041,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.988,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2376.52,
+   "t_in": 2376.479,
+   "verb": "read",
+   "w": 1796014503950236239
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.043,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 241.724,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2627.485,
+   "t_in": 2627.442,
+   "verb": "read",
+   "w": 1796014504201201140
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.991,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2627.515,
+   "t_in": 2627.509,
+   "verb": "read",
+   "w": 1796014504201230724
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.035,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.989,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2745.367,
+   "t_in": 2745.332,
+   "verb": "read",
+   "w": 1796014504319083930
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.048,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 41.028,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2828.184,
+   "t_in": 2828.136,
+   "verb": "read",
+   "w": 1796014504401900044
+  },
+  {
+   "code": "INTERNAL_ERROR",
+   "dispatch_state": "not_dispatched",
+   "dur": 0.006,
+   "ev": "dispatch",
+   "failed": true,
+   "margin_ms": 49.989,
+   "op": "signal:dut-voltage",
+   "status": "error",
+   "t": 2828.216,
+   "t_in": 2828.21,
+   "verb": "read",
+   "w": 1796014504401932169
+  },
+  {
+   "actions": [
+    {
+     "error": "INTERNAL_ERROR: A fresh opened bridge is required",
+     "id": "disable",
+     "status": "error"
+    }
+   ],
+   "dur": 2092.471,
+   "ev": "protection",
+   "reasons": [
+    "dut-voltage-bounds: signal_invalid: dut-voltage",
+    "implementation_disclosure: device=psu kind=commissioned-closure manifest_sha256=cd1dc16f9683",
+    "safe_action disable: error"
+   ],
+   "safe_state": "unknown",
+   "t": 2961.647,
+   "w": 1796014504535366783
+  }
+ ],
+ "python": {
+  "project_env": "3.13.11",
+  "runner": "3.13.11"
+ },
+ "row": 2,
+ "schema": "bw613-record/1",
+ "sdk_pin": {
+  "checked_out": "e99965eace90e75de5d4f2e88669ad751b093cc2",
+  "declared": "v0.24.0",
+  "gitlink": "e99965eace90e75de5d4f2e88669ad751b093cc2"
+ },
+ "selection": "PYTEST_PLUGINS=bw613_probe uv run pytest --junitxml=<gate log> tests/integration/test_run_activation.py::test_r15_fast_bench_signal_degrades_loudly -m 'not browser'",
+ "selection_totals": null,
+ "started_wall": "2026-11-30T04:55:00Z",
+ "started_wall_ns": 1796014500339030398,
+ "test_id": "tests/integration/test_run_activation.py::test_r15_fast_bench_signal_degrades_loudly",
+ "trial_id": "linuxp2row2s-b-r2-0001",
+ "uv": "uv 0.9.30",
+ "venue": "linux-p2-row2-slow-read",
+ "warnings": [],
+ "worker_count": 1,
+ "workers": [
+  "main"
+ ]
+}

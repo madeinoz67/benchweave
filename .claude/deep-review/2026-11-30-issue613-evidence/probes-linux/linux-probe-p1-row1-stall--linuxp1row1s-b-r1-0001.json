@@ -1,0 +1,437 @@
+{
+ "boundaries": {
+  "monitors": [
+   {
+    "cause": null,
+    "first_rejection": {
+     "attempt": 11,
+     "t": 419.666,
+     "w": 1796014493078820395
+    },
+    "retention_failures": 24,
+    "run": "run-f1f5eee8c2b64585",
+    "violations": []
+   }
+  ],
+  "ordering": {
+   "bench_reads": [
+    {
+     "ev": "bench_read",
+     "kinds": [
+      "run_changed"
+     ],
+     "n": 1,
+     "stream": "bench.sim-bench",
+     "t": 676.645,
+     "t_in": 676.62,
+     "w": 1796014493335798424
+    },
+    {
+     "ev": "bench_read",
+     "kinds": [],
+     "n": 0,
+     "stream": "bench.sim-bench",
+     "t": 677.643,
+     "t_in": 677.619,
+     "w": 1796014493336796806
+    }
+   ],
+   "drain_appends_after_terminal_ms": [
+    955.304,
+    956.21
+   ],
+   "first_read_after_visible_minus_gap_ms": -279.59,
+   "first_read_after_visible_saw_gap": false,
+   "gap_after_terminal_projection_ms": 405.64,
+   "gap_after_terminal_visible_ms": 281.237,
+   "gap_appended_ms": 956.21,
+   "gap_appended_wall_ns": 1796014493615363870,
+   "run": "run-f1f5eee8c2b64585",
+   "terminal_first_visible_ms": 674.973,
+   "terminal_projected_ms": 550.57
+  },
+  "protection": [
+   {
+    "actions": [
+     {
+      "error": null,
+      "id": "disable",
+      "status": "ok"
+     }
+    ],
+    "dur": 110.115,
+    "ev": "protection",
+    "reasons": [],
+    "safe_state": "verified",
+    "t": 547.872,
+    "w": 1796014493207025386
+   }
+  ],
+  "retention_attempts": 34,
+  "retention_rejections": 24
+ },
+ "child_traces": [],
+ "elapsed": {
+  "child_sys_cpu_s": 0.154,
+  "child_user_cpu_s": 1.373,
+  "gates_wall_s": 2.388,
+  "pytest_suite_time_s": 1.651,
+  "test_case_time_s": 1.064
+ },
+ "failure_signature": "tests/integration/test_event_recovery.py:851 AssertionError: exactly one evidence_gap, got []\nassert 0 == 1\n +  where 0 = len([])",
+ "failure_signature_class": "tests/integration/test_event_recovery.py:<n> AssertionError: exactly one evidence_gap, got []\nassert 0 == 1\n +  where 0 = len([])",
+ "failures": {
+  "call": {
+   "captured": {
+    "Captured log call": "WARNING  benchweave.interfaces.app:app.py:739 run_device_declarative_fallback: device=psu run=run-f1f5eee8c2b64585 bench=sim-bench adapter-mode descriptor has no commissioned closure for its declared generation; the simulation-declared bench runs the committed sim plugin\nWARNING  benchweave.interfaces.app:app.py:739 run_device_declarative_fallback: device=controller run=run-f1f5eee8c2b64585 bench=sim-bench adapter-mode descriptor has no commissioned closure for its declared generation; the simulation-declared bench runs the committed sim plugin\nWARNING  benchweave.interfaces.worker:worker.py:362 evidence_gap run_id=run-f1f5eee8c2b64585 retention_failures=24"
+   },
+   "e_lines": [],
+   "lineno": 851,
+   "message": "AssertionError: exactly one evidence_gap, got []\nassert 0 == 1\n +  where 0 = len([])",
+   "outcome": "failed",
+   "path": "tests/integration/test_event_recovery.py"
+  }
+ },
+ "gates": {
+  "exit_code": 1,
+  "leftover_processes_killed": false,
+  "lines": [
+   "GATE pytest 1 1 0 0 FAIL"
+  ],
+  "runner_timeout": false
+ },
+ "gates_command": [
+  "uv",
+  "run",
+  "python",
+  "<repo>/scripts/gate.py",
+  "--fast",
+  "--only",
+  "pytest",
+  "tests/integration/test_event_recovery.py::test_evidence_storage_failure_emits_evidence_gap"
+ ],
+ "git_sha": "4b2cc6b9061caf0aef906d0fceb7ef9e6f6804f3",
+ "hardware": {
+  "capacity_basis": "cgroup cpu.max 500000/100000",
+  "cpu_model": "",
+  "effective_cpu_capacity": 5,
+  "memory_gib": 10.4
+ },
+ "harness_sha256": {
+  "bw613_intervene.py": "9781005441408fc7c90fe39e428980bc97edfaf26a19c1331c54b83f2e0113e2",
+  "bw613_loadgen.py": "af83ca5a1743c6a389e146609993a9d5f40a963299a6798525820810d8dc73e6",
+  "bw613_probe.py": "c60076215f34964b76de45645d5f2fe4cb0f5bc6f7c3f9b12143074f9d93a30d",
+  "bw613_trace.py": "5919ac548d8d6178cc1302a9168933b62384212eb3d1061b4b75f4f52a62e192",
+  "measure.py": "a493a2e167bd44927947841495e1ff59fc4c155c836564a7631dd398c9cbcfa4",
+  "sitecustomize.py": "ed0b0578178d0efc2937038a283c1526b4db0420bfe899d7e86cad9bec721741",
+  "summarize.py": "21ebbcb7ee2e7e7344764dddddb52337f6e4e1ac0f54d264495ceddceadcda46"
+ },
+ "image": "container (no image label available)",
+ "interventions": {
+  "row1_stall_ms": 400
+ },
+ "junit": {
+  "errors": 0,
+  "failures": 1,
+  "skipped": 0,
+  "suite_time_s": 1.651,
+  "tests": 1
+ },
+ "load_profile": {
+  "condition": "baseline",
+  "generator": null,
+  "generator_ceiling": {
+   "count_basis": "not applicable",
+   "count_cap": 16,
+   "duty_cycle": null,
+   "max_seconds_each": null,
+   "requested": 0,
+   "stop": "stop file, then 10 s wait, then kill"
+  },
+  "generators": 0,
+  "host_loadavg_after": [
+   0.09,
+   0.1,
+   0.62
+  ],
+  "host_loadavg_before": [
+   0.01,
+   0.08,
+   0.62
+  ],
+  "nice": 0
+ },
+ "lockfile": {
+  "path": "uv.lock",
+  "revision": 5,
+  "sha256": "f86bf953643f442f684b77ea75f138849ab5401cb54b23b158ac2da9144c0202"
+ },
+ "logs": [
+  {
+   "level": "WARNING",
+   "logger": "benchweave.interfaces.app",
+   "msg": "run_device_declarative_fallback: device=psu run=run-f1f5eee8c2b64585 bench=sim-bench adapter-mode descriptor has no commissioned closure for its declared generation; the simulation-declared bench runs the committed sim plugin",
+   "t": 295.27,
+   "w": 1796014492954427056
+  },
+  {
+   "level": "WARNING",
+   "logger": "benchweave.interfaces.app",
+   "msg": "run_device_declarative_fallback: device=controller run=run-f1f5eee8c2b64585 bench=sim-bench adapter-mode descriptor has no commissioned closure for its declared generation; the simulation-declared bench runs the committed sim plugin",
+   "t": 295.359,
+   "w": 1796014492954513432
+  },
+  {
+   "level": "WARNING",
+   "logger": "benchweave.interfaces.worker",
+   "msg": "evidence_gap run_id=run-f1f5eee8c2b64585 retention_failures=24",
+   "t": 955.443,
+   "w": 1796014493614597531
+  }
+ ],
+ "os": {
+  "machine": "aarch64",
+  "os_release": "Debian GNU/Linux 12 (bookworm)",
+  "platform": "Linux-7.1.3-200.fc44.aarch64-aarch64-with-glibc2.36",
+  "release": "7.1.3-200.fc44.aarch64",
+  "system": "Linux",
+  "version": "#1 SMP PREEMPT_DYNAMIC Sat Jul  4 19:23:52 UTC 2026"
+ },
+ "outcome": "failed",
+ "phases": {
+  "call": {
+   "duration_ms": 1062.174,
+   "outcome": "failed"
+  },
+  "setup": {
+   "duration_ms": 1.95,
+   "outcome": "passed"
+  },
+  "teardown": {
+   "duration_ms": 0.173,
+   "outcome": "passed"
+  }
+ },
+ "post_hoc": {
+  "databases": {
+   "state.db": {
+    "evidence_rows": [
+     {
+      "context_key": "run:run-f1f5eee8c2b64585",
+      "kind": "dataset",
+      "n": 10
+     }
+    ],
+    "run_states": [
+     {
+      "bench_id": "sim-bench",
+      "revision": 3,
+      "run_id": "run-f1f5eee8c2b64585",
+      "state": "terminal",
+      "updated_at": "2026-09-13T00:00:00Z"
+     }
+    ],
+    "runs": [
+     {
+      "binding_json": {
+       "id": "req-voltage-check-1",
+       "sha256": "943a1493de36b6271d93eefc9fe4b466fc41d3900e593883b01008975828b434",
+       "version": "1.0.0"
+      },
+      "principal_id": "recovery",
+      "run_id": "run-f1f5eee8c2b64585",
+      "started_at": "2026-09-13T00:00:00Z",
+      "terminal_json": {
+       "body_outcome": "completed",
+       "outcome": "passed",
+       "reasons": [
+        "implementation_disclosure: device=psu kind=declarative-sim-fallback reason=no-commissioned-closure-for-generation-1",
+        "implementation_disclosure: device=controller kind=declarative-sim-fallback reason=no-commissioned-closure-for-generation-1"
+       ],
+       "safe_state": "verified"
+      },
+      "tombstoned": 0
+     }
+    ],
+    "streams": {
+     "bench.sim-bench": [
+      {
+       "kind": "run_changed",
+       "run": "run-f1f5eee8c2b64585",
+       "seq": 1
+      },
+      {
+       "kind": "run_changed",
+       "run": "run-f1f5eee8c2b64585",
+       "seq": 2
+      },
+      {
+       "kind": "evidence_gap",
+       "run": "run-f1f5eee8c2b64585",
+       "seq": 3
+      }
+     ],
+     "run:run-f1f5eee8c2b64585": {
+      "kinds": {
+       "assert": 5,
+       "delay": 1,
+       "devices_pinned": 1,
+       "if": 1,
+       "invoke": 6,
+       "read": 1,
+       "repeat": 1,
+       "sample": 5,
+       "write": 1
+      },
+      "n": 22,
+      "not_ok": []
+     }
+    }
+   }
+  },
+  "files": {
+   "test_evidence_storage_failure_0.hold": "{\"pid\": 2958, \"label\": \"gateway gw-task11\", \"acquired_at\": \"2026-11-30T04:54:52.794203+00:00\"}"
+  }
+ },
+ "pytest_process_events": [
+  {
+   "ev": "cyclic_gc",
+   "gen": 2,
+   "t": 15.951
+  },
+  {
+   "ev": "cyclic_gc",
+   "gen": 1,
+   "t": 120.132
+  },
+  {
+   "ev": "run_state",
+   "run": "run-f1f5eee8c2b64585",
+   "state": "accepted",
+   "t": 269.423,
+   "w": 1796014492928576365
+  },
+  {
+   "ev": "append_event",
+   "kind": "run_changed",
+   "run": "run-f1f5eee8c2b64585",
+   "seq": 1,
+   "stream": "bench.sim-bench",
+   "t": 269.938,
+   "t_in": 269.537,
+   "w": 1796014492929091577
+  },
+  {
+   "ev": "run_state",
+   "run": "run-f1f5eee8c2b64585",
+   "state": "running",
+   "t": 272.044,
+   "w": 1796014492931197301
+  },
+  {
+   "actions": [
+    {
+     "error": null,
+     "id": "disable",
+     "status": "ok"
+    }
+   ],
+   "dur": 110.115,
+   "ev": "protection",
+   "reasons": [],
+   "safe_state": "verified",
+   "t": 547.872,
+   "w": 1796014493207025386
+  },
+  {
+   "ev": "run_state",
+   "run": "run-f1f5eee8c2b64585",
+   "state": "terminal",
+   "t": 550.57,
+   "w": 1796014493209723115
+  },
+  {
+   "ev": "probe_row1_stall_begin",
+   "ms": 400,
+   "t": 550.646,
+   "w": 1796014493209800824
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [
+    "run_changed"
+   ],
+   "n": 1,
+   "stream": "bench.sim-bench",
+   "t": 676.645,
+   "t_in": 676.62,
+   "w": 1796014493335798424
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 677.643,
+   "t_in": 677.619,
+   "w": 1796014493336796806
+  },
+  {
+   "ev": "server_connection_lost",
+   "exc": null,
+   "open_cycle": false,
+   "t": 718.35,
+   "t_in": 718.337,
+   "w": 1796014493377503150
+  },
+  {
+   "ev": "probe_row1_stall_end",
+   "t": 954.196,
+   "w": 1796014493613360689
+  },
+  {
+   "ev": "append_event",
+   "kind": "run_changed",
+   "run": "run-f1f5eee8c2b64585",
+   "seq": 2,
+   "stream": "bench.sim-bench",
+   "t": 955.304,
+   "t_in": 550.64,
+   "w": 1796014493614457322
+  },
+  {
+   "ev": "append_event",
+   "kind": "evidence_gap",
+   "run": "run-f1f5eee8c2b64585",
+   "seq": 3,
+   "stream": "bench.sim-bench",
+   "t": 956.21,
+   "t_in": 955.508,
+   "w": 1796014493615363870
+  }
+ ],
+ "python": {
+  "project_env": "3.13.11",
+  "runner": "3.13.11"
+ },
+ "row": 1,
+ "schema": "bw613-record/1",
+ "sdk_pin": {
+  "checked_out": "e99965eace90e75de5d4f2e88669ad751b093cc2",
+  "declared": "v0.24.0",
+  "gitlink": "e99965eace90e75de5d4f2e88669ad751b093cc2"
+ },
+ "selection": "PYTEST_PLUGINS=bw613_probe uv run pytest --junitxml=<gate log> tests/integration/test_event_recovery.py::test_evidence_storage_failure_emits_evidence_gap -m 'not browser'",
+ "selection_totals": null,
+ "started_wall": "2026-11-30T04:54:51Z",
+ "started_wall_ns": 1796014491711115719,
+ "test_id": "tests/integration/test_event_recovery.py::test_evidence_storage_failure_emits_evidence_gap",
+ "trial_id": "linuxp1row1s-b-r1-0001",
+ "uv": "uv 0.9.30",
+ "venue": "linux-p1-row1-stall",
+ "warnings": [],
+ "worker_count": 1,
+ "workers": [
+  "main"
+ ]
+}

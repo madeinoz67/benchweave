@@ -1,0 +1,924 @@
+{
+ "boundaries": {
+  "monitors": [],
+  "processes": [
+   {
+    "argv": [
+     "<repo>/venv/bin/python",
+     "-m",
+     "benchweave",
+     "serve",
+     "--host",
+     "127.0.0.1",
+     "--port",
+     "45091"
+    ],
+    "ev": "spawn",
+    "index": 0,
+    "t": 62.91,
+    "t_in": 62.292,
+    "w": 1796014534717314168
+   },
+   {
+    "argv": [
+     "<repo>/venv/bin/python",
+     "-m",
+     "benchweave",
+     "stop",
+     "--data-dir",
+     "/pytest-of-<user>/pytest-260\u2026oncurrent_stops_0/gateway"
+    ],
+    "ev": "spawn",
+    "index": 1,
+    "t": 1974.902,
+    "t_in": 1974.375,
+    "w": 1796014536629305002
+   },
+   {
+    "argv": [
+     "<repo>/venv/bin/python",
+     "-m",
+     "benchweave",
+     "stop",
+     "--data-dir",
+     "/pytest-of-<user>/pytest-260\u2026oncurrent_stops_0/gateway",
+     "--protective"
+    ],
+    "ev": "spawn",
+    "index": 2,
+    "t": 1975.537,
+    "t_in": 1974.923,
+    "w": 1796014536629941298
+   },
+   {
+    "ev": "proc_exit",
+    "index": 1,
+    "out": "Error: stop_refused_run_active: runs ['run-5746dfc3e038408d'] are live ({'run-5746dfc3e038408d': 'running'}); the gateway is still serving and nothing was stopped or recorded\n",
+    "returncode": 1,
+    "t": 2378.601,
+    "t_in": 1975.56,
+    "w": 1796014537033006410
+   },
+   {
+    "ev": "proc_exit",
+    "index": 2,
+    "out": "stopped: True\nstatus: accepted\nmode: protective\npid: 3172\ndeadline: 2026-11-30T04:57:18.457507Z\n",
+    "returncode": 0,
+    "t": 4308.532,
+    "t_in": 2378.626,
+    "w": 1796014538962938918
+   }
+  ],
+  "retention_attempts": 0,
+  "retention_rejections": 0
+ },
+ "child_traces": [
+  {
+   "argv": [
+    "benchweave",
+    "serve"
+   ],
+   "ev": "arm",
+   "file": "trace-daemon-3172.jsonl",
+   "parent_pid": 3171,
+   "pid": 3172,
+   "protective": false,
+   "role": "daemon",
+   "w": 1796014534748932194
+  },
+  {
+   "ev": "flock_try",
+   "fd": 10,
+   "file": "trace-daemon-3172.jsonl",
+   "pid": 3172,
+   "role": "daemon",
+   "t_in": 1796014536058128770,
+   "w": 1796014536058129895
+  },
+  {
+   "ev": "flock_acquired",
+   "fd": 10,
+   "file": "trace-daemon-3172.jsonl",
+   "pid": 3172,
+   "role": "daemon",
+   "w": 1796014536059556530
+  },
+  {
+   "ev": "hold_acquire",
+   "file": "trace-daemon-3172.jsonl",
+   "label": "gateway gw-app-entry",
+   "pid": 3172,
+   "raised": null,
+   "role": "daemon",
+   "t_in": 1796014536058050727,
+   "w": 1796014536067574548
+  },
+  {
+   "db": "state.sqlite",
+   "ev": "pidfile_write",
+   "file": "trace-daemon-3172.jsonl",
+   "pid": 3172,
+   "role": "daemon",
+   "w": 1796014536073469800
+  },
+  {
+   "argv": [
+    "benchweave",
+    "stop"
+   ],
+   "ev": "arm",
+   "file": "trace-cli-3175.jsonl",
+   "parent_pid": 3171,
+   "pid": 3175,
+   "protective": true,
+   "role": "cli",
+   "w": 1796014536655425029
+  },
+  {
+   "ev": "probe_row3_cli_delay_begin",
+   "file": "trace-cli-3175.jsonl",
+   "ms": "1500",
+   "pid": 3175,
+   "role": "cli",
+   "w": 1796014536655913699
+  },
+  {
+   "argv": [
+    "benchweave",
+    "stop"
+   ],
+   "ev": "arm",
+   "file": "trace-cli-3174.jsonl",
+   "parent_pid": 3171,
+   "pid": 3174,
+   "protective": false,
+   "role": "cli",
+   "w": 1796014536656341244
+  },
+  {
+   "ev": "cli_stop_enter",
+   "file": "trace-cli-3174.jsonl",
+   "pid": 3174,
+   "protective": false,
+   "role": "cli",
+   "t_in": 1796014536782092634,
+   "w": 1796014536782097092
+  },
+  {
+   "ev": "flock_try",
+   "fd": 4,
+   "file": "trace-cli-3174.jsonl",
+   "pid": 3174,
+   "role": "cli",
+   "t_in": 1796014536783146433,
+   "w": 1796014536783146892
+  },
+  {
+   "error": "BlockingIOError",
+   "ev": "flock_busy",
+   "fd": 4,
+   "file": "trace-cli-3174.jsonl",
+   "pid": 3174,
+   "role": "cli",
+   "w": 1796014536784204108
+  },
+  {
+   "db": "state.sqlite",
+   "ev": "hold_probe",
+   "file": "trace-cli-3174.jsonl",
+   "held": true,
+   "pid": 3174,
+   "raised": null,
+   "role": "cli",
+   "t_in": 1796014536783114600,
+   "w": 1796014536784756904
+  },
+  {
+   "detail": "running (ours)",
+   "ev": "identity",
+   "file": "trace-cli-3174.jsonl",
+   "holder_label": "gateway gw-app-entry",
+   "holder_pid": 3172,
+   "pid": 3172,
+   "role": "cli",
+   "t_in": 1796014536782830181,
+   "verdict": "ours",
+   "w": 1796014536785718536
+  },
+  {
+   "ev": "stop_file_write",
+   "file": "trace-cli-3174.jsonl",
+   "mode": "plain",
+   "n_run_ids": 0,
+   "pid": 3174,
+   "raised": null,
+   "role": "cli",
+   "status": null,
+   "t_in": 1796014536786684710,
+   "w": 1796014536788906559
+  },
+  {
+   "ev": "stop_request",
+   "file": "trace-cli-3174.jsonl",
+   "mode": "plain",
+   "pid": 3174,
+   "raised": null,
+   "role": "cli",
+   "t_in": 1796014536786588334,
+   "target_pid": 3172,
+   "w": 1796014536789935234
+  },
+  {
+   "ev": "decision_enter",
+   "file": "trace-daemon-3172.jsonl",
+   "pid": 3172,
+   "role": "daemon",
+   "t_in": 1796014536790911074,
+   "trigger": "signal",
+   "w": 1796014536790918158
+  },
+  {
+   "ev": "decide",
+   "file": "trace-daemon-3172.jsonl",
+   "live": 1,
+   "mode": "plain",
+   "pid": 3172,
+   "role": "daemon",
+   "t_in": 1796014536792099833,
+   "trigger": "signal",
+   "w": 1796014536792104541
+  },
+  {
+   "ev": "stop_file_write",
+   "file": "trace-daemon-3172.jsonl",
+   "mode": "plain",
+   "n_run_ids": 1,
+   "pid": 3172,
+   "raised": null,
+   "role": "daemon",
+   "status": "refused",
+   "t_in": 1796014536794104515,
+   "w": 1796014536803344000
+  },
+  {
+   "cancel": false,
+   "ev": "verdict_write",
+   "file": "trace-daemon-3172.jsonl",
+   "mode": "plain",
+   "n_run_ids": 1,
+   "n_terminal": 0,
+   "pid": 3172,
+   "role": "daemon",
+   "status": "refused",
+   "t_in": 1796014536794038347,
+   "w": 1796014536803962296
+  },
+  {
+   "cancel": false,
+   "deadline_exceeded": false,
+   "ev": "stop_verdict_seen",
+   "file": "trace-cli-3174.jsonl",
+   "mode": "plain",
+   "n_run_ids": 1,
+   "n_terminal": 0,
+   "pid": 3174,
+   "role": "cli",
+   "status": "refused",
+   "w": 1796014536998817115
+  },
+  {
+   "ev": "cli_stop_exit",
+   "file": "trace-cli-3174.jsonl",
+   "pid": 3174,
+   "raised": "LifecycleError: stop_refused_run_active: runs ['run-5746dfc3e038408d'] are live ({'run-5746dfc3e038408d': 'running'}); the gateway is still serving and nothing was stopped or recorded",
+   "role": "cli",
+   "w": 1796014537003042771
+  },
+  {
+   "cancel": false,
+   "deadline_exceeded": false,
+   "ev": "stop_verdict_seen",
+   "file": "trace-daemon-3172.jsonl",
+   "mode": "plain",
+   "n_run_ids": 1,
+   "n_terminal": 0,
+   "pid": 3172,
+   "role": "daemon",
+   "status": "refused",
+   "w": 1796014537187286595
+  },
+  {
+   "ev": "probe_row3_cli_delay_end",
+   "file": "trace-cli-3175.jsonl",
+   "pid": 3175,
+   "role": "cli",
+   "w": 1796014538156943238
+  },
+  {
+   "ev": "cli_stop_enter",
+   "file": "trace-cli-3175.jsonl",
+   "pid": 3175,
+   "protective": true,
+   "role": "cli",
+   "t_in": 1796014538280042483,
+   "w": 1796014538280045983
+  },
+  {
+   "ev": "flock_try",
+   "fd": 4,
+   "file": "trace-cli-3175.jsonl",
+   "pid": 3175,
+   "role": "cli",
+   "t_in": 1796014538280650863,
+   "w": 1796014538280651404
+  },
+  {
+   "error": "BlockingIOError",
+   "ev": "flock_busy",
+   "fd": 4,
+   "file": "trace-cli-3175.jsonl",
+   "pid": 3175,
+   "role": "cli",
+   "w": 1796014538280933198
+  },
+  {
+   "db": "state.sqlite",
+   "ev": "hold_probe",
+   "file": "trace-cli-3175.jsonl",
+   "held": true,
+   "pid": 3175,
+   "raised": null,
+   "role": "cli",
+   "t_in": 1796014538280618904,
+   "w": 1796014538281411577
+  },
+  {
+   "detail": "running (ours)",
+   "ev": "identity",
+   "file": "trace-cli-3175.jsonl",
+   "holder_label": "gateway gw-app-entry",
+   "holder_pid": 3172,
+   "pid": 3172,
+   "role": "cli",
+   "t_in": 1796014538280435319,
+   "verdict": "ours",
+   "w": 1796014538281672370
+  },
+  {
+   "ev": "stop_file_write",
+   "file": "trace-cli-3175.jsonl",
+   "mode": "protective",
+   "n_run_ids": 0,
+   "pid": 3175,
+   "raised": null,
+   "role": "cli",
+   "status": null,
+   "t_in": 1796014538281961497,
+   "w": 1796014538282932463
+  },
+  {
+   "ev": "stop_request",
+   "file": "trace-cli-3175.jsonl",
+   "mode": "protective",
+   "pid": 3175,
+   "raised": null,
+   "role": "cli",
+   "t_in": 1796014538281856580,
+   "target_pid": 3172,
+   "w": 1796014538283602593
+  },
+  {
+   "ev": "decision_enter",
+   "file": "trace-daemon-3172.jsonl",
+   "pid": 3172,
+   "role": "daemon",
+   "t_in": 1796014538284649267,
+   "trigger": "signal",
+   "w": 1796014538284656642
+  },
+  {
+   "ev": "decide",
+   "file": "trace-daemon-3172.jsonl",
+   "live": 1,
+   "mode": "protective",
+   "pid": 3172,
+   "role": "daemon",
+   "t_in": 1796014538285861276,
+   "trigger": "signal",
+   "w": 1796014538285864443
+  },
+  {
+   "ev": "stop_file_write",
+   "file": "trace-daemon-3172.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "pid": 3172,
+   "raised": null,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796014538286242446,
+   "w": 1796014538288244336
+  },
+  {
+   "cancel": false,
+   "ev": "verdict_write",
+   "file": "trace-daemon-3172.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "n_terminal": 0,
+   "pid": 3172,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796014538286204279,
+   "w": 1796014538288867465
+  },
+  {
+   "ev": "stop_file_write",
+   "file": "trace-daemon-3172.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "pid": 3172,
+   "raised": null,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796014538289229760,
+   "w": 1796014538290798146
+  },
+  {
+   "cancel": true,
+   "ev": "verdict_write",
+   "file": "trace-daemon-3172.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "n_terminal": 0,
+   "pid": 3172,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796014538289181801,
+   "w": 1796014538291166399
+  },
+  {
+   "cancel": true,
+   "deadline_exceeded": false,
+   "ev": "stop_verdict_seen",
+   "file": "trace-cli-3175.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "n_terminal": 0,
+   "pid": 3175,
+   "role": "cli",
+   "status": "accepted",
+   "w": 1796014538487660521
+  },
+  {
+   "ev": "stop_file_write",
+   "file": "trace-daemon-3172.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "pid": 3172,
+   "raised": null,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796014538696410902,
+   "w": 1796014538699232464
+  },
+  {
+   "cancel": true,
+   "ev": "verdict_write",
+   "file": "trace-daemon-3172.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "n_terminal": 1,
+   "pid": 3172,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796014538696329193,
+   "w": 1796014538699667467
+  },
+  {
+   "cancel": true,
+   "deadline_exceeded": false,
+   "ev": "stop_verdict_seen",
+   "file": "trace-cli-3175.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "n_terminal": 1,
+   "pid": 3175,
+   "role": "cli",
+   "status": "accepted",
+   "w": 1796014538704490545
+  },
+  {
+   "ev": "graceful_exit",
+   "file": "trace-daemon-3172.jsonl",
+   "pid": 3172,
+   "role": "daemon",
+   "t_in": 1796014538730484612,
+   "w": 1796014538730488571
+  },
+  {
+   "ev": "flock_released",
+   "fd": 10,
+   "file": "trace-daemon-3172.jsonl",
+   "pid": 3172,
+   "role": "daemon",
+   "w": 1796014538836237229
+  },
+  {
+   "ev": "hold_release",
+   "file": "trace-daemon-3172.jsonl",
+   "pid": 3172,
+   "role": "daemon",
+   "t_in": 1796014538836226271,
+   "w": 1796014538836885859
+  },
+  {
+   "db": "state.sqlite",
+   "ev": "pidfile_removed",
+   "file": "trace-daemon-3172.jsonl",
+   "pid": 3172,
+   "role": "daemon",
+   "t_in": 1796014538837487614,
+   "w": 1796014538837629281
+  },
+  {
+   "ev": "flock_try",
+   "fd": 4,
+   "file": "trace-cli-3175.jsonl",
+   "pid": 3175,
+   "role": "cli",
+   "t_in": 1796014538915665734,
+   "w": 1796014538915666610
+  },
+  {
+   "ev": "flock_acquired",
+   "fd": 4,
+   "file": "trace-cli-3175.jsonl",
+   "pid": 3175,
+   "role": "cli",
+   "w": 1796014538917633624
+  },
+  {
+   "ev": "flock_released",
+   "fd": 4,
+   "file": "trace-cli-3175.jsonl",
+   "pid": 3175,
+   "role": "cli",
+   "w": 1796014538919894891
+  },
+  {
+   "db": "state.sqlite",
+   "ev": "hold_probe",
+   "file": "trace-cli-3175.jsonl",
+   "held": false,
+   "pid": 3175,
+   "raised": null,
+   "role": "cli",
+   "t_in": 1796014538915631359,
+   "w": 1796014538921351902
+  },
+  {
+   "ev": "cli_stop_exit",
+   "file": "trace-cli-3175.jsonl",
+   "mode": "protective",
+   "note": false,
+   "pid": 3175,
+   "role": "cli",
+   "status": "accepted",
+   "stopped": true,
+   "w": 1796014538927093069
+  }
+ ],
+ "daemon_stderr_tail": "benchweave: loaded /pytest-of-<user>/pytest-260/test_l11_two_concurrent_stops_0/gateway/benchweave.env (set BENCHWEAVE_SECRET)\nINFO:     Started server process [3172]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://127.0.0.1:45091 (Press CTRL+C to quit)\nrun_device_declarative_fallback: device=psu run=run-5746dfc3e038408d bench=sim-bench adapter-mode descriptor has no commissioned closure for its declared generation; the simulation-declared bench runs the committed sim plugin\nrun_device_declarative_fallback: device=controller run=run-5746dfc3e038408d bench=sim-bench adapter-mode descriptor has no commissioned closure for its declared generation; the simulation-declared bench runs the committed sim plugin\nstop_refused_run_active: runs ['run-5746dfc3e038408d'] are live ({'run-5746dfc3e038408d': 'running'}); serving continues \u2014 nothing was stopped, nothing was recorded\nINFO:     Shutting down\nINFO:     Waiting for application shutdown.\nINFO:     Application shutdown complete.\nINFO:     Finished server process [3172]\n",
+ "elapsed": {
+  "child_sys_cpu_s": 0.293,
+  "child_user_cpu_s": 2.583,
+  "gates_wall_s": 5.237,
+  "pytest_suite_time_s": 4.591,
+  "test_case_time_s": 4.531
+ },
+ "failure_signature": "",
+ "failure_signature_class": "",
+ "failures": {},
+ "gates": {
+  "exit_code": 0,
+  "leftover_processes_killed": false,
+  "lines": [
+   "GATE pytest 1 0 0 0 PASS"
+  ],
+  "runner_timeout": false
+ },
+ "gates_command": [
+  "uv",
+  "run",
+  "python",
+  "<repo>/scripts/gate.py",
+  "--fast",
+  "--only",
+  "pytest",
+  "tests/cli/test_lifecycle.py::test_l11_two_concurrent_stops_one_action_truthful_reports"
+ ],
+ "git_sha": "4b2cc6b9061caf0aef906d0fceb7ef9e6f6804f3",
+ "hardware": {
+  "capacity_basis": "cgroup cpu.max 500000/100000",
+  "cpu_model": "",
+  "effective_cpu_capacity": 5,
+  "memory_gib": 10.4
+ },
+ "harness_sha256": {
+  "bw613_intervene.py": "9781005441408fc7c90fe39e428980bc97edfaf26a19c1331c54b83f2e0113e2",
+  "bw613_loadgen.py": "af83ca5a1743c6a389e146609993a9d5f40a963299a6798525820810d8dc73e6",
+  "bw613_probe.py": "c60076215f34964b76de45645d5f2fe4cb0f5bc6f7c3f9b12143074f9d93a30d",
+  "bw613_trace.py": "5919ac548d8d6178cc1302a9168933b62384212eb3d1061b4b75f4f52a62e192",
+  "measure.py": "a493a2e167bd44927947841495e1ff59fc4c155c836564a7631dd398c9cbcfa4",
+  "sitecustomize.py": "ed0b0578178d0efc2937038a283c1526b4db0420bfe899d7e86cad9bec721741",
+  "summarize.py": "21ebbcb7ee2e7e7344764dddddb52337f6e4e1ac0f54d264495ceddceadcda46"
+ },
+ "image": "container (no image label available)",
+ "interventions": {
+  "row3_delay_cli": "protective:1500"
+ },
+ "junit": {
+  "errors": 0,
+  "failures": 0,
+  "skipped": 0,
+  "suite_time_s": 4.591,
+  "tests": 1
+ },
+ "load_profile": {
+  "condition": "baseline",
+  "generator": null,
+  "generator_ceiling": {
+   "count_basis": "not applicable",
+   "count_cap": 16,
+   "duty_cycle": null,
+   "max_seconds_each": null,
+   "requested": 0,
+   "stop": "stop file, then 10 s wait, then kill"
+  },
+  "generators": 0,
+  "host_loadavg_after": [
+   0.51,
+   0.21,
+   0.64
+  ],
+  "host_loadavg_before": [
+   0.47,
+   0.19,
+   0.63
+  ],
+  "nice": 0
+ },
+ "lockfile": {
+  "path": "uv.lock",
+  "revision": 5,
+  "sha256": "f86bf953643f442f684b77ea75f138849ab5401cb54b23b158ac2da9144c0202"
+ },
+ "logs": [],
+ "os": {
+  "machine": "aarch64",
+  "os_release": "Debian GNU/Linux 12 (bookworm)",
+  "platform": "Linux-7.1.3-200.fc44.aarch64-aarch64-with-glibc2.36",
+  "release": "7.1.3-200.fc44.aarch64",
+  "system": "Linux",
+  "version": "#1 SMP PREEMPT_DYNAMIC Sat Jul  4 19:23:52 UTC 2026"
+ },
+ "outcome": "passed",
+ "phases": {
+  "call": {
+   "duration_ms": 2806.508,
+   "outcome": "passed"
+  },
+  "setup": {
+   "duration_ms": 1724.764,
+   "outcome": "passed"
+  },
+  "teardown": {
+   "duration_ms": 0.149,
+   "outcome": "passed"
+  }
+ },
+ "post_hoc": {
+  "databases": {
+   "state.sqlite": {
+    "evidence_rows": [
+     {
+      "context_key": "run:run-5746dfc3e038408d",
+      "kind": "dataset",
+      "n": 53
+     }
+    ],
+    "run_states": [
+     {
+      "bench_id": "sim-bench",
+      "revision": 3,
+      "run_id": "run-5746dfc3e038408d",
+      "state": "terminal",
+      "updated_at": "2026-11-30T04:55:38.527370Z"
+     }
+    ],
+    "runs": [
+     {
+      "binding_json": {
+       "id": "req-voltage-check-1",
+       "sha256": "e477342b3f173185eb1283dfe9f9d983c0d86235b981e9d3a7843e21fca4e2c1",
+       "version": "0.1.0"
+      },
+      "principal_id": "lifecycle-8059523c",
+      "run_id": "run-5746dfc3e038408d",
+      "started_at": "2026-11-30T04:55:36.399240Z",
+      "terminal_json": {
+       "body_outcome": "cancelled",
+       "outcome": "cancelled",
+       "reasons": [
+        "cancelled by principal for run run-5746dfc3e038408d",
+        "implementation_disclosure: device=psu kind=declarative-sim-fallback reason=no-commissioned-closure-for-generation-1",
+        "implementation_disclosure: device=controller kind=declarative-sim-fallback reason=no-commissioned-closure-for-generation-1"
+       ],
+       "safe_state": "verified"
+      },
+      "tombstoned": 0
+     }
+    ],
+    "streams": {
+     "bench.sim-bench": [
+      {
+       "kind": "run_changed",
+       "run": "run-5746dfc3e038408d",
+       "seq": 1
+      },
+      {
+       "kind": "run_changed",
+       "run": "run-5746dfc3e038408d",
+       "seq": 2
+      },
+      {
+       "kind": "run_changed",
+       "run": "run-5746dfc3e038408d",
+       "seq": 3
+      }
+     ],
+     "run:run-5746dfc3e038408d": {
+      "kinds": {
+       "delay": 1,
+       "devices_pinned": 1,
+       "invoke": 2,
+       "write": 1
+      },
+      "n": 5,
+      "not_ok": [
+       {
+        "dispatch_state": "not_dispatched",
+        "error_code": "CANCELLED",
+        "kind": "write",
+        "seq": 5,
+        "status": "cancelled",
+        "step": null
+       }
+      ]
+     }
+    }
+   }
+  },
+  "files": {
+   "daemon.stderr.log": "benchweave: loaded /pytest-of-<user>/pytest-260/test_l11_two_concurrent_stops_0/gateway/benchweave.env (set BENCHWEAVE_SECRET)\nINFO:     Started server process [3172]\nINFO:     Waiting for application startup.\nINFO:     Application start\u2026",
+   "gateway.hold": "{\"pid\": 3172, \"label\": \"gateway gw-app-entry\", \"acquired_at\": \"2026-11-30T04:55:36.063935+00:00\"}",
+   "gateway.stop": "{\"decided_wall\": \"2026-11-30T04:55:38.286200Z\", \"gateway_pid\": 3172, \"graceful_timeout_s\": 90.0, \"mode\": \"protective\", \"protective_cancel\": {\"run_ids\": [\"run-5746dfc3e038408d\"]}, \"protective_deadline_wall\": \"2026-11-30T04:57:18.457507Z\", \"\u2026",
+   "gateway.supervision.jsonl": [
+    {
+     "event": "stop_requested",
+     "mode": "plain",
+     "signal_name": "SIGTERM",
+     "target_pid": 3172,
+     "wall": "2026-11-30T04:55:36.790687Z"
+    },
+    {
+     "event": "refusal_observed",
+     "run_ids": [
+      "run-5746dfc3e038408d"
+     ],
+     "wall": "2026-11-30T04:55:36.999576Z"
+    },
+    {
+     "event": "stop_requested",
+     "mode": "protective",
+     "signal_name": "SIGTERM",
+     "target_pid": 3172,
+     "wall": "2026-11-30T04:55:38.284427Z"
+    },
+    {
+     "event": "protective_cancel",
+     "run_ids": [
+      "run-5746dfc3e038408d"
+     ],
+     "wall": "2026-11-30T04:55:38.497534Z"
+    },
+    {
+     "event": "terminal_observed",
+     "outcome": "cancelled",
+     "run_id": "run-5746dfc3e038408d",
+     "safe_state": "verified",
+     "source": "coordinator_terminal_record",
+     "wall": "2026-11-30T04:55:38.705494Z"
+    },
+    {
+     "event": "stopped",
+     "mode": "protective",
+     "wall": "2026-11-30T04:55:38.922643Z"
+    }
+   ]
+  }
+ },
+ "pytest_process_events": [
+  {
+   "argv": [
+    "<repo>/venv/bin/python",
+    "-m",
+    "benchweave",
+    "serve",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "45091"
+   ],
+   "ev": "spawn",
+   "index": 0,
+   "t": 62.91,
+   "t_in": 62.292,
+   "w": 1796014534717314168
+  },
+  {
+   "argv": [
+    "<repo>/venv/bin/python",
+    "-m",
+    "benchweave",
+    "stop",
+    "--data-dir",
+    "/pytest-of-<user>/pytest-260\u2026oncurrent_stops_0/gateway"
+   ],
+   "ev": "spawn",
+   "index": 1,
+   "t": 1974.902,
+   "t_in": 1974.375,
+   "w": 1796014536629305002
+  },
+  {
+   "argv": [
+    "<repo>/venv/bin/python",
+    "-m",
+    "benchweave",
+    "stop",
+    "--data-dir",
+    "/pytest-of-<user>/pytest-260\u2026oncurrent_stops_0/gateway",
+    "--protective"
+   ],
+   "ev": "spawn",
+   "index": 2,
+   "t": 1975.537,
+   "t_in": 1974.923,
+   "w": 1796014536629941298
+  },
+  {
+   "ev": "proc_exit",
+   "index": 1,
+   "out": "Error: stop_refused_run_active: runs ['run-5746dfc3e038408d'] are live ({'run-5746dfc3e038408d': 'running'}); the gateway is still serving and nothing was stopped or recorded\n",
+   "returncode": 1,
+   "t": 2378.601,
+   "t_in": 1975.56,
+   "w": 1796014537033006410
+  },
+  {
+   "ev": "proc_exit",
+   "index": 2,
+   "out": "stopped: True\nstatus: accepted\nmode: protective\npid: 3172\ndeadline: 2026-11-30T04:57:18.457507Z\n",
+   "returncode": 0,
+   "t": 4308.532,
+   "t_in": 2378.626,
+   "w": 1796014538962938918
+  }
+ ],
+ "python": {
+  "project_env": "3.13.11",
+  "runner": "3.13.11"
+ },
+ "row": 3,
+ "schema": "bw613-record/1",
+ "sdk_pin": {
+  "checked_out": "e99965eace90e75de5d4f2e88669ad751b093cc2",
+  "declared": "v0.24.0",
+  "gitlink": "e99965eace90e75de5d4f2e88669ad751b093cc2"
+ },
+ "selection": "PYTEST_PLUGINS=bw613_probe uv run pytest --junitxml=<gate log> tests/cli/test_lifecycle.py::test_l11_two_concurrent_stops_one_action_truthful_reports -m 'not browser'",
+ "selection_totals": null,
+ "started_wall": "2026-11-30T04:55:34Z",
+ "started_wall_ns": 1796014534146351438,
+ "test_id": "tests/cli/test_lifecycle.py::test_l11_two_concurrent_stops_one_action_truthful_reports",
+ "trial_id": "linuxp3brow3-b-r3-0001",
+ "uv": "uv 0.9.30",
+ "venue": "linux-p3b-row3-protective-late",
+ "warnings": [],
+ "worker_count": 1,
+ "workers": [
+  "main"
+ ]
+}

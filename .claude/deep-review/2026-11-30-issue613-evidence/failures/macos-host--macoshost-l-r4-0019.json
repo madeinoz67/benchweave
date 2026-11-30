@@ -1,0 +1,440 @@
+{
+ "boundaries": {
+  "bridge": {
+   "abort_to_deregister_ms": 5100.842,
+   "abort_to_server_connection_lost_ms": 4.685,
+   "abort_wall_ns": 1796009641756148000,
+   "after_abort": [
+    {
+     "ev": "client_stream_close",
+     "status": 200,
+     "t": 922.837,
+     "t_in": 922.82,
+     "w": 1796009641756148000
+    },
+    {
+     "ev": "server_connection_lost",
+     "exc": "ConnectionResetError",
+     "open_cycle": true,
+     "t": 927.579,
+     "t_in": 927.505,
+     "w": 1796009641760890000
+    },
+    {
+     "ev": "bench_read",
+     "kinds": [],
+     "n": 0,
+     "stream": "bench.sim-bench",
+     "t": 957.293,
+     "t_in": 957.152,
+     "w": 1796009641790605000
+    },
+    {
+     "bench": "sim-bench",
+     "ev": "bridge_deregister",
+     "session": "SornT1EO\u2026",
+     "t": 6023.662,
+     "t_in": 6023.652,
+     "w": 1796009646856951000
+    }
+   ],
+   "bridge_benches_transitions": [
+    {
+     "ev": "bridge_benches",
+     "held": [
+      "sim-bench"
+     ],
+     "session": "SornT1EO\u2026",
+     "t": 922.675,
+     "t_in": 922.662,
+     "w": 1796009641755985000
+    }
+   ],
+   "client_stream_closes": [
+    {
+     "ev": "client_stream_close",
+     "status": 200,
+     "t": 922.837,
+     "t_in": 922.82,
+     "w": 1796009641756148000
+    }
+   ],
+   "cyclic_gc_generations_seen": [
+    1,
+    2
+   ],
+   "deregister_wall_ns": 1796009646856951000,
+   "deregisters": [
+    {
+     "bench": "sim-bench",
+     "ev": "bridge_deregister",
+     "session": "SornT1EO\u2026",
+     "t": 6023.662,
+     "t_in": 6023.652,
+     "w": 1796009646856951000
+    }
+   ],
+   "last_bridge_benches": {
+    "ev": "bridge_benches",
+    "held": [
+     "sim-bench"
+    ],
+    "session": "SornT1EO\u2026",
+    "t": 922.675,
+    "t_in": 922.662,
+    "w": 1796009641755985000
+   },
+   "registers": [
+    {
+     "bench": "sim-bench",
+     "ev": "bridge_register",
+     "session": "SornT1EO\u2026",
+     "t": 412.737,
+     "w": 1796009641246050000
+    }
+   ]
+  },
+  "monitors": [],
+  "retention_attempts": 0,
+  "retention_rejections": 0
+ },
+ "child_traces": [],
+ "elapsed": {
+  "child_sys_cpu_s": 0.385,
+  "child_user_cpu_s": 1.696,
+  "gates_wall_s": 8.789,
+  "pytest_suite_time_s": 7.331,
+  "test_case_time_s": 6.163
+ },
+ "failure_signature": "tests/interfaces_ui/test_ui_stream.py:278 AssertionError: abort did not tear the bridge down\nassert 178898.856179916 < 178898.845744208\n +  where 178898.856179916 = <built-in function monotonic>()\n +    where <built-in function monotonic> = time.monotonic",
+ "failure_signature_class": "tests/interfaces_ui/test_ui_stream.py:<n> AssertionError: abort did not tear the bridge down\nassert <n>.<n> < <n>.<n>\n +  where <n>.<n> = <built-in function monotonic>()\n +    where <built-in function",
+ "failures": {
+  "call": {
+   "captured": {},
+   "e_lines": [],
+   "lineno": 278,
+   "message": "AssertionError: abort did not tear the bridge down\nassert 178898.856179916 < 178898.845744208\n +  where 178898.856179916 = <built-in function monotonic>()\n +    where <built-in function monotonic> = time.monotonic",
+   "outcome": "failed",
+   "path": "tests/interfaces_ui/test_ui_stream.py"
+  }
+ },
+ "gates": {
+  "exit_code": 1,
+  "leftover_processes_killed": false,
+  "lines": [
+   "GATE pytest 1 1 0 0 FAIL"
+  ],
+  "runner_timeout": false
+ },
+ "gates_command": [
+  "uv",
+  "run",
+  "python",
+  "<repo>/scripts/gate.py",
+  "--fast",
+  "--only",
+  "pytest",
+  "tests/interfaces_ui/test_ui_stream.py::test_abort_deregisters_and_the_pair_starts_clean"
+ ],
+ "git_sha": "b606c76f92d7aab2edc27c74f5f3708b1cb6b5c3",
+ "hardware": {
+  "capacity_basis": "os.cpu_count",
+  "cpu_model": "Apple M1 Max",
+  "effective_cpu_capacity": 10,
+  "memory_gib": 64.0
+ },
+ "harness_sha256": {
+  "bw613_loadgen.py": "af83ca5a1743c6a389e146609993a9d5f40a963299a6798525820810d8dc73e6",
+  "bw613_probe.py": "41650c96bf40773e515bac1c5f52cd8f88b4aaaabfb9e40cf277e92ccaacc371",
+  "bw613_trace.py": "5156aa613255283ddba85889bbf9d44d655d0d505dcd59aa4bf34c305ec37644",
+  "measure.py": "4b0209d2bafdd2d195bb0449f7ba94b821faa69a9ad868561d99730b0e7b2282",
+  "sitecustomize.py": "ed0b0578178d0efc2937038a283c1526b4db0420bfe899d7e86cad9bec721741"
+ },
+ "image": "bare host, no container image",
+ "junit": {
+  "errors": 0,
+  "failures": 1,
+  "skipped": 0,
+  "suite_time_s": 7.331,
+  "tests": 1
+ },
+ "load_profile": {
+  "condition": "loaded",
+  "generator": "bw613_loadgen.py (one single-threaded busy loop per process)",
+  "generator_ceiling": {
+   "count_basis": "one per effective CPU, requested",
+   "count_cap": 16,
+   "duty_cycle": "100 percent while running",
+   "max_seconds_each": 180.0,
+   "requested": 10,
+   "stop": "stop file, then 10 s wait, then kill"
+  },
+  "generator_iterations": 1553000000,
+  "generator_rate_per_s": [
+   6651855,
+   6735688,
+   6864592,
+   6777536,
+   6731746,
+   6729549,
+   6723184,
+   6721577,
+   6676666,
+   6804143
+  ],
+  "generator_stopped_by": [
+   "stop-file"
+  ],
+  "generators": 10,
+  "host_loadavg_after": [
+   93.7,
+   78.25,
+   58.9
+  ],
+  "host_loadavg_before": [
+   83.42,
+   75.8,
+   57.82
+  ],
+  "nice": 0
+ },
+ "lockfile": {
+  "path": "uv.lock",
+  "revision": 5,
+  "sha256": "f86bf953643f442f684b77ea75f138849ab5401cb54b23b158ac2da9144c0202"
+ },
+ "logs": [],
+ "os": {
+  "machine": "arm64",
+  "os_release": "",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "release": "25.6.0",
+  "system": "Darwin",
+  "version": "Darwin Kernel Version 25.6.0: Fri Jul 31 19:18:49 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T6000"
+ },
+ "outcome": "failed",
+ "phases": {
+  "call": {
+   "duration_ms": 5565.757,
+   "outcome": "failed"
+  },
+  "setup": {
+   "duration_ms": 370.193,
+   "outcome": "passed"
+  },
+  "teardown": {
+   "duration_ms": 227.206,
+   "outcome": "passed"
+  }
+ },
+ "post_hoc": {
+  "databases": {
+   "state-stream-live.sqlite": {
+    "evidence_rows": [],
+    "run_states": [],
+    "runs": [],
+    "streams": {
+     "bench.sim-bench": [
+      {
+       "kind": "run_changed",
+       "run": "run-1",
+       "seq": 1
+      },
+      {
+       "kind": "run_changed",
+       "run": "run-1",
+       "seq": 2
+      },
+      {
+       "kind": "run_changed",
+       "run": "run-1",
+       "seq": 3
+      }
+     ]
+    }
+   }
+  },
+  "files": {
+   "ui-stream-live0.hold": "{\"pid\": 9636, \"label\": \"gateway ui-test\", \"acquired_at\": \"2026-11-30T03:34:01.114892+00:00\"}"
+  }
+ },
+ "pytest_process_events": [
+  {
+   "ev": "cyclic_gc",
+   "gen": 1,
+   "t": 14.037
+  },
+  {
+   "ev": "cyclic_gc",
+   "gen": 2,
+   "t": 27.926
+  },
+  {
+   "ev": "cyclic_gc",
+   "gen": 1,
+   "t": 296.122
+  },
+  {
+   "ev": "append_event",
+   "kind": "run_changed",
+   "run": "run-1",
+   "seq": 1,
+   "stream": "bench.sim-bench",
+   "t": 369.58,
+   "t_in": 368.267,
+   "w": 1796009641202895000
+  },
+  {
+   "ev": "append_event",
+   "kind": "run_changed",
+   "run": "run-1",
+   "seq": 2,
+   "stream": "bench.sim-bench",
+   "t": 369.842,
+   "t_in": 369.695,
+   "w": 1796009641203156000
+  },
+  {
+   "ev": "append_event",
+   "kind": "run_changed",
+   "run": "run-1",
+   "seq": 3,
+   "stream": "bench.sim-bench",
+   "t": 370.014,
+   "t_in": 369.892,
+   "w": 1796009641203327000
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [
+    "run_changed",
+    "run_changed",
+    "run_changed"
+   ],
+   "n": 3,
+   "stream": "bench.sim-bench",
+   "t": 412.692,
+   "t_in": 412.649,
+   "w": 1796009641246004000
+  },
+  {
+   "bench": "sim-bench",
+   "ev": "bridge_register",
+   "session": "SornT1EO\u2026",
+   "t": 412.737,
+   "w": 1796009641246050000
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 525.936,
+   "t_in": 525.883,
+   "w": 1796009641359249000
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 639.065,
+   "t_in": 638.958,
+   "w": 1796009641472377000
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 740.808,
+   "t_in": 740.76,
+   "w": 1796009641574119000
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 842.803,
+   "t_in": 842.703,
+   "w": 1796009641676114000
+  },
+  {
+   "ev": "bridge_benches",
+   "held": [
+    "sim-bench"
+   ],
+   "session": "SornT1EO\u2026",
+   "t": 922.675,
+   "t_in": 922.662,
+   "w": 1796009641755985000
+  },
+  {
+   "ev": "client_stream_close",
+   "status": 200,
+   "t": 922.837,
+   "t_in": 922.82,
+   "w": 1796009641756148000
+  },
+  {
+   "ev": "server_connection_lost",
+   "exc": "ConnectionResetError",
+   "open_cycle": true,
+   "t": 927.579,
+   "t_in": 927.505,
+   "w": 1796009641760890000
+  },
+  {
+   "ev": "listen_disconnect_end",
+   "raised": null,
+   "t": 954.545,
+   "t_in": 412.802,
+   "w": 1796009641787866000
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 957.293,
+   "t_in": 957.152,
+   "w": 1796009641790605000
+  },
+  {
+   "ev": "stream_response_end",
+   "raised": "CancelledError",
+   "t": 960.948,
+   "t_in": 412.945,
+   "w": 1796009641794263000
+  },
+  {
+   "bench": "sim-bench",
+   "ev": "bridge_deregister",
+   "session": "SornT1EO\u2026",
+   "t": 6023.662,
+   "t_in": 6023.652,
+   "w": 1796009646856951000
+  }
+ ],
+ "python": {
+  "project_env": "3.13.13",
+  "runner": "3.13.13"
+ },
+ "row": 4,
+ "schema": "bw613-record/1",
+ "sdk_pin": {
+  "checked_out": "e99965eace90e75de5d4f2e88669ad751b093cc2",
+  "declared": "v0.24.0",
+  "gitlink": "e99965eace90e75de5d4f2e88669ad751b093cc2"
+ },
+ "started_wall": "2026-11-30T03:33:58Z",
+ "started_wall_ns": 1796009638624321000,
+ "test_id": "tests/interfaces_ui/test_ui_stream.py::test_abort_deregisters_and_the_pair_starts_clean",
+ "test_selection": "PYTEST_PLUGINS=bw613_probe uv run pytest --junitxml=<gate log> tests/interfaces_ui/test_ui_stream.py::test_abort_deregisters_and_the_pair_starts_clean -m 'not browser'",
+ "trial_id": "macoshost-l-r4-0019",
+ "uv": "uv 0.12.12 (c4be69153 2026-09-09 aarch64-apple-darwin)",
+ "venue": "macos-host",
+ "warnings": [],
+ "worker_count": 1
+}

@@ -1,0 +1,412 @@
+{
+ "boundaries": {
+  "bridge": {
+   "abort_to_deregister_ms": 5061.269,
+   "abort_to_server_connection_lost_ms": 0.137,
+   "abort_wall_ns": 1796013900211035000,
+   "after_abort": [
+    {
+     "ev": "probe_row4_client_aborted",
+     "t": 762.357,
+     "w": 1796013900211034000
+    },
+    {
+     "ev": "client_stream_close",
+     "status": 200,
+     "t": 762.359,
+     "t_in": 762.323,
+     "w": 1796013900211035000
+    },
+    {
+     "ev": "server_connection_lost",
+     "exc": "ConnectionResetError",
+     "open_cycle": true,
+     "t": 762.513,
+     "t_in": 762.46,
+     "w": 1796013900211190000
+    },
+    {
+     "bench": "sim-bench",
+     "ev": "bridge_deregister",
+     "session": "3RSk7ssn\u2026",
+     "t": 5823.592,
+     "t_in": 5823.584,
+     "w": 1796013905272261000
+    }
+   ],
+   "bridge_benches_transitions": [
+    {
+     "ev": "bridge_benches",
+     "held": [
+      "sim-bench"
+     ],
+     "session": "3RSk7ssn\u2026",
+     "t": 762.178,
+     "t_in": 762.171,
+     "w": 1796013900210855000
+    }
+   ],
+   "client_stream_closes": [
+    {
+     "ev": "client_stream_close",
+     "status": 200,
+     "t": 762.359,
+     "t_in": 762.323,
+     "w": 1796013900211035000
+    }
+   ],
+   "cyclic_gc_generations_seen": [
+    1,
+    2
+   ],
+   "deregister_wall_ns": 1796013905272261000,
+   "deregisters": [
+    {
+     "bench": "sim-bench",
+     "ev": "bridge_deregister",
+     "session": "3RSk7ssn\u2026",
+     "t": 5823.592,
+     "t_in": 5823.584,
+     "w": 1796013905272261000
+    }
+   ],
+   "last_bridge_benches": {
+    "ev": "bridge_benches",
+    "held": [
+     "sim-bench"
+    ],
+    "session": "3RSk7ssn\u2026",
+    "t": 762.178,
+    "t_in": 762.171,
+    "w": 1796013900210855000
+   },
+   "registers": [
+    {
+     "bench": "sim-bench",
+     "ev": "bridge_register",
+     "session": "3RSk7ssn\u2026",
+     "t": 255.794,
+     "w": 1796013899704471000
+    }
+   ]
+  },
+  "monitors": [],
+  "retention_attempts": 0,
+  "retention_rejections": 0
+ },
+ "child_traces": [],
+ "elapsed": {
+  "child_sys_cpu_s": 0.234,
+  "child_user_cpu_s": 1.327,
+  "gates_wall_s": 7.327,
+  "pytest_suite_time_s": 6.511,
+  "test_case_time_s": 5.895
+ },
+ "failure_signature": "tests/interfaces_ui/test_ui_stream.py:283 AssertionError: abort did not tear the bridge down: after the 5 s synchronisation budget the registry still reported bridges on ['sim-bench'] for the test session (its last bridge_benches result)\nassert 183157.286805166 < 183157.271105541\n +  where 183157.286805166 = <built-in function monotonic>()\n +    where <built-in function monotonic> = time.monotonic",
+ "failure_signature_class": "tests/interfaces_ui/test_ui_stream.py:<n> AssertionError: abort did not tear the bridge down: after the 5 s synchronisation budget the registry still reported bridges on ['sim-bench'] for the test ses",
+ "failures": {
+  "call": {
+   "captured": {},
+   "e_lines": [],
+   "lineno": 283,
+   "message": "AssertionError: abort did not tear the bridge down: after the 5 s synchronisation budget the registry still reported bridges on ['sim-bench'] for the test session (its last bridge_benches result)\nassert 183157.286805166 < 183157.271105541\n +  where 183157.286805166 = <built-in function monotonic>()\n +    where <built-in function monotonic> = time.monotonic",
+   "outcome": "failed",
+   "path": "tests/interfaces_ui/test_ui_stream.py"
+  }
+ },
+ "gates": {
+  "exit_code": 1,
+  "leftover_processes_killed": false,
+  "lines": [
+   "GATE pytest 1 1 0 0 FAIL"
+  ],
+  "runner_timeout": false
+ },
+ "gates_command": [
+  "uv",
+  "run",
+  "python",
+  "<repo>/scripts/gate.py",
+  "--fast",
+  "--only",
+  "pytest",
+  "tests/interfaces_ui/test_ui_stream.py::test_abort_deregisters_and_the_pair_starts_clean"
+ ],
+ "git_sha": "4b2cc6b9061caf0aef906d0fceb7ef9e6f6804f3",
+ "hardware": {
+  "capacity_basis": "os.cpu_count",
+  "cpu_model": "Apple M1 Max",
+  "effective_cpu_capacity": 10,
+  "memory_gib": 64.0
+ },
+ "harness_sha256": {
+  "bw613_intervene.py": "9781005441408fc7c90fe39e428980bc97edfaf26a19c1331c54b83f2e0113e2",
+  "bw613_loadgen.py": "af83ca5a1743c6a389e146609993a9d5f40a963299a6798525820810d8dc73e6",
+  "bw613_probe.py": "c60076215f34964b76de45645d5f2fe4cb0f5bc6f7c3f9b12143074f9d93a30d",
+  "bw613_trace.py": "5919ac548d8d6178cc1302a9168933b62384212eb3d1061b4b75f4f52a62e192",
+  "measure.py": "a493a2e167bd44927947841495e1ff59fc4c155c836564a7631dd398c9cbcfa4",
+  "sitecustomize.py": "ed0b0578178d0efc2937038a283c1526b4db0420bfe899d7e86cad9bec721741",
+  "summarize.py": "21ebbcb7ee2e7e7344764dddddb52337f6e4e1ac0f54d264495ceddceadcda46"
+ },
+ "image": "bare host, no container image",
+ "interventions": {
+  "row4_send_hold": 1
+ },
+ "junit": {
+  "errors": 0,
+  "failures": 1,
+  "skipped": 0,
+  "suite_time_s": 6.511,
+  "tests": 1
+ },
+ "load_profile": {
+  "condition": "baseline",
+  "generator": null,
+  "generator_ceiling": {
+   "count_basis": "not applicable",
+   "count_cap": 16,
+   "duty_cycle": null,
+   "max_seconds_each": null,
+   "requested": 0,
+   "stop": "stop file, then 10 s wait, then kill"
+  },
+  "generators": 0,
+  "host_loadavg_after": [
+   30.48,
+   30.41,
+   27.65
+  ],
+  "host_loadavg_before": [
+   33.45,
+   30.97,
+   27.81
+  ],
+  "nice": 0
+ },
+ "lockfile": {
+  "path": "uv.lock",
+  "revision": 5,
+  "sha256": "f86bf953643f442f684b77ea75f138849ab5401cb54b23b158ac2da9144c0202"
+ },
+ "logs": [],
+ "os": {
+  "machine": "arm64",
+  "os_release": "",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "release": "25.6.0",
+  "system": "Darwin",
+  "version": "Darwin Kernel Version 25.6.0: Fri Jul 31 19:18:49 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T6000"
+ },
+ "outcome": "failed",
+ "phases": {
+  "call": {
+   "duration_ms": 5548.693,
+   "outcome": "failed"
+  },
+  "setup": {
+   "duration_ms": 229.963,
+   "outcome": "passed"
+  },
+  "teardown": {
+   "duration_ms": 116.042,
+   "outcome": "passed"
+  }
+ },
+ "post_hoc": {
+  "databases": {
+   "state-stream-live.sqlite": {
+    "evidence_rows": [],
+    "run_states": [],
+    "runs": [],
+    "streams": {
+     "bench.sim-bench": [
+      {
+       "kind": "run_changed",
+       "run": "run-1",
+       "seq": 1
+      },
+      {
+       "kind": "run_changed",
+       "run": "run-1",
+       "seq": 2
+      },
+      {
+       "kind": "run_changed",
+       "run": "run-1",
+       "seq": 3
+      }
+     ]
+    }
+   }
+  },
+  "files": {
+   "ui-stream-live0.hold": "{\"pid\": 56217, \"label\": \"gateway ui-test\", \"acquired_at\": \"2026-11-30T04:44:59.572275+00:00\"}"
+  }
+ },
+ "pytest_process_events": [
+  {
+   "ev": "cyclic_gc",
+   "gen": 1,
+   "t": 10.305
+  },
+  {
+   "ev": "cyclic_gc",
+   "gen": 2,
+   "t": 17.772
+  },
+  {
+   "ev": "cyclic_gc",
+   "gen": 1,
+   "t": 129.69
+  },
+  {
+   "ev": "append_event",
+   "kind": "run_changed",
+   "run": "run-1",
+   "seq": 1,
+   "stream": "bench.sim-bench",
+   "t": 225.737,
+   "t_in": 225.173,
+   "w": 1796013899674417000
+  },
+  {
+   "ev": "append_event",
+   "kind": "run_changed",
+   "run": "run-1",
+   "seq": 2,
+   "stream": "bench.sim-bench",
+   "t": 226.345,
+   "t_in": 225.862,
+   "w": 1796013899675023000
+  },
+  {
+   "ev": "append_event",
+   "kind": "run_changed",
+   "run": "run-1",
+   "seq": 3,
+   "stream": "bench.sim-bench",
+   "t": 229.757,
+   "t_in": 226.401,
+   "w": 1796013899678435000
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [
+    "run_changed",
+    "run_changed",
+    "run_changed"
+   ],
+   "n": 3,
+   "stream": "bench.sim-bench",
+   "t": 255.749,
+   "t_in": 255.711,
+   "w": 1796013899704426000
+  },
+  {
+   "bench": "sim-bench",
+   "ev": "bridge_register",
+   "session": "3RSk7ssn\u2026",
+   "t": 255.794,
+   "w": 1796013899704471000
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 360.351,
+   "t_in": 360.288,
+   "w": 1796013899809028000
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 461.781,
+   "t_in": 461.734,
+   "w": 1796013899910458000
+  },
+  {
+   "ev": "probe_row4_send_hold_begin",
+   "t": 461.805,
+   "w": 1796013899910483000
+  },
+  {
+   "ev": "bridge_benches",
+   "held": [
+    "sim-bench"
+   ],
+   "session": "3RSk7ssn\u2026",
+   "t": 762.178,
+   "t_in": 762.171,
+   "w": 1796013900210855000
+  },
+  {
+   "ev": "probe_row4_client_aborted",
+   "t": 762.357,
+   "w": 1796013900211034000
+  },
+  {
+   "ev": "client_stream_close",
+   "status": 200,
+   "t": 762.359,
+   "t_in": 762.323,
+   "w": 1796013900211035000
+  },
+  {
+   "ev": "server_connection_lost",
+   "exc": "ConnectionResetError",
+   "open_cycle": true,
+   "t": 762.513,
+   "t_in": 762.46,
+   "w": 1796013900211190000
+  },
+  {
+   "ev": "listen_disconnect_end",
+   "raised": null,
+   "t": 762.909,
+   "t_in": 255.856,
+   "w": 1796013900211587000
+  },
+  {
+   "ev": "stream_response_end",
+   "raised": "CancelledError",
+   "t": 762.973,
+   "t_in": 255.991,
+   "w": 1796013900211652000
+  },
+  {
+   "bench": "sim-bench",
+   "ev": "bridge_deregister",
+   "session": "3RSk7ssn\u2026",
+   "t": 5823.592,
+   "t_in": 5823.584,
+   "w": 1796013905272261000
+  }
+ ],
+ "python": {
+  "project_env": "3.13.13",
+  "runner": "3.13.13"
+ },
+ "row": 4,
+ "schema": "bw613-record/1",
+ "sdk_pin": {
+  "checked_out": "e99965eace90e75de5d4f2e88669ad751b093cc2",
+  "declared": "v0.24.0",
+  "gitlink": "e99965eace90e75de5d4f2e88669ad751b093cc2"
+ },
+ "selection": "PYTEST_PLUGINS=bw613_probe uv run pytest --junitxml=<gate log> tests/interfaces_ui/test_ui_stream.py::test_abort_deregisters_and_the_pair_starts_clean -m 'not browser'",
+ "selection_totals": null,
+ "started_wall": "2026-11-30T04:44:58Z",
+ "started_wall_ns": 1796013898404081000,
+ "test_id": "tests/interfaces_ui/test_ui_stream.py::test_abort_deregisters_and_the_pair_starts_clean",
+ "trial_id": "macosp4row4s-b-r4-0001",
+ "uv": "uv 0.12.12 (c4be69153 2026-09-09 aarch64-apple-darwin)",
+ "venue": "macos-p4-row4-send-hold",
+ "warnings": [],
+ "worker_count": 1,
+ "workers": [
+  "main"
+ ]
+}
