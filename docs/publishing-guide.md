@@ -104,6 +104,42 @@ Packaging refuses, with a stable machine prefix, when:
 | `namespace_lookalike:` | a name similar to an existing namespace under the committed similarity rule. The tool flags it for review. It does not refuse it. The finding rides the submission draft (`namespace_lookalikes`) and prints at package time, so the reviewer consults it (CR-39) |
 | `component_absent:<name>` | a required artefact component is missing from the plugin tree |
 
+## Trial a plugin from an untrusted publisher
+
+A trial executes the code of a plugin before you trust its publisher. This
+is the evaluation posture for a submission, a newly-verified publisher, or a
+`community-shared` plugin. A trial runs only under the deployed unit's
+isolation. It never runs with your own login identity.
+
+The entry point is `benchweave.trial.run_untrusted_trial`. Put your
+evaluation in its callable. The entry point probes the running process at
+launch. It calls your evaluation only when each protection is effective.
+When a protection is missing, the trial refuses to start. The refusal is
+`trial_isolation_missing`. Its message names each protection that is
+missing. No plugin code runs.
+
+| Marker | Deployed unit directive | What the probe reads |
+|---|---|---|
+| `unprivileged_identity` | `User=benchweave` | The effective identity is not root |
+| `read_only_filesystem` | `ProtectSystem=strict` with one `ReadWritePaths` data directory | The code root is not writable |
+| `no_write_exec_memory` | `MemoryDenyWriteExecute=true` | The kernel refuses a memory mapping that is writable and executable |
+
+**Deployment requirement (the support contract).** Run the trial inside the
+deployed service unit, or inside a service that has equivalent hardening.
+`deploy/systemd/benchweave.service.template` is the reference. The entry
+point has no argument through which you can declare a posture. A launch
+that does not have the protections refuses. This is intentional. A trial
+on a developer workstation, in a container without the directives, or under
+your own account does not start.
+
+> **CAUTION:** THE TRIAL DOES NOT MAKE THE PLUGIN SAFE TO APPROVE. THE
+> ISOLATION LIMITS THE DAMAGE THAT THE PLUGIN CAN DO. IT IS NOT A VIRTUAL
+> MACHINE BOUNDARY. A TRIAL IS NOT A REVIEW, AND IT DOES NOT VERIFY INTENT.
+
+The isolation is the interim posture. Per-plugin process isolation, a
+tamper-evident evidence chain, and a plugin-independent safe-state path are
+recorded structural needs. They are not shipped (the Q16 ruling).
+
 ## Honest boundaries (read before you rely on any of this)
 
 - **Measurement truth (CR-51).** Run evidence is integrity-pinned but

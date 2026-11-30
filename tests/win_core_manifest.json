@@ -1052,6 +1052,10 @@
       "core": 0,
       "total": 18
     },
+    "tests/unit/test_trial_isolation.py": {
+      "core": 2,
+      "total": 12
+    },
     "tests/unit/test_vendoring.py": {
       "core": 0,
       "total": 9
