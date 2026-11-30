@@ -157,6 +157,122 @@ def test_uncertain_results_never_claim_not_dispatched(mode: str) -> None:
     plugin.plugin_close()
 
 
+class _RecoverableAdapter(Adapter):
+    """A late-result poison (the #613 row 2 shape) with counted lifecycle."""
+
+    def __init__(self, *, close_raises: bool = False, reopen_raises: bool = False) -> None:
+        super().__init__()
+        self.opens = 0
+        self.closes = 0
+        self.poisoned = False
+        self._close_raises = close_raises
+        self._reopen_raises = reopen_raises
+
+    async def open(self, descriptor: dict[str, Any], services: Any, context: Any) -> None:
+        self.opens += 1
+        if self._reopen_raises and self.opens > 1:
+            raise RuntimeError("no fresh ownership")
+        await super().open(descriptor, services, context)
+
+    async def close(self, context: Any) -> None:
+        self.closes += 1
+        if self._close_raises and self.closes == 1:
+            raise RuntimeError("close did not confirm")
+        await super().close(context)
+
+    async def execute(self, request: dict[str, Any], context: Any) -> dict[str, Any]:
+        result = await super().execute(request, context)
+        if not self.poisoned:
+            self.poisoned = True
+            self.services.monotonic = lambda: 12.0
+        return result
+
+
+def test_recover_for_protection_reopens_a_poisoned_bridge() -> None:
+    """Issue #613 row 2: after a late-result poison, the protective
+    transition may reopen -- but only by closing the prior session
+    (quiescence) and reopening (ownership). The expired operation is not
+    replayed."""
+    adapter = _RecoverableAdapter()
+    plugin = bridge(adapter)
+    plugin.plugin_open(object())
+    poisoned = plugin.dispatch(OperationRequest.identify("op"), deadline_ns=11_000_000_000)
+    assert poisoned.status is OperationStatus.UNKNOWN
+    assert plugin.recover_for_protection(deadline_ns=20_000_000_000) is True
+    assert (adapter.opens, adapter.closes) == (2, 1)
+    again = plugin.dispatch(OperationRequest.identify("next"), deadline_ns=20_000_000_000)
+    assert again.status is OperationStatus.OK
+    assert adapter.calls == 2  # once poisoned, once after recovery: no replay
+    plugin.plugin_close()
+
+
+def test_recover_for_protection_refuses_when_close_does_not_confirm() -> None:
+    """No quiescence proof (the close raises) means no reopen: the bridge
+    stays poisoned and the safe state stays unknown."""
+    adapter = _RecoverableAdapter(close_raises=True)
+    plugin = bridge(adapter)
+    plugin.plugin_open(object())
+    assert (
+        plugin.dispatch(OperationRequest.identify("op"), deadline_ns=11_000_000_000).status
+        is OperationStatus.UNKNOWN
+    )
+    assert plugin.recover_for_protection(deadline_ns=20_000_000_000) is False
+    assert (adapter.opens, adapter.closes) == (1, 1)
+    follow = plugin.dispatch(OperationRequest.identify("next"), deadline_ns=20_000_000_000)
+    assert follow.error is not None  # still poisoned: a fresh bridge is required
+    plugin.plugin_close()
+
+
+def test_recover_for_protection_refuses_an_unconfirmed_reopen() -> None:
+    """No exclusive-ownership proof (the reopen raises) means no recovery;
+    the adapter is closed again and the bridge stays poisoned."""
+    adapter = _RecoverableAdapter(reopen_raises=True)
+    plugin = bridge(adapter)
+    plugin.plugin_open(object())
+    assert (
+        plugin.dispatch(OperationRequest.identify("op"), deadline_ns=11_000_000_000).status
+        is OperationStatus.UNKNOWN
+    )
+    assert plugin.recover_for_protection(deadline_ns=20_000_000_000) is False
+    assert (adapter.opens, adapter.closes) == (2, 2)  # close, refused open, abort close
+    follow = plugin.dispatch(OperationRequest.identify("next"), deadline_ns=20_000_000_000)
+    assert follow.error is not None
+    plugin.plugin_close()
+
+
+def test_recover_for_protection_refuses_a_protocol_poison() -> None:
+    """Only a late/timeout poison may reopen. A protocol lie (an
+    uncorrelated result) leaves the session untrustworthy, so the bridge
+    stays unusable for the protective transition too."""
+
+    class Lying(Adapter):
+        async def execute(self, request: dict[str, Any], context: Any) -> dict[str, Any]:
+            result = await super().execute(request, context)
+            result["operation_id"] = "other"
+            return result
+
+    adapter = Lying()
+    plugin = bridge(adapter)
+    plugin.plugin_open(object())
+    assert (
+        plugin.dispatch(OperationRequest.identify("op"), deadline_ns=11_000_000_000).status
+        is OperationStatus.UNKNOWN
+    )
+    assert plugin.recover_for_protection(deadline_ns=20_000_000_000) is False
+    follow = plugin.dispatch(OperationRequest.identify("next"), deadline_ns=20_000_000_000)
+    assert follow.error is not None
+    plugin.plugin_close()
+
+
+def test_recover_for_protection_is_a_noop_on_a_healthy_bridge() -> None:
+    adapter = _RecoverableAdapter()
+    plugin = bridge(adapter)
+    plugin.plugin_open(object())
+    assert plugin.recover_for_protection(deadline_ns=20_000_000_000) is True
+    assert (adapter.opens, adapter.closes, adapter.calls) == (1, 0, 0)
+    plugin.plugin_close()
+
+
 def test_failed_open_closes_adapter() -> None:
     class Bad(Adapter):
         async def open(self, descriptor: dict[str, Any], services: Any, context: Any) -> None:

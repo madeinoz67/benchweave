@@ -30,6 +30,7 @@ plus safe state onto the terminal truth table is the coordinator's single
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -45,6 +46,8 @@ from benchweave.host.types import (
     Quality,
     Reading,
 )
+
+_LOG = logging.getLogger(__name__)
 
 SAFE_VERIFIED = "verified"
 SAFE_UNKNOWN = "unknown"
@@ -280,6 +283,7 @@ class ProtectionEngine:
         self._deadline_ns = entered_at_ns + int(transition["max_duration_ms"]) * 1_000_000
         self._in_transition = True
         try:
+            self._recover_plugins()
             self._dispatch_actions(transition)
             safe_state = self._verify(transition)
         finally:
@@ -299,6 +303,36 @@ class ProtectionEngine:
             entered_at_ns=self._entered_at_ns,
             deadline_ns=self._deadline_ns,
         )
+
+    def _recover_plugins(self) -> None:
+        """Give a poisoned plugin one bounded chance to reopen for protection.
+
+        Only the transition's own needs are served here: the expired
+        operation is never replayed, and a plugin that cannot prove
+        quiescence and exclusive ownership stays unusable. A recovery
+        failure is never a confirmation -- the actions and the verify
+        then fail closed to ``unknown`` (issue #613 row 2).
+        """
+        deadline_ns = self._fixed_deadline()
+        seen: set[int] = set()
+        for device_id, plugin in self._plugins.items():
+            if id(plugin) in seen:
+                continue
+            seen.add(id(plugin))
+            recover = getattr(plugin, "recover_for_protection", None)
+            if not callable(recover):
+                continue
+            try:
+                recover(deadline_ns=deadline_ns)
+            except Exception as exc:
+                # A raising recovery is not a confirmation; the plugin's
+                # own dispatch posture decides (it stays poisoned).
+                _LOG.warning(
+                    "protection recovery failed device=%s: %s: %s",
+                    device_id,
+                    type(exc).__name__,
+                    exc,
+                )
 
     def _dispatch_actions(self, transition: dict[str, Any]) -> None:
         """Attempt the ordered safe actions within the remaining budget."""

@@ -17,8 +17,8 @@
       "total": 5
     },
     "tests/cli/test_atrest.py": {
-      "core": 32,
-      "total": 32
+      "core": 33,
+      "total": 33
     },
     "tests/cli/test_commands.py": {
       "core": 12,
@@ -474,7 +474,7 @@
     },
     "tests/integration/test_run_activation.py": {
       "core": 0,
-      "total": 43
+      "total": 45
     },
     "tests/integration/test_run_path_provider.py": {
       "core": 0,
@@ -586,7 +586,7 @@
     },
     "tests/interfaces_ui/test_ui_stream.py": {
       "core": 0,
-      "total": 12
+      "total": 16
     },
     "tests/interfaces_ui/test_ui_stream_gaps.py": {
       "core": 0,
@@ -974,7 +974,7 @@
     },
     "tests/unit/test_otdp_bridge.py": {
       "core": 0,
-      "total": 151
+      "total": 156
     },
     "tests/unit/test_performance.py": {
       "core": 0,

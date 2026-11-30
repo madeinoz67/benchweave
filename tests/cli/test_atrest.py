@@ -26,6 +26,8 @@ import os
 import stat
 import subprocess
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -261,6 +263,50 @@ def test_daemon_holds_is_true_under_a_live_holder(tmp_path: Path) -> None:
     with StoreHold(db, label="gateway gw-unit pid 424242"):
         assert daemon_holds(db) is True
     assert daemon_holds(db) is False, "release must make the store free again"
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="the shared probe observation is POSIX-only (issue #613; "
+    "Windows region locks have no shared mode)",
+)
+def test_concurrent_free_store_probes_never_report_each_other(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Issue #613 row 3: two concurrent probes of a FREE store both read free.
+
+    The probe's critical section is stretched 50 ms at its unlock -- the
+    P3a control shape, one change at the probe boundary and no runner load.
+    An exclusive-taking probe reads the other probe's hold as ownership
+    (the false ``supervision_hold_desync``); the shared observation is
+    compatible with other probes and conflicts only with the gateway's own
+    exclusive hold.
+    """
+    db = _initialized(tmp_path / "data")
+    import benchweave.state.hold as hold_module
+
+    real_unlock = hold_module._unlock
+
+    def slow_unlock(fd: int) -> None:
+        time.sleep(0.05)
+        real_unlock(fd)
+
+    monkeypatch.setattr(hold_module, "_unlock", slow_unlock)
+    probes = 3
+
+    def probe(index: int, barrier: threading.Barrier, seen: list[bool]) -> None:
+        barrier.wait()
+        seen[index] = daemon_holds(db)
+
+    for _ in range(3):
+        barrier = threading.Barrier(probes)
+        seen: list[bool] = [True] * probes
+        threads = [threading.Thread(target=probe, args=(i, barrier, seen)) for i in range(probes)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        assert seen == [False] * probes, f"a free store read as held: {seen}"
 
 
 def test_stale_marker_from_a_dead_holder_does_not_block(tmp_path: Path) -> None:

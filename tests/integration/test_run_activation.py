@@ -275,6 +275,52 @@ def create_plugin():
     return DemoSupplyAdapter()
 '''
 
+#: Issue #613 row 2's controlled late read (the P2 probe shape): the sixth
+#: adapter read -- the body's first monitor read -- overruns the monitor's
+#: 50 ms poll budget, so the bridge returns TIMEOUT and poisons.
+SLOW_READ_SOURCE = (
+    ADAPTER_SOURCE
+    + """
+
+class SlowReadAdapter(DemoSupplyAdapter):
+    def __init__(self):
+        super().__init__()
+        self.reads = 0
+
+    async def _execute(self, envelope, context):
+        if envelope["verb"] == "read":
+            self.reads += 1
+            if self.reads == 6:
+                await asyncio.sleep(0.08)
+        return await super()._execute(envelope, context)
+
+
+def create_plugin():
+    return SlowReadAdapter()
+"""
+)
+
+#: The same late read, plus a reopen that cannot prove fresh exclusive
+#: ownership (the second ``open`` refuses).
+SLOW_READ_REFUSING_REOPEN_SOURCE = (
+    SLOW_READ_SOURCE
+    + """
+
+class RefusingReopenAdapter(SlowReadAdapter):
+    OPENS = 0
+
+    async def open(self, descriptor, services, context):
+        type(self).OPENS += 1
+        if type(self).OPENS > 1:
+            raise RuntimeError("fresh ownership not confirmed")
+        await super().open(descriptor, services, context)
+
+
+def create_plugin():
+    return RefusingReopenAdapter()
+"""
+)
+
 
 def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -1358,6 +1404,62 @@ def test_r15_fast_bench_signal_degrades_loudly(
         entry = coordinator.stream_host.devices[DEVICE_ID]
         assert entry.engine is None, "a sub-floor subscription must not go live"
         assert entry.controller.live_subscription_ids() == []
+    finally:
+        store.close()
+
+
+def test_r15_late_read_trips_and_the_protective_action_recovers(tmp_path: Path) -> None:
+    """Row 2 of #613: a controlled late read still trips, and the protective
+    transition confirms through a fresh session.
+
+    The sixth adapter read overruns the monitor's 50 ms poll budget (the P2
+    control: one change at the adapter boundary, no runner load). The late
+    read stays invalid, so the invalid signal still trips the body -- but
+    the poisoned bridge must not make the safe transition unconfirmable:
+    the protection engine may reopen the session only after the prior
+    session's close returned (quiescence) and the reopen succeeded
+    (exclusive ownership), never replaying the expired read. The run ends
+    ``tripped`` with a VERIFIED safe state, not ``outcome_unknown``.
+    """
+    harness = _CommissionedHarness(
+        tmp_path,
+        "req-activation-r15-late",
+        stream_floor_ms=100,
+        adapter_source=SLOW_READ_SOURCE,
+    )
+    run_id = "run-r15-late"
+    coordinator, store, content = _coordinator(harness, run_id, QUOTA_LIMITS)
+    try:
+        record = coordinator.start_run(run_id, "principal-activation")
+        assert any("signal_invalid" in reason for reason in record["reasons"]), record["reasons"]
+        assert record["body_outcome"] == "tripped"
+        assert record["safe_state"] == "verified", record["reasons"]
+        assert record["outcome"] == "tripped"
+        _assert_subscriptions_terminal(coordinator)
+    finally:
+        store.close()
+
+
+def test_r15_late_read_without_a_confirmed_reopen_keeps_unknown(tmp_path: Path) -> None:
+    """Row 2's other branch: no quiescence/ownership proof means unknown.
+
+    The same controlled late read, but the reopen refuses (fresh exclusive
+    ownership is not established). The bridge stays poisoned, the safe
+    state stays ``unknown`` and the run never claims a verified safe state.
+    """
+    harness = _CommissionedHarness(
+        tmp_path,
+        "req-activation-r15-late-refused",
+        stream_floor_ms=100,
+        adapter_source=SLOW_READ_REFUSING_REOPEN_SOURCE,
+    )
+    run_id = "run-r15-late-refused"
+    coordinator, store, content = _coordinator(harness, run_id, QUOTA_LIMITS)
+    try:
+        record = coordinator.start_run(run_id, "principal-activation")
+        assert record["safe_state"] == "unknown", record["reasons"]
+        assert record["outcome"] == "outcome_unknown"
+        _assert_subscriptions_terminal(coordinator)
     finally:
         store.close()
 

@@ -377,6 +377,43 @@ def _bench_events(gateway: SimpleNamespace) -> list[dict[str, Any]]:
     raise AssertionError("bench event stream did not terminate within 100 pages")
 
 
+#: The drain publishes the completion bench events AFTER the terminal queue
+#: state is committed (worker._drain_with: put_run_state(terminal) then
+#: _emit_completion). "Terminal visible" therefore never implies "gap
+#: durable": a stalled drain publishes the gap milliseconds later. The
+#: budget is a synchronisation bound for that asynchronous observable,
+#: never a timing band (issue #613 row 1; ADR 0613 addendum task 1).
+EVIDENCE_GAP_WAIT_S = 10.0
+
+
+def _run_evidence_gaps(gateway: SimpleNamespace, run_id: str) -> list[dict[str, Any]]:
+    return [
+        event
+        for event in _bench_events(gateway)
+        if event["kind"] == "evidence_gap" and event.get("run_id") == run_id
+    ]
+
+
+def _wait_for_evidence_gaps(
+    gateway: SimpleNamespace,
+    run_id: str,
+    *,
+    timeout: float = EVIDENCE_GAP_WAIT_S,
+) -> list[dict[str, Any]]:
+    """Wait, bounded, for the run's drain-side evidence_gap to become durable."""
+    deadline = time.monotonic() + timeout
+    gaps = _run_evidence_gaps(gateway, run_id)
+    while not gaps:
+        assert time.monotonic() < deadline, (
+            f"the run's evidence_gap never became durable within the {timeout:.0f} s "
+            "synchronisation budget (the drain's completion events are published "
+            "after the terminal projection)"
+        )
+        time.sleep(0.05)
+        gaps = _run_evidence_gaps(gateway, run_id)
+    return gaps
+
+
 def _stage_crashed_run(store: Store, run_id: str, request_id: str) -> None:
     """Stage exactly the durable state a mid-body kill leaves behind.
 
@@ -846,8 +883,7 @@ def test_evidence_storage_failure_emits_evidence_gap(tmp_path: Path) -> None:
         ]
         assert record["evidence_refs"] == expected_refs, record["evidence_refs"]
 
-        events = _bench_events(gateway)
-        gaps = [e for e in events if e["kind"] == "evidence_gap" and e.get("run_id") == run_id]
+        gaps = _wait_for_evidence_gaps(gateway, run_id)
         assert len(gaps) == 1, f"exactly one evidence_gap, got {gaps}"
         evidence = dict(gaps[0].get("evidence") or {})
         assert set(evidence) == {"id", "version", "sha256"}, (

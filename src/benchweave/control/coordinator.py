@@ -879,6 +879,12 @@ class _MonitoringPlugin:
     def plugin_close(self) -> None:
         self._inner.plugin_close()
 
+    def recover_for_protection(self, *, deadline_ns: int) -> bool:
+        recover = getattr(self._inner, "recover_for_protection", None)
+        if not callable(recover):
+            return True
+        return bool(recover(deadline_ns=deadline_ns))
+
     def dispatch(self, request: OperationRequest, *, deadline_ns: int) -> OperationResult:
         monitor = self._monitor
         if monitor.in_tick:  # the monitor's own signal reads never recurse
