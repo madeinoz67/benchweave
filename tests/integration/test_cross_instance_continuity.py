@@ -244,11 +244,25 @@ class ARigAdapter:
     """
 
     def __init__(
-        self, *, chunks: int = 100, chunk_ms: float = 2.0, acq_ms: float = T_ACQ_MIN_MS
+        self,
+        *,
+        chunks: int = 100,
+        chunk_ms: float = 2.0,
+        acq_ms: float = T_ACQ_MIN_MS,
+        pace_factor: float = 1.0,
     ) -> None:
         self.chunks = chunks
         self.chunk_ms = chunk_ms
         self.acq_ms = acq_ms
+        #: The optional, test-local pace factor (ADR
+        #: 0001-retry-stable-timing-belt-fixtures.md): resolved ONCE per
+        #: logical trial slot by ``run_trial`` and threaded through every
+        #: attempt's fresh rig, so a discarded-then-retried attempt paces
+        #: at the SAME factor. Default 1.0 keeps every existing caller at
+        #: nominal pacing. Applied to the real ``_pace`` argument below, so
+        #: the recorded plan (``pace_log``) carries the scaled value — the
+        #: plan the gate reads.
+        self.pace_factor = pace_factor
         self.services: Any = None
         self.consumed_windows: set[str] = set()
         self.acq_entered = threading.Event()
@@ -314,7 +328,7 @@ class ARigAdapter:
                 }
             if parameter == "acq_scalar":
                 self.acq_entered.set()
-                await self._pace(self.acq_ms)
+                await self._pace(self.acq_ms * self.pace_factor)
                 return {
                     "operation_id": operation_id,
                     "verb": verb,
@@ -333,7 +347,7 @@ class ARigAdapter:
         if verb == "write":
             # The write leg: the same paced acquisition class (§2.2).
             self.acq_entered.set()
-            await self._pace(self.acq_ms)
+            await self._pace(self.acq_ms * self.pace_factor)
             return {
                 "operation_id": operation_id,
                 "verb": verb,
@@ -608,6 +622,7 @@ class ContinuityRig:
         monitor_wall_rate: float = 1.0,
         no_trip: bool = False,
         policy: dict[str, Any] | None = None,
+        pace_factor: float = 1.0,
     ) -> None:
         self.clock = SystemClock()
         self.wall = SystemClock()  # the device/bundle wall (always 1x)
@@ -651,7 +666,7 @@ class ContinuityRig:
             context_key="rig-a-session",
         )
         assert controller_a is not None
-        self.adapter_a = ARigAdapter()
+        self.adapter_a = ARigAdapter(pace_factor=pace_factor)
         self.bridge_a = OTDPBridge(
             self.adapter_a,
             descriptor={
@@ -1091,6 +1106,32 @@ def _construct_rig(db_path: Path, **kwargs: Any) -> ContinuityRig:
     return rig
 
 
+def _resolve_pace_factor(trial_index: int) -> float:
+    """The optional, test-local pace factor for a logical trial slot.
+    Default ``1.0`` — nominal pacing. (ADR
+    ``0001-retry-stable-timing-belt-fixtures.md``.)
+
+    The forced-loose and belt-swap pins plant a scattered pacing schedule
+    so the plan-domain gate can be shown to bite. Before this seam the
+    factor was indexed by the order in which rigs first reached
+    ``ARigAdapter._pace``; a rig that PACED and was then discarded (an
+    infrastructure retry) consumed a ladder slot, so the retained five
+    trials could draw a different multiset and — at the narrow
+    forced-loose ladder — collapse the trimmed plan spread under the bound
+    (issue #241: a slot-2 discard dropped the trimmed spread from 80 to 40
+    ms under a 50 ms limit, and the pin went silent, ``DID NOT RAISE``; the
+    2026-11-18 census signature).
+
+    This seam assigns the factor from the ORIGINAL logical slot instead:
+    ``run_trial`` resolves it ONCE, before its retry loop, and threads the
+    SAME value to every attempt's fresh rig, so a retry reproduces the same
+    planted driving signal. The attempt-specific resource-isolation index
+    (``trial_index * 10 + attempt``) is untouched. The default keeps every
+    existing caller at nominal pacing; pins monkeypatch this name.
+    """
+    return 1.0
+
+
 def run_trial(
     tmp_path: Path,
     *,
@@ -1161,6 +1202,13 @@ def run_trial(
     ``drain-poll-timeout`` site (slice 4) — reduce to entry-timeout at
     the dispatch door, disclosed as an owner row."""
     retry_sites: list[str] = []
+    # Resolve the optional pace factor from the ORIGINAL logical slot ONCE,
+    # before the retry loop (ADR 0001-retry-stable-timing-belt-fixtures.md):
+    # every fresh rig an attempt builds for this logical trial paces at the
+    # same factor, so a retry cannot shift the planted driving signal. The
+    # per-attempt index (``trial_index * 10 + attempt``) stays for resource
+    # isolation.
+    pace_factor = _resolve_pace_factor(trial_index)
     for attempt in range(3):
         try:
             outcome = _run_trial_once(
@@ -1170,6 +1218,7 @@ def run_trial(
                 trial_index=trial_index * 10 + attempt,
                 monitor_wall_rate=monitor_wall_rate,
                 no_trip=no_trip,
+                pace_factor=pace_factor,
             )
             outcome["retries"] = attempt
             outcome["retry_sites"] = retry_sites
@@ -1200,6 +1249,7 @@ def _run_trial_once(
     trial_index: int,
     monitor_wall_rate: float,
     no_trip: bool,
+    pace_factor: float = 1.0,
 ) -> dict[str, Any]:
     rig = _construct_rig(
         tmp_path / f"rig-{arm}-{device_class}-{trial_index}.db",
@@ -1207,6 +1257,7 @@ def _run_trial_once(
         monitor_wall_rate=monitor_wall_rate,
         no_trip=no_trip,
         policy=NO_TRIP_POLICY if no_trip else POLICY,
+        pace_factor=pace_factor,
     )
     try:
         # The trial rhythm: no long un-drained idle window is allowed — the
@@ -2474,32 +2525,33 @@ def test_belt_forced_loose_fixture_reds_on_both_generations(
     which no host load touches). The pre-slice pin scattered the
     RECORDED wall x-values post-hoc (outcome domain) because the
     wall-domain reading drowned under CI-load uniform stretch; that shape
-    no longer reaches the reading at all. The ladder indexes by PACED
-    order (slice 4's lesson): an infrastructure retry's rig is discarded
-    before its acquisition and never paces, so it consumes no slot —
-    five consecutive measured trials draw one of each factor on BOTH
-    generations (trimmed plan spread 80 ms vs the 50 ms bound at every
-    rotation), whatever retries interleave. The neutralized-recording
-    control (design AR-1.3, shown at build) proves the pin reads the
-    plan seam: with the recording fed constants the red disappears. The
-    module caches are snapshotted and restored around the arm: the
-    scattered cell must never leak into the measurement tests' gen-1
-    cache."""
+    no longer reaches the reading at all.
+
+    The ladder is now indexed by the LOGICAL trial slot, not by PACED
+    order (ADR 0001-retry-stable-timing-belt-fixtures.md): the factor is
+    resolved once, before ``run_trial``'s retry loop, from the original
+    logical slot, so a discarded attempt that already paced cannot consume
+    a factor and shift the retained plan vector. Five measured trials draw
+    one of each factor on BOTH generations (trimmed plan spread 80 ms vs
+    the 50 ms bound at every rotation), whatever retries interleave — the
+    post-pace discard case is pinned separately by
+    ``test_forced_loose_perturbation_survives_a_post_pace_discard``. The
+    neutralized-recording control (design AR-1.3, shown at build) proves
+    the pin reads the plan seam: with the recording fed constants the red
+    disappears. The module caches are snapshotted and restored around the
+    arm: the scattered cell must never leak into the measurement tests'
+    gen-1 cache."""
     ladder = (0.8, 1.0, 1.2, 0.9, 1.4)
-    paced: list[ARigAdapter] = []
-    original_pace = ARigAdapter._pace
 
-    async def scattered_pace(self: ARigAdapter, total_ms: float) -> None:
-        # The call seam: the factor scales the ARGUMENT, so the recording
-        # (which appends ``total_ms`` at ``_pace`` entry) carries the
-        # ladder — and the actual pacing scales with it, keeping the wall
-        # domain consistent with the plan (a real scattered fixture, not
-        # a bookkeeping-only plant).
-        if self not in paced:
-            paced.append(self)
-        await original_pace(self, total_ms * ladder[paced.index(self) % len(ladder)])
+    def ladder_by_logical_slot(trial_index: int) -> float:
+        # Zero-based ladder position from the one-based caller index: the
+        # gen-1 slots (1-5) and the belt's fresh-generation slots (51-55)
+        # each draw positions 0-4, so BOTH generations use the five factors
+        # INDEPENDENTLY. A retry keeps its logical slot's factor, so a
+        # discarded attempt cannot shift the planted vector.
+        return ladder[(trial_index - 1) % len(ladder)]
 
-    monkeypatch.setattr(ARigAdapter, "_pace", scattered_pace)
+    monkeypatch.setitem(globals(), "_resolve_pace_factor", ladder_by_logical_slot)
     saved_cells = dict(_TRIAL_CELLS)
     saved_fresh = dict(_BELT_FRESH_GENERATIONS)
     saved_runs = dict(_BELT_GENERATION_RUNS)
@@ -2521,6 +2573,100 @@ def test_belt_forced_loose_fixture_reds_on_both_generations(
         # only the wall values it retired.
         assert "PLAN: pacing-plan range" in str(raised.value), str(raised.value)
         assert "fresh-generation breaches" in str(raised.value), str(raised.value)
+    finally:
+        _TRIAL_CELLS.clear()
+        _TRIAL_CELLS.update(saved_cells)
+        _BELT_FRESH_GENERATIONS.clear()
+        _BELT_FRESH_GENERATIONS.update(saved_fresh)
+        _BELT_GENERATION_RUNS.clear()
+        _BELT_GENERATION_RUNS.update(saved_runs)
+
+
+def test_forced_loose_perturbation_survives_a_post_pace_discard(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR ``0001-retry-stable-timing-belt-fixtures.md`` task 2 regression:
+    the forced-loose perturbation is assigned by (generation, logical trial
+    slot), so a discarded attempt that has ALREADY PACED cannot consume a
+    ladder slot.
+
+    The scenario the old paced-order allocator got silently wrong: the
+    ladder ``(0.8, 1.0, 1.2, 0.9, 1.4)`` gives plan values ``(160, 200,
+    240, 180, 280)`` — a trimmed spread of 80 ms against the 50 ms bound.
+    If the rig drawing the position-2 factor (1.2 -> 240 ms) is discarded
+    AFTER it paced, the OLD allocator let the retry draw the NEXT factor
+    (index 5 % 5 = 0.8 -> 160 ms); the retained vector collapsed to
+    ``(160, 200, 180, 280, 160)`` — trimmed (280 dropped) to a 40 ms
+    spread UNDER the bound — the belt read no breach, and the pin went
+    silent (``DID NOT RAISE``): the 2026-11-18 census signature.
+
+    The fix resolves the factor from the original logical slot before the
+    retry loop, so a retry reproduces its slot's factor and the spread
+    holds. This regression FORCES the discard at ladder position 2 in
+    each generation (gen-1 slot 3, fresh-generation slot 53), runs the
+    REAL belt over the REAL range-gate evaluator, and asserts four things:
+
+    * the discard fired once per generation (``[3, 53]``);
+    * the retained five plans are the FULL ladder on BOTH generations —
+
+      the discard consumed no factor;
+    * the belt reports BOTH generations in breach (raises); and
+    * the raised render carries the plan vectors (both generations).
+
+    Mutation-RED at build (ADR task 2): with the allocator reverted to
+    paced-order indexing under the same injected discard, this test reds
+    ``DID NOT RAISE`` — the retained spread collapses under the bound. The
+    injection runs each real attempt to completion and THEN raises the
+    infrastructure error: by the time the measured dispatch returns the rig
+    has paced, so the slot has been consumed — the exact allocator input —
+    regardless of where the discard lands."""
+    ladder = (0.8, 1.0, 1.2, 0.9, 1.4)
+    expected_plans = sorted(T_ACQ_MIN_MS * factor for factor in ladder)
+
+    def ladder_by_logical_slot(trial_index: int) -> float:
+        return ladder[(trial_index - 1) % len(ladder)]
+
+    monkeypatch.setitem(globals(), "_resolve_pace_factor", ladder_by_logical_slot)
+
+    original_once = _run_trial_once
+    discarded: list[int] = []
+
+    def discard_after_pace(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        outcome = original_once(*args, **kwargs)
+        logical, attempt = divmod(int(kwargs["trial_index"]), 10)
+        if attempt == 0 and logical in (3, 53):
+            discarded.append(logical)
+            raise TrialInfrastructureError(
+                "injected post-pace discard at ladder position 2",
+                site="drain-cap",
+            )
+        return outcome
+
+    monkeypatch.setitem(globals(), "_run_trial_once", discard_after_pace)
+    saved_cells = dict(_TRIAL_CELLS)
+    saved_fresh = dict(_BELT_FRESH_GENERATIONS)
+    saved_runs = dict(_BELT_GENERATION_RUNS)
+    _TRIAL_CELLS.clear()
+    _BELT_FRESH_GENERATIONS.clear()
+    _BELT_GENERATION_RUNS.clear()
+    try:
+        with pytest.raises(AssertionError, match="BOTH generations") as raised:
+            _certified_cell(
+                tmp_path,
+                "non_capture",
+                "buffered",
+                lambda cell: _range_gate_breaches(cell, "non_capture", "buffered"),
+            )
+        assert discarded == [3, 53], discarded
+        for generation in (
+            _TRIAL_CELLS[("non_capture", "buffered")],
+            _BELT_FRESH_GENERATIONS[("non_capture", "buffered")],
+        ):
+            plans = sorted(trial["pacing_plan_ms"] for trial in generation)
+            assert plans == expected_plans, (plans, expected_plans)
+        message = str(raised.value)
+        assert "PLAN: pacing-plan range" in message, message
+        assert "fresh-generation breaches" in message, message
     finally:
         _TRIAL_CELLS.clear()
         _TRIAL_CELLS.update(saved_cells)
@@ -2604,6 +2750,32 @@ def test_belt_never_re_runs_a_structural_failure(
     assert _BELT_GENERATION_RUNS.get(key, 0) == 0, _BELT_GENERATION_RUNS
 
 
+# --- allocation-assumption audit (ADR 0001-retry-stable-timing-belt-fixtures.md) ------
+#
+# The forced-loose pin above moved its ladder off PACED order onto the
+# LOGICAL slot (``_resolve_pace_factor``). The two belt-swap pins below
+# still index ``ARigAdapter._pace`` by PACED order, and that is DELIBERATE,
+# not an oversight to migrate:
+#
+# * ``test_belt_swap_still_audits_gen1_x1_floor`` needs gen-1 SCATTERED and
+#   the fresh generation CLEAN, so it cannot use a per-logical-slot ladder
+#   (gen-1 slots 1-5 and gen-2 slots 51-55 derive the SAME positions, which
+#   would breach BOTH generations and red the swap). Its "first-five-paced
+#   = gen-1, rest nominal = gen-2" allocation is order-based by design.
+# * ``test_belt_swap_pace_allocation_survives_a_pre_acquisition_discard``
+#   exists precisely to pin the PRE-acquisition discard case: a rig
+#   discarded before its acquisition never paces, so paced-order correctly
+#   consumes no ladder slot. Moving it to logical slots would change what
+#   it tests.
+#
+# Their wide ladders ((0.55, 1.0, 1.9, 0.75, 1.45)) survive a single
+# natural retry substitution and keep gen-2 nominal (paced index >= 5), so
+# they do not carry the narrow-ladder slot-2 collapse the forced-loose pin
+# had. Disposition: KEEP, audited — they are not the forced-loose
+# perturbation the ADR moves, and the post-pace-discard guarantee is
+# covered by ``test_forced_loose_perturbation_survives_a_post_pace_discard``.
+
+
 def test_belt_swap_still_audits_gen1_x1_floor(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -2632,8 +2804,8 @@ def test_belt_swap_still_audits_gen1_x1_floor(
     adapters: list[ARigAdapter] = []
     original_init = ARigAdapter.__init__
 
-    def counting_init(self: ARigAdapter) -> None:
-        original_init(self)
+    def counting_init(self: ARigAdapter, **kwargs: Any) -> None:
+        original_init(self, **kwargs)
         adapters.append(self)
 
     monkeypatch.setattr(ARigAdapter, "__init__", counting_init)
@@ -2726,8 +2898,8 @@ def test_belt_swap_pace_allocation_survives_a_pre_acquisition_discard(
     discarded: list[ARigAdapter] = []
     original_init = ARigAdapter.__init__
 
-    def counting_init(self: ARigAdapter) -> None:
-        original_init(self)
+    def counting_init(self: ARigAdapter, **kwargs: Any) -> None:
+        original_init(self, **kwargs)
         constructions.append(self)
 
     monkeypatch.setattr(ARigAdapter, "__init__", counting_init)

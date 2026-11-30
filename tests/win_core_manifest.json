@@ -374,7 +374,7 @@
     },
     "tests/integration/test_cross_instance_continuity.py": {
       "core": 0,
-      "total": 67
+      "total": 68
     },
     "tests/integration/test_demo_lattice_streaming.py": {
       "core": 0,
