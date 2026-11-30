@@ -145,7 +145,7 @@ def test_d13_events_cursor_read_is_served_by_the_migration_index(
     an index that exists but is not used fails this pin."""
     store = Store.open(tmp_path / "hygiene.db")
     try:
-        assert store.schema_version() == MIGRATIONS[-1].version == 9
+        assert store.schema_version() == MIGRATIONS[-1].version == 10
         plans = store.connection.execute(
             "EXPLAIN QUERY PLAN " + _CURSOR_READ_SQL, ("bench.sim-bench", 0, 100)
         ).fetchall()
@@ -365,7 +365,7 @@ def test_v5_capture_staging_tables_and_the_sweep_serving_index(
     this pin, exactly like the v4 events pin)."""
     store = Store.open(tmp_path / "v5.db")
     try:
-        assert store.schema_version() == 9
+        assert store.schema_version() == 10
         assert _table_columns(store, "capture_staging") == [
             "capture_id",
             "context_key",
@@ -400,7 +400,7 @@ def test_v5_upgrade_from_a_v4_database(tmp_path: Path) -> None:
     _apply_subset(tmp_path, 4)
     store = Store.open(tmp_path / "upgrade.db")
     try:
-        assert store.schema_version() == 9
+        assert store.schema_version() == 10
         assert _table_columns(store, "capture_staging"), "v5 tables must exist"
     finally:
         store.close()
@@ -491,7 +491,7 @@ def test_v7_archive_columns_land_additive_on_fresh_and_upgrading_stores(
     a store left at v6 by an older gateway upgrades in place."""
     store = Store.open(tmp_path / "v7.db")
     try:
-        assert store.schema_version() == MIGRATIONS[-1].version == 9
+        assert store.schema_version() == MIGRATIONS[-1].version == 10
         columns = _table_columns(store, "dispositions")
         assert columns[-4:] == _V7_ARCHIVE_COLUMNS
         assert len(columns) == 25, (
@@ -524,7 +524,7 @@ def test_v7_archive_columns_land_additive_on_fresh_and_upgrading_stores(
     _apply_subset(tmp_path, 6)  # a store left at v6 by an older gateway
     upgraded = Store.open(tmp_path / "upgrade.db")
     try:
-        assert upgraded.schema_version() == 9
+        assert upgraded.schema_version() == 10
         assert _table_columns(upgraded, "dispositions")[-4:] == _V7_ARCHIVE_COLUMNS
     finally:
         upgraded.close()
@@ -541,7 +541,7 @@ def test_v8_device_acknowledgement_column_adds_and_upgrades(tmp_path: Path) -> N
     left at v7 by an older gateway upgrades in place."""
     store = Store.open(tmp_path / "v8.db")
     try:
-        assert store.schema_version() == MIGRATIONS[-1].version == 9
+        assert store.schema_version() == MIGRATIONS[-1].version == 10
         assert _table_columns(store, "devices")[-1] == "acknowledgement_json", (
             "v8 adds exactly the one column, appended last"
         )
@@ -563,7 +563,7 @@ def test_v8_device_acknowledgement_column_adds_and_upgrades(tmp_path: Path) -> N
     _apply_subset(tmp_path, 7)  # a store left at v7 by an older gateway
     upgraded = Store.open(tmp_path / "upgrade.db")
     try:
-        assert upgraded.schema_version() == 9
+        assert upgraded.schema_version() == 10
         assert _table_columns(upgraded, "devices")[-1] == "acknowledgement_json"
     finally:
         upgraded.close()
@@ -600,7 +600,7 @@ def test_v9_change_reconciliation_table_and_index_land_on_fresh_and_upgrading_st
 
     store = Store.open(tmp_path / "v9.db")
     try:
-        assert store.schema_version() == MIGRATIONS[-1].version == 9
+        assert store.schema_version() == MIGRATIONS[-1].version == 10
         assert _table_columns(store, "change_reconciliations") == _V9_RECONCILIATION_COLUMNS
         indexes = {str(row[1]) for row in store.connection.execute("PRAGMA index_list(changes)")}
         assert "idx_changes_bench_state_created" in indexes
@@ -618,7 +618,7 @@ def test_v9_change_reconciliation_table_and_index_land_on_fresh_and_upgrading_st
     connection.close()
     upgraded = Store.open(tmp_path / "upgrade.db")
     try:
-        assert upgraded.schema_version() == 9
+        assert upgraded.schema_version() == 10
         assert _table_columns(upgraded, "change_reconciliations") == _V9_RECONCILIATION_COLUMNS
         assert [c["change_id"] for c in upgraded.list_changes("bench-v8")] == ["chg-v8"]
     finally:

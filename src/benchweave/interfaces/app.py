@@ -350,6 +350,11 @@ def _recover_interrupted_runs(
             "recovery after the lattice is repaired and the gateway restarts"
         )
         store.reconcile_dangling_requests()
+        # Issue #696 wave 2: a control reservation that survived a restart
+        # names work a dead process left in flight; recover its change as
+        # unknown before any admission can be served. BOTH branches — the
+        # recovery needs no admitted documents.
+        store.recover_abandoned_controls(now_iso())
         # Slice 1: capture staging orphaned by host death reclaims on the
         # same startup path, BOTH branches — a wedged capture quota is
         # repairable regardless of document admission (the sweep constructs
@@ -370,6 +375,9 @@ def _recover_interrupted_runs(
     # observable happened (no run, no dispatch) and the seven-kind fence
     # has no vocabulary for it; the purged keys are the caller's evidence.
     store.reconcile_dangling_requests()
+    # Issue #696 wave 2: recover an abandoned in-flight control as unknown on
+    # the same startup path (see the lattice-failed early return above).
+    store.recover_abandoned_controls(now_iso())
     # Slice 1: the capture-staging sweep rides the same startup path (both
     # branches — see the lattice-failed early return above).
     CaptureStagingStore(store).reclaim_orphans(now_iso())

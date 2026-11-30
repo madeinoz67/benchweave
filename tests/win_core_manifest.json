@@ -320,6 +320,10 @@
       "core": 0,
       "total": 5
     },
+    "tests/faults/test_change_inhibition_recovery.py": {
+      "core": 0,
+      "total": 5
+    },
     "tests/faults/test_derivation_faults.py": {
       "core": 0,
       "total": 16
@@ -887,6 +891,10 @@
     "tests/unit/test_capture_store.py": {
       "core": 0,
       "total": 28
+    },
+    "tests/unit/test_change_inhibition.py": {
+      "core": 0,
+      "total": 11
     },
     "tests/unit/test_check_sdk_submodule_drift.py": {
       "core": 6,
