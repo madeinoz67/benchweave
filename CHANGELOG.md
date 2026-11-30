@@ -315,6 +315,7 @@ All notable changes to this project will be documented in this file.
 - Evidence-gated Rigol DHO-924S plugin project (#92) (#666)
 - Scripted verification skill for the gateway (#683)
 - Plugin-ui-class-reference 0.7.0 — the L18-L21 class references (#691)
+- Publish the interface 0.1.2 reconciliation corpus (#395) (#693)
 
 ### GW-1
 
