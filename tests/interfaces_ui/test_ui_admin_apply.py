@@ -525,3 +525,45 @@ def test_non_admin_change_page_renders_the_seam_forbidden(apply_rig: Any) -> Non
     page = _get(rig, f"/ui/changes/{change_id}", rig.observe)
     assert page.status_code == 403, page.text[:500]
     assert 'data-bw-failure="forbidden"' in page.text
+
+
+def test_ui_apply_holds_the_write_gate(apply_rig: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Issue #696 wave 3 (the wave-2 Security LOW): the UI admin change_apply
+    path holds the same process-wide WriteGate the REST adapter does, so the
+    fence-then-bump is serialised on both paths and a concurrent apply cannot
+    double-effect. Observes the gate depth at the moment ``change_apply``
+    runs; removing the ``with`` reddens it (depth 0)."""
+    from benchweave.interfaces.app import WriteGate
+
+    rig = apply_rig
+    depth = {"now": 0}
+    depths_at_apply: list[int] = []
+    real_enter, real_exit = WriteGate.__enter__, WriteGate.__exit__
+
+    def _enter(self: Any) -> Any:
+        result = real_enter(self)
+        depth["now"] += 1
+        return result
+
+    def _exit(self: Any, *exc: Any) -> Any:
+        depth["now"] -= 1
+        return real_exit(self, *exc)
+
+    monkeypatch.setattr(WriteGate, "__enter__", _enter)
+    monkeypatch.setattr(WriteGate, "__exit__", _exit)
+
+    change_id = _submit(rig)
+    ref, token = put_approval(rig.app.state.g4_content, change_id=change_id)
+    _load(rig, change_id, ref)
+
+    operations = rig.app.state.ui_operations
+    real_apply = operations.change_apply
+
+    def _spy(*args: Any, **kwargs: Any) -> Any:
+        depths_at_apply.append(depth["now"])
+        return real_apply(*args, **kwargs)
+
+    monkeypatch.setattr(operations, "change_apply", _spy)
+    response = _apply(rig, change_id, token)
+    assert response.status_code == 200, response.text[:600]
+    assert depths_at_apply == [1]  # acquired exactly once, at the seam call

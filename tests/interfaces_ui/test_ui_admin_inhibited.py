@@ -392,3 +392,19 @@ def test_the_state_follows_the_record_not_the_index(inhibited_rig: Any) -> None:
     flipped = _get(rig, f"/ui/benches/{_BENCH}")
     assert 'data-severity="critical"' in flipped.text
     assert f"Change {change_id} unknown" in flipped.text
+
+
+def test_acknowledge_writes_no_durable_reconciliation(inhibited_rig: Any) -> None:
+    """Issue #696 wave 3: a session acknowledgement is presentation only. It
+    never writes the append-only reconciliation row, so it cannot release the
+    durable gate: the change stays failed and still inhibits control. Only the
+    governed change_reconcile operation releases (ADR 0395 amendment)."""
+    rig = inhibited_rig
+    failed = _submit(rig)
+    _failed_apply(rig, failed)  # a garbage token fails closed -> recorded failed
+    acknowledged = _post(rig, f"/ui/changes/{failed}/acknowledgements", {})
+    assert acknowledged.status_code == 200, acknowledged.text[:500]
+    store = rig.app.state.g4_store
+    assert store.get_change_reconciliation(failed) is None  # no durable release
+    change = store.get_change(failed)
+    assert change is not None and change["state"] == "failed"

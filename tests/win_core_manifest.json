@@ -510,7 +510,7 @@
     },
     "tests/interfaces_ui/test_ui_admin_apply.py": {
       "core": 0,
-      "total": 16
+      "total": 17
     },
     "tests/interfaces_ui/test_ui_admin_browser.py": {
       "core": 0,
@@ -518,7 +518,7 @@
     },
     "tests/interfaces_ui/test_ui_admin_inhibited.py": {
       "core": 0,
-      "total": 10
+      "total": 11
     },
     "tests/interfaces_ui/test_ui_admin_session_index.py": {
       "core": 0,

@@ -750,6 +750,7 @@ def build_ui_router(
             page=_page,
             render=lambda template, **context: _ENV.get_template(template).render(**context),
             session_warning=controls.session_warning,
+            write_gate=write_gate,
         ),
     )
 
