@@ -918,7 +918,7 @@
     },
     "tests/unit/test_change_inhibition.py": {
       "core": 0,
-      "total": 11
+      "total": 21
     },
     "tests/unit/test_check_sdk_submodule_drift.py": {
       "core": 6,
