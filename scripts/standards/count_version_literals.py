@@ -570,9 +570,12 @@ REGISTER: dict[str, dict[str, tuple[str, int, tuple[str, ...] | None]]] = {
             "record 2026-10-25) in the same arc, then 0.5.0->0.6.0 with "
             "the children-ceiling removal's corpus-pin re-pin (gateway "
             "issue #560; the owner ruling: no cap or limit on vendor "
-            "features) in the same arc",
+            "features) in the same arc, then 0.6.0->0.7.0 with the "
+            "plugin-ui-class-reference 0.7.0 MINOR's corpus-pin re-pin "
+            "(gateway issue #646: the four class references L18-L21 on otdp "
+            "0.2.4; owner-approved batch target 2026-11-28) in the same arc",
             1,
-            ("0.6.0",),
+            ("0.7.0",),
         ),
         "src/benchweave/presentation/contracts.py": (
             "VR-25 branch 2 / D2: plugin-ui corpus-owned code, byte-identical "
