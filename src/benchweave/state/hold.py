@@ -49,6 +49,16 @@ if sys.platform == "win32":
             # call reads as held too — the safe direction (see daemon_holds).
             raise BlockingIOError(str(error)) from error
 
+    def _lock_shared_nonblocking(fd: int) -> None:
+        """The probe's observation on Windows: exclusive, as before.
+
+        Windows region locks are mandatory and offer no shared mode, so
+        two concurrent probes can still see each other as a holder here.
+        That is the pre-#613 Windows behaviour, preserved deliberately
+        (issue #613 row 3; the shared observation is POSIX-only).
+        """
+        _lock_exclusive_nonblocking(fd)
+
     def _unlock(fd: int) -> None:
         os.lseek(fd, _LOCK_OFFSET, os.SEEK_SET)
         msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
@@ -58,6 +68,17 @@ else:
 
     def _lock_exclusive_nonblocking(fd: int) -> None:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+    def _lock_shared_nonblocking(fd: int) -> None:
+        """The probe's observation: a SHARED lock, never an exclusive one.
+
+        Two probes must not report each other as a holder: shared locks
+        coexist with each other and conflict only with the gateway's real
+        exclusive hold. An exclusive probe takes the very lock it tests,
+        so a concurrent probe reads the first probe's hold as ownership
+        (issue #613 row 3; the false ``supervision_hold_desync``).
+        """
+        fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
 
     def _unlock(fd: int) -> None:
         fcntl.flock(fd, fcntl.LOCK_UN)
@@ -214,7 +235,9 @@ def daemon_holds(db_path: Path) -> bool:
 
     The probe never writes and never trusts the file body — only the lock
     state decides, so a crashed holder's leftover marker cannot read as
-    "held".
+    "held". It takes the lock SHARED on POSIX: compatible with every other
+    probe, incompatible with the gateway's exclusive hold, so concurrent
+    probes can never read each other as a holder (issue #613 row 3).
     """
     db_path = Path(db_path)
     path = hold_path(db_path)
@@ -236,7 +259,7 @@ def daemon_holds(db_path: Path) -> bool:
         # truthful retry once the operator fixes the permissions.
         return True
     try:
-        _lock_exclusive_nonblocking(fd)
+        _lock_shared_nonblocking(fd)
     except BlockingIOError:
         os.close(fd)
         return True

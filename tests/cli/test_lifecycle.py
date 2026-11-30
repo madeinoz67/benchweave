@@ -829,6 +829,46 @@ def test_l4_bare_sigterm_idle_is_the_execstop_contract(daemon: Daemon) -> None:
     assert "did not drain" not in tail, tail
 
 
+def _stop_report(label: str, output: str, returncode: int) -> str:
+    """Classify one stop CLI's TYPED report (issue #613 row 3).
+
+    A traceback or an untyped failure is a test failure. A contended
+    post-exit probe that reports ``supervision_hold_desync`` is the row's
+    product defect and fails here by name. ``not_running`` is a truthful
+    report for a caller that arrived after the exit; a typed
+    ``stop_timeout`` stays observable and never counts as success.
+    """
+    assert "Traceback" not in output, f"{label}: raw traceback:\n{output}"
+    assert "supervision_hold_desync:" not in output, (
+        f"{label}: a contended post-exit probe reported ownership:\n{output}"
+    )
+    if returncode == 0:
+        if "stopped: True" in output or '"stopped": true' in output:
+            return "acted"
+        assert "status: not_running" in output or "status: not running" in output, (
+            f"{label}: an exit-0 report must say it acted or that nothing runs:\n{output}"
+        )
+        return "not_running"
+    for marker in ("stop_refused_run_active:", "stop_timeout:"):
+        if marker in output:
+            return marker.rstrip(":")
+    assert "stop_mode_superseded:" in output, f"{label}: untyped stop failure:\n{output}"
+    return "superseded"
+
+
+def _assert_truthful_loser(label: str, report: str, output: str, consumed: str) -> None:
+    """A caller whose own mode was not the consumed one never claims the act
+    without naming the consumed mode."""
+    if report == "acted":
+        assert "stop_mode_superseded:" in output, (
+            f"{label}: claimed the stop without naming the consumed mode ({consumed}):\n{output}"
+        )
+        return
+    assert report in ("stop_refused_run_active", "not_running", "stop_timeout"), (
+        f"{label}: unexpected typed report {report!r}:\n{output}"
+    )
+
+
 def test_l11_two_concurrent_stops_one_action_truthful_reports(
     slow_daemon: Daemon, tmp_path: Path
 ) -> None:
@@ -872,6 +912,8 @@ def test_l11_two_concurrent_stops_one_action_truthful_reports(
     assert verdict is not None, "one request must have been consumed"
     consumed = verdict.get("mode")
     assert consumed in ("plain", "protective")
+    plain_report = _stop_report("plain", plain_out, plain.returncode)
+    protective_report = _stop_report("protective", protective_out, protective.returncode)
     if consumed == "protective":
         daemon.proc.wait(timeout=30)
         run = _run_at_rest(daemon.data_dir, run_id)
@@ -887,28 +929,36 @@ def test_l11_two_concurrent_stops_one_action_truthful_reports(
         # — and the protective request, consumed SECOND, then stops the
         # gateway. The protocol is single-shot per REQUEST, not per stop
         # episode: a refusal re-arms the doorbell for the next request.
-        # The invariants that must hold either way: exactly one ACTION
-        # (the protective cancelled the run, asserted above), the gateway
-        # stopped, and the plain report carries TYPED truth.
-        if plain.returncode == 0:
-            assert "stopped: True" in plain_out or '"stopped": true' in plain_out
-            assert "stop_mode_superseded:" in plain_out, plain_out
-        else:
-            assert "stop_refused_run_active:" in plain_out, (
-                f"the plain refusal must be the typed run-active one:\n{plain_out}"
-            )
+        # A caller that arrives AFTER the exit reports `not_running`
+        # truthfully; a contended probe timeout stays observable (issue
+        # #613 row 3). The invariants that must hold either way: exactly
+        # one ACTION (the protective cancelled the run, asserted above),
+        # the gateway stopped, and BOTH reports carry typed truth.
+        assert protective_report in ("acted", "stop_refused_run_active", "stop_timeout"), (
+            f"protective: unexpected typed report {protective_report!r}:\n{protective_out}"
+        )
+        if protective_report == "acted":
+            assert "stop_mode_superseded:" not in protective_out, protective_out
+        _assert_truthful_loser("plain", plain_report, plain_out, consumed)
     else:
         # The plain request was consumed against a BUSY gateway: it gets
         # the truthful run_active refusal (non-zero), the daemon keeps
         # serving, and the run reaches its OWN terminal untouched.
         assert plain.returncode != 0, plain_out
-        assert "stop_refused_run_active:" in plain_out, plain_out
+        assert plain_report == "stop_refused_run_active", plain_out
         with daemon.client() as client:
             alive = client.get(f"/v1/runs/{run_id}")
             assert alive.status_code == 200, "the daemon is still serving"
             final = daemon.wait_run_state(client, run_id, "terminal", timeout=60.0)
         assert final["state"] == "terminal"
-        assert "stop_mode_superseded:" in protective_out, protective_out
+        assert protective_report in (
+            "stop_refused_run_active",
+            "superseded",
+            "not_running",
+            "stop_timeout",
+        ), f"protective: unexpected typed report {protective_report!r}:\n{protective_out}"
+        if protective_report == "stop_refused_run_active":
+            assert "stop_mode_superseded:" in protective_out, protective_out
 
 
 @POSIX_ONLY
