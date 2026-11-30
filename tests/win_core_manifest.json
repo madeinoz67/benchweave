@@ -474,7 +474,7 @@
     },
     "tests/integration/test_run_activation.py": {
       "core": 0,
-      "total": 43
+      "total": 45
     },
     "tests/integration/test_run_path_provider.py": {
       "core": 0,
@@ -974,7 +974,7 @@
     },
     "tests/unit/test_otdp_bridge.py": {
       "core": 0,
-      "total": 151
+      "total": 156
     },
     "tests/unit/test_performance.py": {
       "core": 0,

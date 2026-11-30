@@ -216,6 +216,11 @@ class OTDPBridge:
         self._opened = False
         self._closed = False
         self._failed = False
+        # Only a late/timeout poison (the operation's outcome is unknown,
+        # the protocol stream itself was not lied to) may be reopened for
+        # the protective transition. A protocol-violation poison leaves the
+        # session untrustworthy: it stays unusable (issue #613 row 2).
+        self._poison_cause: str | None = None
         # Gate I5's compiled descriptor input_constraints, lazily cached per
         # action (the documents.py lazy-singleton precedent — compiled once
         # per bridge, on first use).
@@ -283,6 +288,63 @@ class OTDPBridge:
                 self._closed = True
                 self._release_loader()
                 raise
+
+    def recover_for_protection(self, *, deadline_ns: int) -> bool:
+        """Reopen a POISONED session for the protective transition only.
+
+        Returns True when the bridge is usable: either healthy (no
+        recovery needed) or poisoned and successfully reopened. Quiescence
+        is the prior adapter session's ``close`` RETURNING; exclusive
+        ownership is the subsequent ``open`` SUCCEEDING. The expired
+        operation is never replayed -- recovery only reopens. A close or
+        an open that cannot complete within ``deadline_ns`` leaves the
+        bridge poisoned, and the caller keeps its unknown safe state
+        (issue #613 row 2; ADR 0613 addendum task 2).
+        """
+        self._require_sync()
+        with self._lock:
+            if self._opened and not self._closed and not self._failed:
+                return True
+            if not self._failed or self._closed or self._runner is None:
+                return False
+            if self._poison_cause != "timeout":
+                return False
+            try:
+                deadline = deadline_ns / 1_000_000_000
+            except OverflowError:
+                return False
+            if not math.isfinite(deadline) or self._services.monotonic() >= deadline:
+                return False
+            close_context = self._recovery_context(deadline)
+            try:
+                self._run(self._adapter.close(close_context), close_context)
+            except BaseException:
+                return False
+            open_context = self._recovery_context(deadline)
+            try:
+                self._run(
+                    self._adapter.open(
+                        copy.deepcopy(self._descriptor), self._services, open_context
+                    ),
+                    open_context,
+                )
+            except BaseException:
+                with suppress(BaseException):
+                    abort_context = self._recovery_context(deadline)
+                    self._run(self._adapter.close(abort_context), abort_context)
+                return False
+            self._failed = False
+            self._closed = False
+            self._opened = True
+            self._poison_cause = None
+            return True
+
+    def _recovery_context(self, deadline: float) -> _Context:
+        return _Context(
+            str(uuid4()),
+            min(self._services.monotonic() + self._lifecycle_timeout, deadline),
+            self._services,
+        )
 
     def plugin_close(self) -> None:
         self._require_sync()
@@ -443,6 +505,7 @@ class OTDPBridge:
 
                 def poison(exc: BaseException, message: str | None = None) -> OperationResult:
                     self._failed = True
+                    self._poison_cause = "timeout" if isinstance(exc, TimeoutError) else "protocol"
                     return OperationResult.indeterminate(
                         request.operation_id,
                         request.verb,
