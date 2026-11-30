@@ -18,6 +18,7 @@
 	# SDK MINOR bump 0.24.0 -> 0.25.0 the range change forces; the release
 	# tag and publish are the maintainer's.
 	# #395 = the interface 0.1.2 sync (the governed reconciliation corpus),
-	# on top of the merged #646 sync. The pin advance carries the PATCH bump
-	# 0.25.0 -> 0.25.1; the release tag and publish are the maintainer's.
-	pin = b6c76bc2da24ff16c73d2e77824014810fa9ed38
+	# on top of the merged #646 sync. The pin names the sync PR head (the
+	# fixture regen included) and carries the PATCH bump 0.25.0 -> 0.25.1;
+	# the release tag and publish are the maintainer's.
+	pin = d2886aa3db4ea729fe0f89f594a8d00057639a73
