@@ -120,6 +120,7 @@ def test_bundle_carries_one_entry_per_carried_version(tmp_path: Path) -> None:
         ("plugin-ui-class-reference", "0.4.0"),
         ("plugin-ui-class-reference", "0.5.0"),
         ("plugin-ui-class-reference", "0.6.0"),
+        ("plugin-ui-class-reference", "0.7.0"),
         ("plugin-ui-preview", "0.1.1"),
         ("plugin-ui-preview", "0.2.0"),
     }

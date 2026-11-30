@@ -79,7 +79,7 @@ from benchweave.presentation.classref import (
 from benchweave.vendoring import corpus_root
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-FAMILY_DIR = REPO_ROOT / "standards/plugin-ui-class-reference/0.6.0"
+FAMILY_DIR = REPO_ROOT / "standards/plugin-ui-class-reference/0.7.0"
 REFERENCE = FAMILY_DIR / "class-daq.json"
 DESCRIPTOR = REPO_ROOT / "standards/otdp/0.2.4/examples/class-daq.json"
 MOCKUP = REPO_ROOT / "docs/internal/ui-styleguide-mockups/class-daq.html"
@@ -717,11 +717,11 @@ def test_a_profile_flip_selects_nothing() -> None:
     the unwritten slot; on this base the scope HAS its reference (and
     the scope-identity arm above pins the refusal that pairing
     derives), so the flip target rotates with the sweep to the
-    unwritten slot — embedded_controller, the L18 exemplar."""
+    unwritten slot — now ``signal_source``, a class otdp does not declare."""
     from benchweave.presentation.classref import select_references
 
     descriptor = load_document(PARKVIEW_FIXTURE)
-    descriptor["profiles"] = ["otdp.embedded_controller/1.0.0"]
+    descriptor["profiles"] = ["otdp.signal_source/1.0.0"]
     assert select_references(corpus_root(), descriptor) is None
     reference = load_document(REFERENCE)
     verdict, _findings = _acceptance(reference, descriptor, _parkview_trace_units(descriptor))

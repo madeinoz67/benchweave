@@ -13,4 +13,8 @@
 	# composed member declarations, cut at 0d4b44d.
 	# v0.24.0 = the #585 pairing: the deterministic package-dir pick under
 	# src/ (the wheel-metadata order trap), cut at e99965e.
-	pin = v0.24.0
+	# #646 = the classref 0.7.0 sync (the four class references L18-L21 on
+	# otdp 0.2.4). This is a mid-train SHA pin: the sync commit carries the
+	# SDK MINOR bump 0.24.0 -> 0.25.0 the range change forces; the release
+	# tag and publish are the maintainer's.
+	pin = 6b2f0f6bb6754987bcec1e4c4aa5920edb173e9f

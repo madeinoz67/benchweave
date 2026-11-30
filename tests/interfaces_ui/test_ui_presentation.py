@@ -889,7 +889,7 @@ class TestM400ServePath:
         assert "custom: com.meridian.m400.self_cal/1.0.0" in html
         assert (
             "composed: otdp.action.meridian_burst/1.0.0 (validated "
-            "against 0.6.0) supplies 1 declared action(s)" in html
+            "against 0.7.0) supplies 1 declared action(s)" in html
         )
 
     def test_gm2_every_presented_shape_produces_its_line(self, gateway: SimpleNamespace) -> None:
@@ -956,7 +956,7 @@ class TestM400ServePath:
             "pinned document extra-2.json contributed nothing (its "
             "vendor-catalog actions map is empty)",
             "composed: otdp.action.meridian_burst/1.0.0 (validated "
-            "against 0.6.0) supplies 1 declared action(s)",
+            "against 0.7.0) supplies 1 declared action(s)",
         ):
             assert line in html, line
 
@@ -984,10 +984,10 @@ def test_unknown_class_fails_open_to_the_pre_l4_absence_note(
     obligations the descriptor does not create."""
     descriptor = json.loads(_f1_descriptor_raw("f1"))
     descriptor["id"] = "dev.example.scalar"
-    # the unknown-class exemplar ROTATES with the sweep (embedded_controller
-    # is the L18 slot, unwritten — the fail-open arm's fixture must name a
-    # profile that still has no corpus reference)
-    descriptor["profiles"] = ["otdp.embedded_controller/1.0.0"]
+    # the unknown-class exemplar ROTATES with the sweep; signal_source is a
+    # class otdp does not declare — the fail-open arm's fixture must name a
+    # profile that still has no corpus reference
+    descriptor["profiles"] = ["otdp.signal_source/1.0.0"]
     descriptor["channels"] = []
     descriptor["actions"] = {}
     descriptor["contracts"] = []
@@ -1031,7 +1031,7 @@ def _schema_invalid_reference_corpus(tmp_path: Path) -> Path:
 
     probe = tmp_path / "standards"
     shutil.copytree(corpus_root(), probe)
-    relpath = "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+    relpath = "plugin-ui-class-reference/0.7.0/class-logic_analyser.json"
     document = json.loads((probe / relpath).read_bytes())
     del document["slots"]
     raw = json.dumps(document, indent=2).encode()
@@ -1210,7 +1210,7 @@ def _admit_layout_attachment(content: Any, *, layout_pages: list[dict[str, Any]]
         ],
         "extensions": {
             "plugin-ui-class-reference:layout": {
-                "contract_version": "0.6.0",
+                "contract_version": "0.7.0",
                 "pages": layout_pages,
             }
         },
@@ -1960,7 +1960,7 @@ def test_panel_corpus_pin_mismatch_renders_the_honest_note(
     markup = panels.panel_markup(_PANEL_ID, context, corpus_path=corpus_root())
     assert markup is not None
     html = str(markup)
-    assert "0.6.0" in html and "9.9.9" in html
+    assert "0.7.0" in html and "9.9.9" in html
     assert 'data-bw-disabled-reason="no-authority"' not in html
 
 

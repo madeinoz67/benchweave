@@ -137,10 +137,11 @@ def test_policy_block_loads_and_derives_the_served_set() -> None:
             "0.4.0",
             "0.5.0",
             "0.6.0",
+            "0.7.0",
         ),
         "plugin-ui-preview": ("0.1.1", "0.2.0"),
     }
-    assert sum(len(versions) for versions in served.values()) == 21
+    assert sum(len(versions) for versions in served.values()) == 22
 
 
 def test_missing_policy_block_refuses(tmp_path: Path) -> None:

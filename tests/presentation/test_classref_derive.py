@@ -685,13 +685,13 @@ class TestSelection:
         ROTATES with the sweep: dc_psu carried this arm until L11 gave it
         a reference, dmm until L12, oscilloscope until L13,
         function_generator until L14, electronic_load until L15, smu
-        until L16, daq until L17; embedded_controller (the L18 slot,
-        unwritten) carries it now — when L18 lands its reference, the
-        exemplar advances again."""
+        until L16, daq until L17, embedded_controller until L18;
+        signal_source (a class otdp does not declare) carries it now
+        that the sweep leaves no unwritten declared class."""
         descriptor = {
             "otdp_version": "0.2.3",
             "id": "dev.example.scalar",
-            "profiles": ["otdp.embedded_controller/1.0.0"],
+            "profiles": ["otdp.signal_source/1.0.0"],
         }
         assert select_references(corpus_root(), descriptor) is None
 
@@ -700,16 +700,16 @@ class TestSelection:
         without a corpus reference is skipped and the next one applies.
         The skipped profile ROTATES with the sweep: dc_psu until L11,
         dmm until L12, oscilloscope until L13, function_generator until
-        L14, electronic_load until L15, smu until L16, daq until L17;
-        embedded_controller (the L18 slot, unwritten — sorted BEFORE
-        the analyser bytewise as daq was, so the inverted shape
-        carries: the unknown profile leads the sorted order and is
-        skipped, the analyser second applies) carries the skip arm now
-        — and the corpus pairs add their own multi-profile arms below."""
+        L14, electronic_load until L15, smu until L16, daq until L17,
+        embedded_controller until L18; signal_source (a class otdp does
+        not declare — sorted AFTER the analyser bytewise) carries the
+        skip arm now: the analyser applies first, the unresolved profile
+        trails and is skipped — and the corpus pairs add their own
+        multi-profile arms below."""
         descriptor = {
             "otdp_version": "0.2.3",
             "id": "dev.example.multi",
-            "profiles": ["otdp.logic_analyser/1.0.0", "otdp.embedded_controller/1.0.0"],
+            "profiles": ["otdp.logic_analyser/1.0.0", "otdp.signal_source/1.0.0"],
         }
         selected = select_references(corpus_root(), descriptor)
         assert selected is not None and len(selected) == 1
@@ -816,7 +816,7 @@ class TestRefusals:
         from the reference's slots refuses."""
         reference = json.loads(
             (
-                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+                corpus_root() / "plugin-ui-class-reference/0.7.0/class-logic_analyser.json"
             ).read_bytes()
         )
         reference["pages"][0]["binding_slots"].append("ghost-slot")
@@ -1151,7 +1151,7 @@ class TestResidualResolution:
         the plan and the custom channel instead."""
         reference = json.loads(
             (
-                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+                corpus_root() / "plugin-ui-class-reference/0.7.0/class-logic_analyser.json"
             ).read_bytes()
         )
         reference["layouts"].append(
@@ -1307,7 +1307,7 @@ class TestComposedResolution:
         # so it contributes no target, exactly the SDK's shape.
         reference = json.loads(
             (
-                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+                corpus_root() / "plugin-ui-class-reference/0.7.0/class-logic_analyser.json"
             ).read_bytes()
         )
         arm_action = str(reference["slots"]["arm"]["action"])
@@ -1633,7 +1633,7 @@ class TestRefusalSplit:
         SDK's own code), still refusing."""
         reference = json.loads(
             (
-                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+                corpus_root() / "plugin-ui-class-reference/0.7.0/class-logic_analyser.json"
             ).read_bytes()
         )
         reference["profile_id"] = "otdp.meridian_ghost/1.0.0"
@@ -1649,7 +1649,7 @@ class TestRefusalSplit:
         ``classref_unknown_action`` gateway-side."""
         reference = json.loads(
             (
-                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+                corpus_root() / "plugin-ui-class-reference/0.7.0/class-logic_analyser.json"
             ).read_bytes()
         )
         reference["slots"]["abort"]["action"] = "otdp.logic_analyser.ghost/1.0.0"
@@ -1665,7 +1665,7 @@ class TestRefusalSplit:
         sides, never the later check's."""
         first = json.loads(
             (
-                corpus_root() / "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+                corpus_root() / "plugin-ui-class-reference/0.7.0/class-logic_analyser.json"
             ).read_bytes()
         )
         second = json.loads(json.dumps(first))
@@ -1705,7 +1705,7 @@ class TestReferenceIntegrity:
 
     def test_pin_mismatched_reference_refuses_typed_never_silence(self, tmp_path: Path) -> None:
         corpus = self._tampered_corpus(tmp_path)
-        relpath = "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+        relpath = "plugin-ui-class-reference/0.7.0/class-logic_analyser.json"
         tampered = (corpus / relpath).read_bytes() + b"\n"
         (corpus / relpath).write_bytes(tampered)
         descriptor = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
@@ -1714,7 +1714,7 @@ class TestReferenceIntegrity:
 
     def test_malformed_reference_bytes_refuse_typed_never_silence(self, tmp_path: Path) -> None:
         corpus = self._tampered_corpus(tmp_path)
-        relpath = "plugin-ui-class-reference/0.6.0/class-logic_analyser.json"
+        relpath = "plugin-ui-class-reference/0.7.0/class-logic_analyser.json"
         (corpus / relpath).write_bytes(b"{not json")
         self._re_pin(corpus, relpath, b"{not json")
         descriptor = json.loads((FIXTURES / "descriptor-f1.json").read_bytes())
@@ -1753,7 +1753,7 @@ class TestVendorFeaturesCeilingRemoval:
     staging nodes per expressible field plus the button — so the 0.5.0
     per-section children ceiling (16) refused real devices. The measured
     evidence: 8 vendor actions with 2 fields each emit 24 children in one
-    section and were refused ``classref_layout_invalid``; the 0.6.0 family
+    section and were refused ``classref_layout_invalid``; the 0.7.0 family
     removes the ceiling (density is a renderer concern, never a
     validation one). Invented vendor throughout — fixture vocabulary
     only, never a real product."""
