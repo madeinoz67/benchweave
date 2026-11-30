@@ -15,6 +15,7 @@
 	# src/ (the wheel-metadata order trap), cut at e99965e.
 	# #646 = the classref 0.7.0 sync (the four class references L18-L21 on
 	# otdp 0.2.4). This is a mid-train SHA pin: the sync commit carries the
-	# SDK MINOR bump 0.24.0 -> 0.25.0 the range change forces; the release
-	# tag and publish are the maintainer's.
-	pin = 6b2f0f6bb6754987bcec1e4c4aa5920edb173e9f
+	# SDK bump 0.24.0 -> 0.25.1 (the range change's MINOR, then the PATCH
+	# for the owner-sanctioned pre-release 0.7.0 re-mint); the release tag
+	# and publish are the maintainer's.
+	pin = 212bdfe67e7f3f75d08a5c4ef62771ea7ea502ed

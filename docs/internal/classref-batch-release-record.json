@@ -53,9 +53,17 @@
   },
   "sdk_sync": {
     "status": "lands with this PR stack",
-    "detail": "The SDK vendors plugin-ui-class-reference 0.7.0 in the same stack (benchweave-sdk PR, the range change to >=0.1.0,<0.8.0 and the 0.24.0 -> 0.25.0 MINOR SDK bump). The gateway pointer names that SDK commit. The SDK release tag and the publish remain the maintainer's."
+    "detail": "The SDK vendors plugin-ui-class-reference 0.7.0 in the same stack (benchweave-sdk PR, the range change to >=0.1.0,<0.8.0 and the 0.24.0 -> 0.25.1 SDK bump; the patch moved 0.25.0 -> 0.25.1 for the pre-release re-mint below). The gateway pointer names that SDK commit. The SDK release tag and the publish remain the maintainer's."
   },
   "exceptions": [
+    {
+      "member": "switch_matrix correction within 0.7.0 (pre-release re-mint)",
+      "rule": "tool governance: pre-release amendment of an unmerged, unreleased standard's bytes",
+      "condition": "STD-2 refuses same-version content changes outright; no sanctioned pre-release amendment flow exists",
+      "reason": "L4 gate defect found pre-merge; no sanctioned amendment flow exists (STD-2; owner-sanctioned one-off re-mint, item 140 2026-11-30)",
+      "owner": "the owner",
+      "status": "sanctioned"
+    },
     {
       "member": "embedded_controller",
       "slot": "L18",
