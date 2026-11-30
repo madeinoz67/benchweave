@@ -8,6 +8,8 @@ happens to sit under the simulator plugins root, are structurally excluded.
 
 Acceptance F2: pointing ``_load_sim_plugin`` at a package-sourced module
 fails the guard; a registered sim fixture loads.
+
+author: Stephen Eaton
 """
 
 from __future__ import annotations

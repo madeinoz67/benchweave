@@ -22,6 +22,8 @@ duplicated posture re-checks (``resolver.py``, ``Resolver.__init__``).
 The environment wiring — ``BENCHWEAVE_ENV=production`` puts the gateway's
 session resolver in production posture — is pinned with the other
 entry-point wiring in ``tests/cli/test_trust_provisioning_env.py``.
+
+author: Stephen Eaton
 """
 
 from __future__ import annotations

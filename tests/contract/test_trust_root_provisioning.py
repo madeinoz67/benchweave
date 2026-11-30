@@ -28,6 +28,8 @@ Every key here is generated at run time and every document is signed at
 run time, so nothing depends on the uncommitted fixture private keys and
 nothing skips. The fingerprint a test expects is computed here with its
 own ``cryptography`` call — never through the module under test.
+
+author: Stephen Eaton
 """
 
 from __future__ import annotations

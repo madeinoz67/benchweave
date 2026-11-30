@@ -16,6 +16,8 @@ ACCEPTED and recorded explicitly for plugin-originated outbound traffic.
 Acceptance F7: the record names the affected traffic, the accepted risk,
 the allowlist owner and the discovery input. KILL: the standing rationale
 left unqualified.
+
+author: Stephen Eaton
 """
 
 from __future__ import annotations

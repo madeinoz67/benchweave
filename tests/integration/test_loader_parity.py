@@ -11,6 +11,8 @@ the ``publish_dev.py`` → dev origin → ``load_plugin`` loop) still loads.
 
 Acceptance F1: a published fixture package through ``load_plugin`` refuses
 ``legacy_leg_refuses_published``; the dev-loop control stays green.
+
+author: Stephen Eaton
 """
 
 from __future__ import annotations

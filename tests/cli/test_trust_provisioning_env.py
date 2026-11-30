@@ -19,6 +19,8 @@ disarming, that a refused root refuses the boot with a handled message
 before the store opens (the production secret refusal's posture), where the
 sequence floor lands, and that both keys may come from the serve env file
 (obligation 29).
+
+author: Stephen Eaton
 """
 
 from __future__ import annotations

@@ -15,6 +15,8 @@ record: the load profile, the budget and the sample count.
 Timed family: real wall-clock measurement with wide margins (a sub-ms
 adapter against a seconds-scale budget; a 300 ms block against a 50 ms
 budget), so it belongs in the serialized timing lane.
+
+author: Stephen Eaton
 """
 
 from __future__ import annotations

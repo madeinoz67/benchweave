@@ -22,6 +22,8 @@ whose expected answer depends on the platform are therefore marked
 ``wincore`` and ride the Windows evidence lane, with the expectation
 derived from the identity and the platform rather than restated from the
 probe.
+
+author: Stephen Eaton
 """
 
 from __future__ import annotations
