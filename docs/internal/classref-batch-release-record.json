@@ -1,0 +1,100 @@
+{
+  "record_version": 1,
+  "kind": "class-reference-batch-release",
+  "issue": "madeinoz67/benchweave#646",
+  "batch": {
+    "boundary": [
+      "L18",
+      "L19",
+      "L20",
+      "L21"
+    ],
+    "members": [
+      {
+        "slot": "L18",
+        "slug": "embedded_controller",
+        "declaring_standard": "otdp 0.2.4",
+        "covering_standard": "plugin-ui-class-reference 0.7.0",
+        "baseline_standard": "plugin-ui-class-reference 0.6.0"
+      },
+      {
+        "slot": "L19",
+        "slug": "switch_matrix",
+        "declaring_standard": "otdp 0.2.4",
+        "covering_standard": "plugin-ui-class-reference 0.7.0",
+        "baseline_standard": "plugin-ui-class-reference 0.6.0"
+      },
+      {
+        "slot": "L20",
+        "slug": "spectrum_analyser",
+        "declaring_standard": "otdp 0.2.4",
+        "covering_standard": "plugin-ui-class-reference 0.7.0",
+        "baseline_standard": "plugin-ui-class-reference 0.6.0"
+      },
+      {
+        "slot": "L21",
+        "slug": "vna",
+        "declaring_standard": "otdp 0.2.4",
+        "covering_standard": "plugin-ui-class-reference 0.7.0",
+        "baseline_standard": "plugin-ui-class-reference 0.6.0"
+      }
+    ]
+  },
+  "target_versions": {
+    "release": "plugin-ui-class-reference 0.7.0",
+    "declaring_standard": "otdp 0.2.4",
+    "covering_standard": "plugin-ui-class-reference 0.7.0",
+    "baseline_standard": "plugin-ui-class-reference 0.6.0"
+  },
+  "promotion": {
+    "target": "plugin-ui-class-reference 0.7.0",
+    "status": "recorded, not cut",
+    "owner": "human (the standards coordinator)"
+  },
+  "sdk_sync": {
+    "status": "lands with this PR stack",
+    "detail": "The SDK vendors plugin-ui-class-reference 0.7.0 in the same stack (benchweave-sdk PR, the range change to >=0.1.0,<0.8.0 and the 0.24.0 -> 0.25.0 MINOR SDK bump). The gateway pointer names that SDK commit. The SDK release tag and the publish remain the maintainer's."
+  },
+  "exceptions": [
+    {
+      "member": "embedded_controller",
+      "slot": "L18",
+      "rule": "BP-0014@2.1.0 rule 5",
+      "condition": "the stale-row condition: a ledger row for a gap the invariant no longer finds must fail the gate",
+      "obeyed": false,
+      "reason": "GOVERNANCE G-6 and the design record of 2026-11-24 (.claude/deep-review/2026-11-24-classref-coverage-gate-design.md) rule the sweep plan APPEND-ONLY: the corpus wins for a slug both carry, so a landed class keeps its row. The stale-row arm was built, executed and removed in PR #645 for this reason, and it is not re-added without a standards-coordinator decision.",
+      "owner": "standards coordinator",
+      "status": "open"
+    },
+    {
+      "member": "switch_matrix",
+      "slot": "L19",
+      "rule": "BP-0014@2.1.0 rule 5",
+      "condition": "the stale-row condition: a ledger row for a gap the invariant no longer finds must fail the gate",
+      "obeyed": false,
+      "reason": "GOVERNANCE G-6 and the design record of 2026-11-24 (.claude/deep-review/2026-11-24-classref-coverage-gate-design.md) rule the sweep plan APPEND-ONLY: the corpus wins for a slug both carry, so a landed class keeps its row. The stale-row arm was built, executed and removed in PR #645 for this reason, and it is not re-added without a standards-coordinator decision.",
+      "owner": "standards coordinator",
+      "status": "open"
+    },
+    {
+      "member": "spectrum_analyser",
+      "slot": "L20",
+      "rule": "BP-0014@2.1.0 rule 5",
+      "condition": "the stale-row condition: a ledger row for a gap the invariant no longer finds must fail the gate",
+      "obeyed": false,
+      "reason": "GOVERNANCE G-6 and the design record of 2026-11-24 (.claude/deep-review/2026-11-24-classref-coverage-gate-design.md) rule the sweep plan APPEND-ONLY: the corpus wins for a slug both carry, so a landed class keeps its row. The stale-row arm was built, executed and removed in PR #645 for this reason, and it is not re-added without a standards-coordinator decision.",
+      "owner": "standards coordinator",
+      "status": "open"
+    },
+    {
+      "member": "vna",
+      "slot": "L21",
+      "rule": "BP-0014@2.1.0 rule 5",
+      "condition": "the stale-row condition: a ledger row for a gap the invariant no longer finds must fail the gate",
+      "obeyed": false,
+      "reason": "GOVERNANCE G-6 and the design record of 2026-11-24 (.claude/deep-review/2026-11-24-classref-coverage-gate-design.md) rule the sweep plan APPEND-ONLY: the corpus wins for a slug both carry, so a landed class keeps its row. The stale-row arm was built, executed and removed in PR #645 for this reason, and it is not re-added without a standards-coordinator decision.",
+      "owner": "standards coordinator",
+      "status": "open"
+    }
+  ]
+}

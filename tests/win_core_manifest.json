@@ -566,7 +566,7 @@
     },
     "tests/presentation/test_classref_derive.py": {
       "core": 0,
-      "total": 70
+      "total": 73
     },
     "tests/presentation/test_classref_member_disclosures.py": {
       "core": 0,
@@ -838,7 +838,7 @@
     },
     "tests/ui_html/test_styleguide_mockup.py": {
       "core": 0,
-      "total": 35
+      "total": 47
     },
     "tests/ui_html/test_templates_packaged.py": {
       "core": 0,

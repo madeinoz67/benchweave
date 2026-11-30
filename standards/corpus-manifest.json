@@ -1866,6 +1866,86 @@
       "path": "plugin-ui-class-reference/0.6.0/composed-member-declaration.schema.json",
       "source": "standards/plugin-ui-class-reference/0.5.0/composed-member-declaration.schema.json",
       "sha256": "769c6e065c151611d59dd5e5d462ae0e492634bd8ba0cc4562ca8459fcc61840"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-daq.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/class-daq.json",
+      "sha256": "514e088af01ce38e31856fb1a18c4028f5cb274a304598a6c3c6371652fdafff"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-dc_psu.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/class-dc_psu.json",
+      "sha256": "175d1170252322261eeb671d3e7c052b56876c035b717f120c705fb1969f6b20"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-dmm.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/class-dmm.json",
+      "sha256": "77c028882cac7f018c1263bdc2c299c4b6ee57bb613b6b8a9d74740b6c93f9ff"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-electronic_load.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/class-electronic_load.json",
+      "sha256": "bc458721cbfe4f679c478300ab2267d12210c35573c59f9eb8eb01a51cee2ebf"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-embedded_controller.json",
+      "source": "standards/plugin-ui-class-reference/0.7.0/class-embedded_controller.json",
+      "sha256": "419f7ec93046889ef6cbd73c9564a9e6e5408d1d9b16f187acf3f8acaf5656a4"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-function_generator.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/class-function_generator.json",
+      "sha256": "c1b750bde7226facddff08b76e65213e645bfbf17b4a131821d8c2f4b5bd353a"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-logic_analyser.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/class-logic_analyser.json",
+      "sha256": "7348b38f8fa31eeec3ceda47851f1f324af0b464f148a25c44dee78a3f805958"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-oscilloscope.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/class-oscilloscope.json",
+      "sha256": "9fcd925db5650015853996188b583e6dd2b4707b94ed11cab6d47711284c5288"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-reference.schema.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/class-reference.schema.json",
+      "sha256": "1779029b69443fa4316b5cc8325939837eb2b4e3c8ac0c552314dc42fbf588bb"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-smu.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/class-smu.json",
+      "sha256": "58db5fca424e0eca48af99832bc16dc7890dd96f4f6c5fa38cc8093207c38931"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-spectrum_analyser.json",
+      "source": "standards/plugin-ui-class-reference/0.7.0/class-spectrum_analyser.json",
+      "sha256": "670332fd4aad8c41edd136ad45acb554e25aaf660f5a3fb9f5e01932b0df2217"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-switch_matrix.json",
+      "source": "standards/plugin-ui-class-reference/0.7.0/class-switch_matrix.json",
+      "sha256": "01913acdb385bc35cbdef49b654dd66123dac1ba09316ba97e1099261b74efb6"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/class-vna.json",
+      "source": "standards/plugin-ui-class-reference/0.7.0/class-vna.json",
+      "sha256": "6b7067ac721b8ed0f7a7c5f2ff755b757dea37b2109200da6c83983dc4e8ba22"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/composed-action-class.schema.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/composed-action-class.schema.json",
+      "sha256": "7cb640dd6d86c44d84775dd3c1abdb52a2f99fbb108b815cfa7eb22b3f06ec42"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/composed-member-declaration.schema.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/composed-member-declaration.schema.json",
+      "sha256": "8854972cfc171de5f88fb2f89b28ab554708450053910d5a07d805fc081383c1"
+    },
+    {
+      "path": "plugin-ui-class-reference/0.7.0/layout.schema.json",
+      "source": "standards/plugin-ui-class-reference/0.6.0/layout.schema.json",
+      "sha256": "8014c53733b736447a7b240712fc9e2df9f93925e232a1ce1f1593f7c855b93e"
     }
   ]
 }
