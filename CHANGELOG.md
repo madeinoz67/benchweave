@@ -318,6 +318,7 @@ All notable changes to this project will be documented in this file.
 - Publish the interface 0.1.2 reconciliation corpus (#395) (#693)
 - Add per-bench change enumeration and migration v9 (#696) (#697)
 - Inhibit control on unreconciled changes with crash recovery (#696) (#700)
+- Execution posture and trust hardening, slice 6 (#228) (#699)
 
 ### GW-1
 
