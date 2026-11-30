@@ -88,6 +88,9 @@ _SIM_PLUGINS: tuple[tuple[str, str], ...] = (
     ("psu", "sim_psu"),
     ("controller", "sim_controller"),
 )
+#: The sim lane's whole reachable set: the registered module names, derived
+#: from the map above so the two can never disagree. CR-44 (issue #228).
+_SIM_FIXTURE_MODULES: frozenset[str] = frozenset(module for _, module in _SIM_PLUGINS)
 
 #: Bench-stream evidence reason on the recovery ``run_changed`` (Task 11
 #: wiring). D4 (interface-errata slice): the reason rides the gateway log;
@@ -136,8 +139,32 @@ class WriteGate:
         self._lock.release()
 
 
+class SimFixtureRejected(ValueError):
+    """The sim lane refused; ``reason`` names the refusing rule (CR-44)."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
 def _load_sim_plugin(name: str) -> ModuleType:
-    """The sim plugin module, mirroring the integration tests' loader."""
+    """A REGISTERED in-tree sim fixture module, by exact name — nothing else.
+
+    CR-44 (issue #228): this lane is bare importlib with no verification,
+    so it is structurally limited to the fixed in-tree fixture map
+    (``_SIM_PLUGINS``). An unregistered name refuses ``sim_fixture_unregistered``
+    BEFORE any path is built or any import machinery runs, so a registry
+    package's extracted module, another in-tree plugin, or a case/path
+    variant of a registered name can never ride this lane — a registry
+    package executes only through the OTDP loader
+    (``registry/otdp_loading.load_otdp_plugin``) or the dev-lineage legacy
+    leg. A registered name whose file is missing is a broken tree and raises
+    ``FileNotFoundError`` as before — the two outcomes stay distinguishable.
+    This is execution posture, not admission semantics (CR-13 held, Q12):
+    what admission verifies is unchanged.
+    """
+    if name not in _SIM_FIXTURE_MODULES:
+        raise SimFixtureRejected("sim_fixture_unregistered")
     path = sim_plugins_root() / name / "src" / f"benchweave_{name}" / "plugin.py"
     if not path.is_file():
         raise FileNotFoundError(f"sim plugin file missing: {path}")

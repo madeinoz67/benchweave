@@ -1028,6 +1028,10 @@
       "core": 0,
       "total": 16
     },
+    "tests/unit/test_sim_lane_guard.py": {
+      "core": 0,
+      "total": 14
+    },
     "tests/unit/test_store_busy_window.py": {
       "core": 0,
       "total": 8
