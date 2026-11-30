@@ -145,7 +145,7 @@ def test_d13_events_cursor_read_is_served_by_the_migration_index(
     an index that exists but is not used fails this pin."""
     store = Store.open(tmp_path / "hygiene.db")
     try:
-        assert store.schema_version() == MIGRATIONS[-1].version == 8
+        assert store.schema_version() == MIGRATIONS[-1].version == 9
         plans = store.connection.execute(
             "EXPLAIN QUERY PLAN " + _CURSOR_READ_SQL, ("bench.sim-bench", 0, 100)
         ).fetchall()
@@ -365,7 +365,7 @@ def test_v5_capture_staging_tables_and_the_sweep_serving_index(
     this pin, exactly like the v4 events pin)."""
     store = Store.open(tmp_path / "v5.db")
     try:
-        assert store.schema_version() == 8
+        assert store.schema_version() == 9
         assert _table_columns(store, "capture_staging") == [
             "capture_id",
             "context_key",
@@ -400,7 +400,7 @@ def test_v5_upgrade_from_a_v4_database(tmp_path: Path) -> None:
     _apply_subset(tmp_path, 4)
     store = Store.open(tmp_path / "upgrade.db")
     try:
-        assert store.schema_version() == 8
+        assert store.schema_version() == 9
         assert _table_columns(store, "capture_staging"), "v5 tables must exist"
     finally:
         store.close()
@@ -491,7 +491,7 @@ def test_v7_archive_columns_land_additive_on_fresh_and_upgrading_stores(
     a store left at v6 by an older gateway upgrades in place."""
     store = Store.open(tmp_path / "v7.db")
     try:
-        assert store.schema_version() == MIGRATIONS[-1].version == 8
+        assert store.schema_version() == MIGRATIONS[-1].version == 9
         columns = _table_columns(store, "dispositions")
         assert columns[-4:] == _V7_ARCHIVE_COLUMNS
         assert len(columns) == 25, (
@@ -524,7 +524,7 @@ def test_v7_archive_columns_land_additive_on_fresh_and_upgrading_stores(
     _apply_subset(tmp_path, 6)  # a store left at v6 by an older gateway
     upgraded = Store.open(tmp_path / "upgrade.db")
     try:
-        assert upgraded.schema_version() == 8
+        assert upgraded.schema_version() == 9
         assert _table_columns(upgraded, "dispositions")[-4:] == _V7_ARCHIVE_COLUMNS
     finally:
         upgraded.close()
@@ -541,7 +541,7 @@ def test_v8_device_acknowledgement_column_adds_and_upgrades(tmp_path: Path) -> N
     left at v7 by an older gateway upgrades in place."""
     store = Store.open(tmp_path / "v8.db")
     try:
-        assert store.schema_version() == MIGRATIONS[-1].version == 8
+        assert store.schema_version() == MIGRATIONS[-1].version == 9
         assert _table_columns(store, "devices")[-1] == "acknowledgement_json", (
             "v8 adds exactly the one column, appended last"
         )
@@ -563,7 +563,79 @@ def test_v8_device_acknowledgement_column_adds_and_upgrades(tmp_path: Path) -> N
     _apply_subset(tmp_path, 7)  # a store left at v7 by an older gateway
     upgraded = Store.open(tmp_path / "upgrade.db")
     try:
-        assert upgraded.schema_version() == 8
+        assert upgraded.schema_version() == 9
         assert _table_columns(upgraded, "devices")[-1] == "acknowledgement_json"
     finally:
         upgraded.close()
+
+
+# --- #696 wave 1: v9 change reconciliation table and serving index ----------------
+
+_V9_RECONCILIATION_COLUMNS = [
+    "change_id",
+    "request_key",
+    "body_sha256",
+    "reason",
+    "evidence_ref_json",
+    "reconciled_by",
+    "approver_principal",
+    "reconciled_at",
+]
+
+#: The per-bench enumeration a run/apply gate rides: filter one bench and
+#: its unresolved states, in the authoritative (created_at, change_id) order.
+_LIST_CHANGES_SQL = (
+    "SELECT change_id FROM changes WHERE bench_id = ? AND state IN (?, ?)"
+    " ORDER BY created_at, change_id"
+)
+
+
+def test_v9_change_reconciliation_table_and_index_land_on_fresh_and_upgrading_stores(
+    tmp_path: Path,
+) -> None:
+    """Issue #696 wave 1's migration v9: the append-only reconciliation
+    relation plus the per-bench serving index. A v8 store upgrades in
+    place and keeps its change rows enumerable."""
+    import sqlite3
+
+    store = Store.open(tmp_path / "v9.db")
+    try:
+        assert store.schema_version() == MIGRATIONS[-1].version == 9
+        assert _table_columns(store, "change_reconciliations") == _V9_RECONCILIATION_COLUMNS
+        indexes = {str(row[1]) for row in store.connection.execute("PRAGMA index_list(changes)")}
+        assert "idx_changes_bench_state_created" in indexes
+    finally:
+        store.close()
+
+    _apply_subset(tmp_path, 8)  # a store left at v8 by an older gateway
+    connection = sqlite3.connect(str(tmp_path / "upgrade.db"), isolation_level=None)
+    connection.execute(
+        "INSERT INTO changes (change_id, bench_id, kind, target_ref_json,"
+        " expected_generation, reason, state, reasons_json, created_at, updated_at)"
+        " VALUES ('chg-v8', 'bench-v8', 'trip_reset', '{}', 1, 'r', 'failed',"
+        " '[\"trip\"]', '2026-09-29T00:00:00Z', '2026-09-29T00:00:00Z')"
+    )
+    connection.close()
+    upgraded = Store.open(tmp_path / "upgrade.db")
+    try:
+        assert upgraded.schema_version() == 9
+        assert _table_columns(upgraded, "change_reconciliations") == _V9_RECONCILIATION_COLUMNS
+        assert [c["change_id"] for c in upgraded.list_changes("bench-v8")] == ["chg-v8"]
+    finally:
+        upgraded.close()
+
+
+def test_v9_list_changes_is_served_by_the_migration_index(tmp_path: Path) -> None:
+    """The falsifier is the plan itself: the per-bench enumeration must use
+    ``idx_changes_bench_state_created``, never SCAN the table — an index
+    that exists but is not used fails this pin."""
+    store = Store.open(tmp_path / "v9-index.db")
+    try:
+        plans = store.connection.execute(
+            "EXPLAIN QUERY PLAN " + _LIST_CHANGES_SQL, ("bench-1", "failed", "unknown")
+        ).fetchall()
+        detail = " | ".join(str(row[3]) for row in plans)
+        assert "idx_changes_bench_state_created" in detail, detail
+        assert "SCAN changes" not in detail, detail
+    finally:
+        store.close()

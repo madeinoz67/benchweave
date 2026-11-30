@@ -205,6 +205,7 @@ _TABLES = {
     "capture_chunks",
     "disposition_invocations",
     "dispositions",
+    "change_reconciliations",
 }
 
 
@@ -321,8 +322,8 @@ def test_fw4a_interior_migration_hole_refuses_typed_and_writes_nothing(
     conn.commit()
     conn.close()
     before = _snapshot(data_dir)
-    # v8 made eight migration rows; deleting the middle v4 leaves seven.
-    assert before["schema_migrations"][0] == 7, "fixture: the v4 row is gone"
+    # v9 made nine migration rows; deleting the middle v4 leaves eight.
+    assert before["schema_migrations"][0] == 8, "fixture: the v4 row is gone"
     result = CliRunner().invoke(
         cli, ["retention", "--data-dir", str(data_dir), "--max-dataset-bytes", "10000"]
     )

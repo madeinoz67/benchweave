@@ -15,6 +15,7 @@ from .v5_capture_staging import STATEMENTS as V5_STATEMENTS
 from .v6_dispositions import STATEMENTS as V6_STATEMENTS
 from .v7_archive_tier import STATEMENTS as V7_STATEMENTS
 from .v8_device_acknowledgements import STATEMENTS as V8_STATEMENTS
+from .v9_change_reconciliation import STATEMENTS as V9_STATEMENTS
 
 MIGRATIONS: tuple[Migration, ...] = (
     V1_INITIAL,
@@ -25,6 +26,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     Migration(version=6, statements=V6_STATEMENTS),
     Migration(version=7, statements=V7_STATEMENTS),
     Migration(version=8, statements=V8_STATEMENTS),
+    Migration(version=9, statements=V9_STATEMENTS),
 )
 
 __all__ = ["MIGRATIONS", "Migration"]

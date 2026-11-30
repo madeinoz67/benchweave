@@ -34,6 +34,13 @@ DEFAULT_BUSY_TIMEOUT_MS = 5000
 #: patience. Refused at open (lane-1 F2, final fold).
 _BUSY_TIMEOUT_MS_MAX = 2**31 - 1
 
+#: The change projection every change read returns (``get_change`` and the
+#: per-bench enumeration), so a column added to one read is added to both.
+_CHANGE_SELECT = (
+    "SELECT change_id, bench_id, kind, target_ref_json, expected_generation,"
+    " reason, state, reasons_json, created_at, updated_at FROM changes"
+)
+
 
 class Duplicate(Exception):
     """Idempotent replay: same key, same body, already accepted."""
@@ -910,15 +917,9 @@ class Store:
             raise
         self._conn.execute("COMMIT")
 
-    def get_change(self, change_id: str) -> dict[str, Any] | None:
-        """The change record (reasons decoded), or None when unknown."""
-        row = self._conn.execute(
-            "SELECT change_id, bench_id, kind, target_ref_json, expected_generation, reason,"
-            " state, reasons_json, created_at, updated_at FROM changes WHERE change_id = ?",
-            (change_id,),
-        ).fetchone()
-        if row is None:
-            return None
+    def _change_from_row(self, row: tuple[Any, ...]) -> dict[str, Any]:
+        """The change projection both change reads share, so a field added
+        to one is added to the other by construction."""
         return {
             "change_id": row[0],
             "bench_id": row[1],
@@ -931,6 +932,42 @@ class Store:
             "created_at": row[8],
             "updated_at": row[9],
         }
+
+    def get_change(self, change_id: str) -> dict[str, Any] | None:
+        """The change record (reasons decoded), or None when unknown."""
+        row = self._conn.execute(_CHANGE_SELECT + " WHERE change_id = ?", (change_id,)).fetchone()
+        if row is None:
+            return None
+        return self._change_from_row(row)
+
+    def list_changes(
+        self,
+        bench_id: str,
+        *,
+        states: tuple[str, ...] | None = None,
+    ) -> list[dict[str, Any]]:
+        """Every admin change filed against ``bench_id``, oldest first.
+
+        ``states`` filters by the four-state vocabulary; ``None`` returns
+        every state, and an empty tuple returns no rows (the gate's
+        question "which records are unresolved?" has an empty answer when
+        it names no state). Rows are ordered by the authoritative
+        ``(created_at, change_id)`` — the order the seam gate names its
+        oldest blocker in — and served by
+        ``idx_changes_bench_state_created`` (migration v9)."""
+        if states is not None and not states:
+            return []
+        order = " ORDER BY created_at, change_id"
+        params: list[Any] = [bench_id]
+        if states is None:
+            sql = _CHANGE_SELECT + " WHERE bench_id = ?" + order
+        else:
+            # Only the `?` run is interpolated; every value is a bound
+            # parameter, so the query text has no caller-controlled bytes.
+            placeholders = ", ".join("?" * len(states))
+            sql = _CHANGE_SELECT + f" WHERE bench_id = ? AND state IN ({placeholders})" + order
+            params.extend(states)
+        return [self._change_from_row(row) for row in self._conn.execute(sql, params).fetchall()]
 
     def set_change_state(
         self,
