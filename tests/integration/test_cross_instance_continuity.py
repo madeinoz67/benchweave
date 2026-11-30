@@ -2632,15 +2632,22 @@ def test_forced_loose_perturbation_survives_a_post_pace_discard(
     discarded: list[int] = []
 
     def discard_after_pace(*args: Any, **kwargs: Any) -> dict[str, Any]:
-        outcome = original_once(*args, **kwargs)
         logical, attempt = divmod(int(kwargs["trial_index"]), 10)
-        if attempt == 0 and logical in (3, 53):
-            discarded.append(logical)
-            raise TrialInfrastructureError(
-                "injected post-pace discard at ladder position 2",
-                site="drain-cap",
-            )
-        return outcome
+        if attempt != 0 or logical not in (3, 53):
+            return original_once(*args, **kwargs)
+        # Run the target slot's FIRST attempt so it paces (and, when the host
+        # is quiet, completes), then force the infrastructure retry. A
+        # natural infrastructure retry landing on this same first attempt is
+        # absorbed into the SAME discard — either way the slot's first
+        # attempt is discarded and the retry must reproduce the factor; a
+        # non-infrastructure failure still propagates and reds the test.
+        with suppress(TrialInfrastructureError):
+            original_once(*args, **kwargs)
+        discarded.append(logical)
+        raise TrialInfrastructureError(
+            "injected post-pace discard at ladder position 2",
+            site="drain-cap",
+        )
 
     monkeypatch.setitem(globals(), "_run_trial_once", discard_after_pace)
     saved_cells = dict(_TRIAL_CELLS)
