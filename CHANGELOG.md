@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### ADR
+
+- Inhibit control on unresolved changes (#395) (#689)
+
 ### ARM-2d
 
 - The selection sense is open — a minted-but-unadmitted id is honored (#608)
