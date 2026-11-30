@@ -309,6 +309,7 @@ All notable changes to this project will be documented in this file.
 - Gate class-reference coverage for every declared otdp class
 - Evidence-gated Rigol DHO-924S plugin project (#92) (#666)
 - Scripted verification skill for the gateway (#683)
+- Plugin-ui-class-reference 0.7.0 — the L18-L21 class references (#691)
 
 ### GW-1
 
