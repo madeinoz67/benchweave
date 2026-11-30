@@ -662,6 +662,22 @@ and remain the reviewer's job.
     and the publishing guide's Response reach bullet (Honest boundaries) —
     and REG-5b in `docs/internal/invariants.md` states the bound itself
     with the same reachable/offline halves (PR #391 R5).
+    Slice 6 of the registry train (issue #228) added the trust-root
+    channel to this lane's surfaces: the gateway CONSUMES a signed
+    fingerprint list (`<registry>/trust-roots.json` and its detached
+    Ed25519 signature `trust-roots.sig`, beside the index) through
+    `registry/trust.py`. The registry repository is to PUBLISH it and to
+    RATIFY the format; at this revision it publishes none, so the format is
+    the gateway's consumer contract awaiting agreement — the ADR
+    `docs/adr/0001-contributor-execution-and-trust-cutover.md` requires
+    that agreement before the cutover. Three surfaces move together when a
+    refusal is added: the reason literal in `registry/trust.py`, the
+    operator's refusal table in `docs/operator-guide.md` §12, and the
+    module docstring's reason list — the first two are pinned equal, both
+    directions, by `tests/cli/test_trust_provisioning_env.py`. The two
+    environment keys (`BENCHWEAVE_TRUST_VERIFIER`,
+    `BENCHWEAVE_TRUST_MINIMUM_SEQUENCE`) are serve-path reads and sit on
+    the env-file allowlist (obligation 29).
 
 28. **A release-machinery change, any line** (issue #380; the family
     umbrella `docs/internal/release-process-family.md` is also the

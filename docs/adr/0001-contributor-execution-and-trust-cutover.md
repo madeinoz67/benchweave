@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Issue:** #228
 - **Deciders:** Architect proposed the staged approach. The repository owner approved publishing the ADR.
-- **Acceptance dependency:** #647 remains open and gates final Slice 6 acceptance.
+- **Acceptance dependency:** #647 remains open and gates final Slice 6 acceptance. Satisfied: #647 closed as completed on 2026-11-30 (see Reconciliation).
 
 ## Context
 
@@ -48,3 +48,57 @@ Keep CR-13 admission semantics and registry standard bytes stable. Preserve entr
 Stage signed metadata and independently provision the verifier before requiring the new policy in production. Rehearse with controlled fixtures and confirm positive and negative acceptance cases before cutover. Keep execution restrictions staged independently. After cutover, recover trust through a newly authenticated forward update that preserves retirements and revocations. If current authenticated policy cannot be restored, suspend affected origin use pending recovery.
 
 Track all eight acceptance checks in implementation review. Keep final acceptance open until #647 records the Q19 re-issue and verdict, then reconcile any resulting requirements with this ADR.
+
+## Reconciliation (2026-11-30, Slice 6 build)
+
+The final paragraph above holds final acceptance open until #647 records the
+Q19 re-issue and its verdict, then asks for any resulting requirement to be
+reconciled here. That is done below. The Decision, the task table and the
+stability boundaries are unchanged.
+
+**The gate is satisfied.** #647 closed as completed on 2026-11-30 at
+01:09:19Z. The truncated threat-catalogue entry is re-issued in full in the
+design record (PR #662), and the refute verdict is approve (G6, both
+reviews consistent). Slice 6 acceptance is no longer gated by it.
+
+**What the re-issued entry requires of this ADR: nothing new.** The entry
+is an M6 status-gate variant at the run-build status consult. A superseded
+release status can be replayed across a gateway restart, because the
+consult's sequence floor is session-scoped and only the admission floor
+persists. The entry states its relation to this ADR directly: Slice 6's
+trust-root hardening (CR-40, CR-41) strengthens status authenticity and
+does not change the floor's persistence scope. That holds in what was
+built. `registry/trust.py` decides which key is trusted at provisioning. It
+does not touch `device_closures.py`, the consult, or any persisted
+sequence floor. No task in the table above gains a requirement from the
+entry.
+
+**The residual the entry names stays open, and Slice 6 does not close it.**
+A restarted gateway is reachable and accepts the replay of an unexpired
+superseded status. This is design work on the consult's floor, not part of
+Slice 6. The candidate controls are named in the entry.
+
+**Two findings the build made against this ADR's premises.**
+
+- *The metadata contract was not agreed with both repositories before T1.*
+  The ADR requires that agreement first. At build time the registry
+  repository carries no fingerprint-list format, no schema and no tooling,
+  and its origin root is not minted. There was no counterpart to agree
+  with. T1 and T2 are therefore implemented as the gateway's consumer
+  contract (`registry/trust.py`), and the format awaits ratification in the
+  registry repository. This is an open item before the cutover, not a
+  closed one.
+- *E5's "historical records retain their disclosed evidence" has no
+  subject.* The design record's deferral D11 says Slice 1 made the
+  responsiveness field optional in the records schema and that the dogfooded
+  entry discloses "not yet mechanized". Neither is in the registry
+  repository at build time. The gateway-side record requires the
+  measurement for a `pass`
+  (`src/benchweave/qualification.py`). Adding the field to the registry's
+  records schema is a follow-on there.
+
+**Not attempted here, by the Decision's own staging.** The production
+cutover: minting the verifier and origin keys, publishing the list,
+provisioning the verifier on gateway hosts, assigning the accountable
+operators, and requiring the policy in production. These remain operator
+steps and are described in `docs/operator-guide.md` §12.

@@ -1387,6 +1387,81 @@ carries no inline date on its face; this amendment carries its own
   verification), so reach is only as good as the origin's status channel
   (the registry repository's F2/F3 residual, #225). Pinned by
   `tests/integration/test_run_activation.py`'s D1–D4 family.
+- **[REG-5c]** *Amendment (2026-11-30, issue #228 slice 6):* the
+  execution-posture and trust-hardening clauses are true now. Every
+  mechanism below is execution or provisioning posture; what admission
+  verifies is unchanged (CR-13 held, Q12), and `registry/authenticity.py`
+  — the verification code — is byte-unchanged by the slice.
+  - *Sim-lane separation (CR-44).* `interfaces/app.py:_load_sim_plugin`
+    resolves only the fixed in-tree fixture map; an unregistered name
+    refuses `sim_fixture_unregistered` before any path is built or any
+    import runs, so a registry package's module, another in-tree plugin,
+    or a case or path variant of a registered name cannot ride the lane.
+    What the guard does not catch: a registered name whose in-tree file is
+    replaced (that is the signed-fixture and name-screen domain). Pinned by
+    `tests/unit/test_sim_lane_guard.py`.
+  - *Isolated evaluation (CR-46).* `trial.run_untrusted_trial` verifies the
+    EFFECTIVE isolation posture at launch — unprivileged identity,
+    read-only code root, writable-and-executable memory refused — and
+    refuses `trial_isolation_missing`, naming every absent marker, before
+    any plugin code runs. No parameter asserts a posture: the gate is
+    probed, never declared. Pinned by `tests/unit/test_trial_isolation.py`.
+  - *Egress decision (CR-47).* `deploy/PERMISSIONS-REVIEW.md` §8 records
+    plugin-originated outbound connections as an ACCEPTED risk until
+    legitimate endpoints are nameable; operator deploy configuration owns
+    the allowlist (Q18) and the CR-45 publisher declaration is the
+    discovery input. The address-family fence bounds bind surfaces, not
+    outbound connections; that rationale is withdrawn. Pinned by
+    `tests/cli/test_deploy_egress_decision.py`.
+  - *Protective-path responsiveness (CR-48).*
+    `qualification.qualify_protective_responsiveness` measures dispatch
+    and verify latency under a documented load against the commissioned
+    budget and records `pass` only when every sample of both legs returned
+    inside its budget with status `ok`; a dispatch that does not return is
+    recorded as unreturned and never given a figure.
+    `validate_qualification_record` refuses a `pass` without the
+    `protective_responsiveness` block, with a malformed one, or against a
+    failing measurement (`responsiveness_absent`, `responsiveness_invalid`,
+    `responsiveness_lying_pass`). The bridge cannot interrupt a blocking
+    adapter, so this evidence is the publishable control. Pinned by
+    `tests/integration/test_qualification_responsiveness.py`.
+  - *Trust-root provisioning (CR-40, CR-41).* With an independently
+    provisioned verifier (`BENCHWEAVE_TRUST_VERIFIER`),
+    `registry/trust.provision_trust_root` trusts the origin root only after
+    the signed fingerprint list (`<registry>/trust-roots.json` and its
+    detached signature) verifies against that verifier, is not older than
+    the recorded floor, and names the root's fingerprint `active`. Eleven
+    named reasons keep a verification failure distinct from a missing, an
+    ambiguous and an inactive key, and keep an unreadable floor distinct
+    from an unpersistable one. One authenticated list update retires,
+    rotates or revokes a key across every release it signed; no release is
+    republished. The floor is the higher of the operator-recorded cutover
+    (`BENCHWEAVE_TRUST_MINIMUM_SEQUENCE`) and the highest sequence this
+    gateway provisioned (`<work_root>/trust-metadata-floor.json`; a
+    malformed file refuses). With no verifier provisioned the root loads as
+    it sits — the staged cutover's interim posture; requiring the policy in
+    production is the operator's cutover. Pinned by
+    `tests/contract/test_trust_root_provisioning.py` and
+    `tests/cli/test_trust_provisioning_env.py`.
+  - *Production origin posture (Q17).* `Resolver(origins,
+    production=True)` refuses to hold a `dev-unsigned` origin
+    (`dev_origin_refused_in_production`) — one structural fence at the
+    constructor and no resolve-time re-check, since an origin that cannot
+    enter the map cannot be routed. `BENCHWEAVE_ENV=production` arms it at
+    the entry point; the default posture is development and the documented
+    dev loop is unchanged. Pinned by
+    `tests/contract/test_production_dev_origin_refusal.py`.
+  *Held residuals (Q16, unchanged):* per-plugin isolation, the
+  tamper-evident evidence MAC and the plugin-independent safe state are
+  recorded structural needs, not shipped; the trial gate bounds the blast
+  radius of untrusted execution under the deployed unit's hardening and is
+  neither a sandbox nor a VM boundary (NFR-S1). The trust-metadata floor is
+  gateway-local state (the CR-55 class): a local writer can lower it, and
+  the recorded cutover is the anchor that writer cannot move.
+  *Open cross-repository, not closed here:* the registry repository
+  publishes no fingerprint list at this revision — the list format above is
+  the gateway's consumer contract awaiting ratification there — and its
+  records schema carries no responsiveness field (design record §6, D11).
 
 ## Known open wounds
 
