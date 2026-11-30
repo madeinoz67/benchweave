@@ -908,6 +908,10 @@
       "core": 0,
       "total": 12
     },
+    "tests/unit/test_bw613_summarize.py": {
+      "core": 0,
+      "total": 6
+    },
     "tests/unit/test_capture_services.py": {
       "core": 0,
       "total": 24

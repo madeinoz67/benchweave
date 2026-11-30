@@ -20,6 +20,12 @@ Three counts never share a cell, as the evidence contract asks:
 A failure rate is reported with a one-sided 95% upper bound (exact
 binomial). Zero failures in ``n`` executions is an observation with a
 denominator, not a zero rate.
+
+The measurement matrix is fixed (``ROWS`` x ``CONDITIONS``), so a cell with
+zero attempts is a dropped arm, never an optional one: the Markdown names it
+and the exit is non-zero (issue #704). A probe run directory carries
+``probe.json`` with ``{"kind": "probe"}``; its structural zeros are expected,
+and a missing, unreadable or wrong-kind marker never exempts a lost arm.
 """
 
 from __future__ import annotations
@@ -36,6 +42,8 @@ from typing import Any
 
 ROWS: dict[int, str] = {1: "evidence_gap", 2: "r15", 3: "l11", 4: "ui_abort"}
 CONDITIONS = ("baseline", "loaded")
+PROBE_MARKER = "probe.json"
+PROBE_MARKER_KIND = "probe"
 VERDICTS = ("passed", "failed", "phase_error", "infrastructure_error", "skipped")
 HEADER = (
     "| Row | Condition | Attempted | Passed | Failed | Phase error | Infra error | "
@@ -97,6 +105,30 @@ def load(runs_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         if line.strip():
             records.append(json.loads(line))
     return env, records
+
+
+def is_probe_run(runs_dir: Path) -> bool:
+    """True iff the run directory carries the probe marker.
+
+    A probe run is a targeted causal probe: its fixed matrix is not expected
+    to be complete, so a structural zero is not a lost arm. The marker is
+    ``probe.json`` with ``{"kind": "probe"}``. A missing, unreadable or
+    wrong-kind marker reads as a measurement run, so a broken marker can
+    never silently exempt a dropped arm (issue #704).
+    """
+    marker = runs_dir / PROBE_MARKER
+    if not marker.is_file():
+        return False
+    try:
+        payload = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(payload, dict) and payload.get("kind") == PROBE_MARKER_KIND
+
+
+def missing_arms(summary: dict[str, Any]) -> list[str]:
+    """The fixed-matrix cells with zero attempts that were dropped."""
+    return [key for key, entry in summary["rows"].items() if not entry["attempted"]]
 
 
 # --- row 3: the cross-process timeline -------------------------------------------
@@ -453,8 +485,15 @@ def compact(record: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def summarize(env: dict[str, Any], records: list[dict[str, Any]]) -> dict[str, Any]:
-    out: dict[str, Any] = {"venue": env.get("venue"), "image": env.get("image"), "rows": {}}
+def summarize(
+    env: dict[str, Any], records: list[dict[str, Any]], *, probe: bool = False
+) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "venue": env.get("venue"),
+        "image": env.get("image"),
+        "probe": probe,
+        "rows": {},
+    }
     for row in ROWS:
         for condition in CONDITIONS:
             subset = [
@@ -524,6 +563,16 @@ def markdown(summaries: list[dict[str, Any]]) -> str:
                 f"{v['phase_error']} | {v['infrastructure_error']} | {rate} | "
                 f"{t.get('median', '-')} / {t.get('p95', '-')} / {t.get('max', '-')} |"
             )
+        missing = [] if summary.get("probe") else missing_arms(summary)
+        if missing:
+            lines.append("")
+            lines.append("**Missing arms (zero attempts):**")
+            for key in missing:
+                label, condition = key.split("-")
+                lines.append(
+                    f"- MISSING ARM: `{key}` "
+                    f"(row {label.removeprefix('row')}, condition {condition})"
+                )
         lines.append("")
         for key, entry in summary["rows"].items():
             for signature, count in entry["failure_signature_classes"].items():
@@ -555,9 +604,14 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     summaries = []
     lines: list[str] = []
+    dropped_arms = False
     for runs_dir in args.runs:
         env, records = load(runs_dir)
-        summaries.append(summarize(env, records))
+        probe = is_probe_run(runs_dir)
+        summary = summarize(env, records, probe=probe)
+        summaries.append(summary)
+        if not probe and missing_arms(summary):
+            dropped_arms = True
         lines += [json.dumps(compact(record), sort_keys=True) for record in records]
     if args.compact:
         args.compact.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -568,7 +622,7 @@ def main(argv: list[str]) -> int:
         args.markdown.write_text(text, encoding="utf-8")
     else:
         print(text)
-    return 0
+    return 1 if dropped_arms else 0
 
 
 if __name__ == "__main__":
