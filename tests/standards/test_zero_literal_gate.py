@@ -861,11 +861,15 @@ class TestZeroModeOverRealTrees:
             "on PR #689) — update this pin in the same commit as the "
             "tree change, or refresh the snapshot deliberately"
         )
-        assert payload["scopes"]["scripts"]["scanned"] == 21, (
+        assert payload["scopes"]["scripts"]["scanned"] == 26, (
             "the scripts class set moved (21 .py minus the self-exempted "
             "counter — the sdk-drift gate joined at #347 WS1, the win-core "
             "manifest ratchet joined at #471, the train preflight joined at "
-            "#459, the windows expected-failures comparison joined at #457) "
+            "#459, the windows expected-failures comparison joined at #457; "
+            "the #613 measurement harness joined with five files under "
+            "scripts/investigations/613/ — bw613_loadgen.py, bw613_probe.py, "
+            "bw613_trace.py, measure.py and sitecustomize.py — carrying zero "
+            "version literals) "
             "— update this pin in the same commit as the tree change "
             "(the ratchet discipline)"
         )
@@ -1565,15 +1569,21 @@ class TestScriptsScope:
         check_registry grew 1 -> 3 and check_devices 1 -> 3, sum 22 -> 26),
         the 3 former literals DERIVED (no site — textual or assembled —
         in the adc control or the docs site), the counter self-exempted
-        (census 21 since the #347 drift gate joined, the #459 train
-        preflight followed, and the #457 windows expected-failures
+        (census 26 since the #347 drift gate joined, the #459 train
+        preflight followed, the #457 windows expected-failures
         comparison joined carrying zero literals — its manifest ids are
-        data in tests/, not version literals in scripts/)."""
+        data in tests/, not version literals in scripts/ — and the #613
+        measurement harness joined with five files under
+        scripts/investigations/613/, carrying zero literals)."""
         result = _counter_run("--scope", "scripts", "--json")
         assert result.returncode == 0, result.stdout + result.stderr
         report = json.loads(result.stdout)["scopes"]["scripts"]
         assert report["outside"] == 0, report["violations"]
-        assert report["scanned"] == 21
+        assert report["scanned"] == 26, (
+            "the scripts census moved with the #613 measurement harness "
+            "(five files under scripts/investigations/613/, zero version "
+            "literals): update this pin in the same commit as the tree change"
+        )
         assert report["count"] == 26
         carried = {row["file"] for row in report["sites"]}
         assert carried == {
