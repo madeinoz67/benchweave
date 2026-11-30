@@ -403,9 +403,9 @@ def test_reconcile_identical_replay_returns_the_original_projection_once(gate: G
         _admin(), "rec-1", change_id, "verified state", evidence_ref, approval_ref, token
     )
     assert replay == first
-    count = gate.store.connection.execute(
-        "SELECT COUNT(*) FROM change_reconciliations"
-    ).fetchone()[0]
+    count = gate.store.connection.execute("SELECT COUNT(*) FROM change_reconciliations").fetchone()[
+        0
+    ]
     assert count == 1
 
 
@@ -413,7 +413,10 @@ def test_reconcile_rejects_a_stale_generation_approval(gate: Gate) -> None:
     change_id = _failed_change(gate)
     change = gate.ops.change_get(_admin(), change_id)
     evidence_ref, approval_ref, token = _reconcile_approval(
-        gate, change, reconciler="admin-1", generation=0  # current is 1
+        gate,
+        change,
+        reconciler="admin-1",
+        generation=0,  # current is 1
     )
     with pytest.raises(errors.OperationFailure) as exc:
         gate.ops.change_reconcile(

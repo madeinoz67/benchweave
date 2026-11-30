@@ -1109,8 +1109,7 @@ class Store:
                     # Stale approval: the bench advanced since the approval
                     # was minted, so the evidence no longer attests this state.
                     raise Conflict(
-                        f"bench {bench_id!r} is at generation {current},"
-                        f" not {expected_generation}"
+                        f"bench {bench_id!r} is at generation {current}, not {expected_generation}"
                     )
             self._conn.execute(
                 "INSERT INTO requests (idempotency_key, body_sha256, run_id, accepted_at)"

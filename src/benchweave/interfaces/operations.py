@@ -1722,10 +1722,7 @@ class Operations:
 
         if body.get("change_id") != change["change_id"]:
             raise _refuse("approval does not bind this change")
-        if (
-            body.get("state") != change["state"]
-            or body.get("updated_at") != change["updated_at"]
-        ):
+        if body.get("state") != change["state"] or body.get("updated_at") != change["updated_at"]:
             raise _refuse("approval does not bind the change's terminal revision")
         current = self._store.current_generation(str(change["bench_id"]))
         if body.get("expected_generation") != current:
@@ -1748,9 +1745,7 @@ class Operations:
         if approver.principal != str(body.get("approver_principal", "")):
             raise _refuse("approval token principal is not the documented approver")
         if approver.principal == reconciling_principal:
-            raise _refuse(
-                "approval must be authenticated by a principal other than the reconciler"
-            )
+            raise _refuse("approval must be authenticated by a principal other than the reconciler")
         return approver
 
     def _authenticate_admin_token(self, approver_token: str | None) -> Identity:
