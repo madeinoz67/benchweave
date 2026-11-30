@@ -553,5 +553,6 @@ def test_real_tree_post_anchor_sequence_is_clean() -> None:
         ("plugin-ui-class-reference", "0.4.0", "0.3.0"),
         ("plugin-ui-class-reference", "0.5.0", "0.4.0"),
         ("plugin-ui-class-reference", "0.6.0", "0.5.0"),
+        ("plugin-ui-class-reference", "0.7.0", "0.6.0"),
     ]
     assert check_train_windows(ROOT) == ()
