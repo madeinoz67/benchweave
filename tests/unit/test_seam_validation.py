@@ -105,10 +105,15 @@ def test_valid_payload_passes(validator: SeamValidator) -> None:
 
 def test_registry_inventory_is_the_corpus_surface(validator: SeamValidator) -> None:
     # 17 MCP tools (complete payload schemas: body + routing params) plus the
-    # two REST-only admin bodies (change_submit, change_apply); change_get is
-    # the one op with neither a tool nor a requestBody — no schema, no-op.
+    # three REST-only admin bodies (change_submit, change_apply,
+    # change_reconcile); change_get is the one op with neither a tool nor a
+    # requestBody — no schema, no-op.
     docs = json.loads((CORPUS / "mcp-tools.json").read_text(encoding="utf-8"))
     tool_ops = {t["name"].removeprefix("stg_v1_") for t in docs["tools"]}
-    assert validator.operation_names() == tool_ops | {"change_submit", "change_apply"}
+    assert validator.operation_names() == tool_ops | {
+        "change_submit",
+        "change_apply",
+        "change_reconcile",
+    }
     # an op with no corpus schema validates as a no-op (handler owns it)
     validator.validate("change_get", {"change_id": "chg-1"})

@@ -539,12 +539,16 @@ def test_real_tree_post_anchor_sequence_is_clean() -> None:
     # The children-ceiling removal (2026-10-26, gateway issue #560) joins
     # the same way: the SDK lock at the gitlink (0d4b44d, v0.22.0) carries
     # plugin-ui-class-reference 0.5.0, the predecessor's completed SDK leg.
-    # The scratch family above carries the non-vacuity burden; this row
-    # pins the deployment state — the judged set's shape, and a
-    # non-compliant future bump still refuses by name below.
+    # The interface 0.1.2 bump (2026-11-30, gateway issue #395 — the
+    # governed reconciliation corpus) joins the judged set compliant: the
+    # SDK lock at its gitlink carries interface 0.1.1, the predecessor's
+    # completed SDK leg. The scratch family above carries the non-vacuity
+    # burden; this row pins the deployment state — the judged set's shape,
+    # and a non-compliant future bump still refuses by name below.
     entries = collect_bump_entries(ROOT)
     assert [(entry.standard, entry.version, entry.predecessor) for entry in entries] == [
         ("interface", "0.1.1", "0.1.0"),
+        ("interface", "0.1.2", "0.1.1"),
         ("otdp", "0.2.4", "0.2.3"),
         ("plugin-ui", "0.4.0", "0.3.1"),
         ("registry", "0.1.3", "0.1.2"),

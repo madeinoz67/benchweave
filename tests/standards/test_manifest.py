@@ -54,11 +54,11 @@ def test_the_manifest_keeps_its_raw_utf8_byte_form() -> None:
 
 
 def test_interface_reset_has_no_supersession() -> None:
-    """The reset-era invariant, extended at the first supersession: interface
-    0.1.1 (issue #450) supersedes 0.1.0 — the first post-reset bump of the
-    founding version, recorded per GOVERNANCE's supersession rule."""
+    """The reset-era invariant, extended at each supersession: interface
+    0.1.2 (issue #395) supersedes 0.1.1, which superseded 0.1.0 at the first
+    post-reset bump (issue #450), recorded per GOVERNANCE's supersession rule."""
     entry = next(e for e in load_manifest(ROOT).standards if e.id == "interface")
-    assert entry.version == "0.1.1" and entry.supersedes == "0.1.0"
+    assert entry.version == "0.1.2" and entry.supersedes == "0.1.1"
 
 
 def test_validation_passes_on_the_canonical_corpus() -> None:

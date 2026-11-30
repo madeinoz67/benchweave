@@ -100,6 +100,12 @@ for o in catalog["operations"]:
     req = specimen(o["input_schema"])
     out = specimen(o["output_schema"])
     data = out["data"]
+    if name in ("change_submit", "change_apply", "change_get", "change_reconcile"):
+        # The specimen generator materialises every optional property. A
+        # proposed change cannot carry a reconciliation (the presence rule
+        # is checked explicitly below), so the synthetic record drops the
+        # optional member and stays a valid proposed change.
+        data.pop("reconciliation", None)
     if name == "artifact_read":
         req.update(offset=0, length=1)
         data.update(offset=0, bytes=1, total_bytes=1, base64="AA==", eof=True)
@@ -145,7 +151,7 @@ for o in catalog["operations"]:
 # not the per-operation vector list (equal today because each operation
 # appears once; a duplicate catalog entry would diverge them).
 unique_operations = len({o["name"] for o in catalog["operations"]})
-check("20 unique REST operations", unique_operations == 20)
+check("21 unique REST operations", unique_operations == 21)
 check("17 unique MCP tools", len(maptools) == 17)
 # Rows 2 + D4 (issue #450, interface 0.1.1): the annotation family the
 # revision pins — the closed four-key shape (correcting the parent record's
@@ -392,6 +398,49 @@ for field, val in [("offset", -1), ("length", 0), ("length", 65537), ("offset", 
 x = next(copy.deepcopy(x["input"]) for x in vec if x["operation"] == "change_apply")
 x["approved"] = True
 check("no self-approval Boolean", not v("change_apply_input").is_valid(x))
+# Interface 0.1.2 (issue #395, ADR 0395): the reconciliation projection is
+# valid only on a terminal failed/unknown change, and the release request is
+# closed to fields the store writer does not read.
+_reconciled = specimen(D["change"])
+_reconciled.pop("reconciliation", None)
+_reconciled["state"] = "failed"
+_reconciled["reconciliation"] = {
+    "reason": "operator verified the bench state",
+    "evidence_ref": {"id": "evidence", "version": "1", "sha256": "0" * 64},
+    "reconciled_by": "operator",
+    "approver_principal": "approver",
+    "reconciled_at": "2026-11-30T00:00:00Z",
+}
+check("reconciled failed change is valid", v("change").is_valid(_reconciled))
+x = copy.deepcopy(_reconciled)
+x["state"] = "unknown"
+check("reconciled unknown change is valid", v("change").is_valid(x))
+for terminal in ("proposed", "applied"):
+    x = copy.deepcopy(_reconciled)
+    x["state"] = terminal
+    check(
+        "no reconciliation on a " + terminal + " change",
+        not v("change").is_valid(x),
+    )
+x = copy.deepcopy(_reconciled)
+del x["reconciliation"]["reason"]
+check("reconciliation requires its reason", not v("change").is_valid(x))
+x = copy.deepcopy(_reconciled)
+x["reconciliation"]["evidence_ref"]["sha256"] = "g" * 64
+check("reconciliation rejects a malformed digest", not v("change").is_valid(x))
+reconcile = next(copy.deepcopy(x["input"]) for x in vec if x["operation"] == "change_reconcile")
+x = copy.deepcopy(reconcile)
+x["expected_generation"] = 1
+check("change_reconcile rejects an unread field", not v("change_reconcile_input").is_valid(x))
+x = copy.deepcopy(reconcile)
+x["reason"] = ""
+check("change_reconcile requires a non-empty reason", not v("change_reconcile_input").is_valid(x))
+x = copy.deepcopy(reconcile)
+x["approval_ref"]["sha256"] = "g" * 64
+check(
+    "change_reconcile rejects a malformed approval digest",
+    not v("change_reconcile_input").is_valid(x),
+)
 
 
 def walk(x):

@@ -182,7 +182,7 @@ class TestVendoringHelpers:
         the issue #450 revision bump (a hand edit, one line: a derived pin
         would be vacuous — this tripwire's subject IS the active version)."""
         assert active_contract_family("execution") == contract_family("execution/0.2.0")
-        assert active_contract_family("interface") == contract_family("interface/0.1.1")
+        assert active_contract_family("interface") == contract_family("interface/0.1.2")
         assert active_contract_family("registry") == contract_family("registry/0.1.3")
 
     def test_active_contract_family_refuses_an_unknown_standard(self) -> None:

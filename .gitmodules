@@ -17,4 +17,8 @@
 	# otdp 0.2.4). This is a mid-train SHA pin: the sync commit carries the
 	# SDK MINOR bump 0.24.0 -> 0.25.0 the range change forces; the release
 	# tag and publish are the maintainer's.
-	pin = f006dd846f3e9899080899b862ef6665a125ff53
+	# #395 = the interface 0.1.2 sync (the governed reconciliation corpus),
+	# on top of the merged #646 sync. The pin names the sync PR head (the
+	# fixture regen included) and carries the PATCH bump 0.25.0 -> 0.25.1;
+	# the release tag and publish are the maintainer's.
+	pin = d2886aa3db4ea729fe0f89f594a8d00057639a73
