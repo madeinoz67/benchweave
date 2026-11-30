@@ -482,6 +482,7 @@ All notable changes to this project will be documented in this file.
 - Fold the v0.24.0 pointer's pin obligations (PR #588)
 - Read the live bench generation in the parity fence pins (#656)
 - Assign forced-loose pace factor by logical trial slot (#695)
+- Stabilize the lock-block measurement and guard the pace factor (#241) (#705)
 
 ### Build
 
