@@ -319,6 +319,7 @@ All notable changes to this project will be documented in this file.
 - Add per-bench change enumeration and migration v9 (#696) (#697)
 - Inhibit control on unreconciled changes with crash recovery (#696) (#700)
 - Execution posture and trust hardening, slice 6 (#228) (#699)
+- Reconciliation writer, REST route and UI parity for the change gate (#696) (#701)
 
 ### GW-1
 
