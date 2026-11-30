@@ -452,6 +452,142 @@ def test_lock_block_band_refuses_a_wait_past_realized_plus_tolerance() -> None:
     assert not _lock_block_breaches(56.2, 60.0)
 
 
+#: The lock-block floor: a real slice of the capture must still be locked
+#: when the helper's dispatch begins. Unchanged at 20 ms (issue #241).
+MIN_BLOCK_MS = 20
+#: The fresh-attempt budget — the continuity belt's fixed three attempts
+#: (ADR 0001-retry-stable-timing-belt-fixtures.md).
+LOCK_BLOCK_ATTEMPTS = 3
+
+
+class _LockBlockStarved(AssertionError):
+    """The host starved the fixture before the measured window opened, so
+    no lock block happened and nothing was measured.
+
+    ``AssertionError`` subclass on the continuity belt's precedent
+    (``TrialInfrastructureError``): an exhausted budget still fails the
+    test as an assertion, and the retry matcher inspects the TYPE, never
+    message text. ADR 0001-retry-stable-timing-belt-fixtures.md's rule
+    applied here — a trial whose measured dispatch never ran because the
+    host starved the fixture before it is an infrastructure failure, not a
+    measurement, and is retried on a fresh run under a fixed budget. Both
+    presentations count: the helper's dispatch began too late to meet the
+    lock, or the capture was cut before its first append.
+    """
+
+
+def _lock_block_attempt(tmp_path: Path, attempt: int) -> None:
+    """One lock-block measurement on a fresh harness (the attempt index
+    keeps the stores isolated, as the continuity belt does).
+
+    The belt seam: the helper thread is PARKED at the door before the
+    capture opens (it waits on ``helper_gate``, set by the capture's first
+    append), so the measured window holds the lock wait, not the fixture's
+    own thread creation. When the host still starves the fixture past the
+    capture, the trial raises ``_LockBlockStarved`` so the fresh-attempt
+    belt re-measures instead of redding a floor that was never exercised.
+    """
+    harness = MonitoredHarness(tmp_path / f"lock-block-{attempt}.db")
+    helper: threading.Thread | None = None
+    helper_joined = False
+    first_append = threading.Event()
+    helper_gate = threading.Event()
+    try:
+        original_append = harness.writer.append
+
+        def observed_append(capture_id: str, data: bytes, context_key: str) -> None:
+            original_append(capture_id, data, context_key)
+            first_append.set()
+            helper_gate.set()
+
+        harness.writer.append = observed_append  # type: ignore[method-assign]
+        outcome: dict[str, Any] = {}
+
+        def blocked_write() -> None:
+            helper_gate.wait(timeout=30)
+            outcome["start"] = time.monotonic()
+            outcome["result"] = harness.bridge.dispatch(
+                OperationRequest.write("op-w", parameter="temp", value=1),
+                deadline_ns=harness.deadline_ns(BUDGET_MS + TOLERANCE_MS),
+            )
+            outcome["end"] = time.monotonic()
+
+        helper = threading.Thread(target=blocked_write)
+        helper.start()
+        request = harness.capture_request()
+        capture_result: dict[str, Any] = {}
+
+        def run_capture() -> None:
+            capture_result["start"] = time.monotonic()
+            capture_result["result"] = harness.plugin.dispatch(
+                request, deadline_ns=harness.deadline_ns(BUDGET_MS)
+            )
+            capture_result["end"] = time.monotonic()
+
+        capture_thread = threading.Thread(target=run_capture)
+        capture_thread.start()
+        if not first_append.wait(timeout=10):
+            # The capture's own 50 ms deadline can expire while the host
+            # has the process frozen, so the dispatch is cut before its
+            # first chunk: the fixture was starved BEFORE the measured
+            # window opened. Same class as a starved helper start — no
+            # lock block was measured (the continuity belt's rule).
+            capture_thread.join(timeout=30)
+            raise _LockBlockStarved(
+                f"attempt {attempt}: the capture appended no chunk within 10 s —"
+                " the host starved the capture before its first append, so no"
+                " lock block was measured"
+            )
+        capture_thread.join(timeout=30)
+        helper.join(timeout=30)
+        helper_joined = True
+        wait_ms = (outcome["end"] - outcome["start"]) * 1000
+        realized_dispatch_ms = (capture_result["end"] - capture_result["start"]) * 1000
+        # How much of the capture the helper's dispatch still met inside
+        # the lock — the quantity the floor's meaning rests on.
+        overlap_ms = (capture_result["end"] - outcome["start"]) * 1000
+        print(
+            f"\nsecond-dispatch lock-block (attempt {attempt}): helper waited"
+            f" {wait_ms:.1f} ms (capture realized {realized_dispatch_ms:.1f} ms)"
+        )
+        if overlap_ms < MIN_BLOCK_MS:
+            if overlap_ms < 0:
+                timing = f"{abs(overlap_ms):.1f} ms after the capture released"
+            else:
+                timing = f"{overlap_ms:.1f} ms before the capture released"
+            raise _LockBlockStarved(
+                f"attempt {attempt}: the helper's dispatch began {timing}"
+                f" (waited {wait_ms:.1f} ms, capture realized"
+                f" {realized_dispatch_ms:.1f} ms) — the host starved the"
+                " fixture, so no lock block was measured"
+            )
+        # The cut-proof, deterministic and load-immune: the bridge's
+        # bounded() deadline cut the capture at budget — UNKNOWN, never an
+        # OK that merely completed late. (AR-3a, B-B2: with the cut
+        # disabled the capture lands ERROR at its natural completion — the
+        # quota reservation exceeds at the final append, the AR-3a build
+        # measurement — and THIS assert reds first: the relativized
+        # ceiling alone admits a late cut; the floor family's monitor-gap
+        # floor is the systemic counterweight, disclosed.)
+        assert capture_result["result"].status is OperationStatus.UNKNOWN
+        # The capture's budget expiry poisons the session, so the helper's
+        # dispatch REFUSES once the lock releases ("A fresh opened bridge is
+        # required") — the measured quantity is the WAIT, and that a result
+        # came back at all proves the block released.
+        assert outcome["result"].status is OperationStatus.ERROR
+        helper_error = outcome["result"].error
+        assert helper_error is not None and "fresh opened bridge" in helper_error.message
+        assert wait_ms >= MIN_BLOCK_MS  # it waited out a real slice of the capture
+        # D4': the ceiling references the realized dispatch — the same
+        # in-run-relative form monitor-gap and queued-run already use.
+        assert not _lock_block_breaches(wait_ms, realized_dispatch_ms)
+    finally:
+        helper_gate.set()
+        if helper is not None and not helper_joined:
+            helper.join(timeout=30)
+        harness.close()
+
+
 def test_second_dispatch_lock_block(tmp_path: Path) -> None:
     """Quantity 3 (B2's relabel: bridge-level second-dispatch lock-block).
     A helper-thread write dispatch issued mid-capture blocks on the bridge
@@ -471,72 +607,32 @@ def test_second_dispatch_lock_block(tmp_path: Path) -> None:
     helper's own dispatch deadline stays ``BUDGET_MS + TOLERANCE_MS``;
     both observed red presentations (258.7 and 302.4 ms waits) still
     returned the "fresh opened bridge" refusal, because the door's
-    latched-failure check is evaluated before the deadline branch."""
-    harness = MonitoredHarness(tmp_path / "lock-block.db")
-    try:
-        first_append = threading.Event()
-        original_append = harness.writer.append
+    latched-failure check is evaluated before the deadline branch.
 
-        def observed_append(capture_id: str, data: bytes, context_key: str) -> None:
-            original_append(capture_id, data, context_key)
-            first_append.set()
-
-        harness.writer.append = observed_append  # type: ignore[method-assign]
-        outcome: dict[str, Any] = {}
-
-        def blocked_write() -> None:
-            outcome["start"] = time.monotonic()
-            outcome["result"] = harness.bridge.dispatch(
-                OperationRequest.write("op-w", parameter="temp", value=1),
-                deadline_ns=harness.deadline_ns(BUDGET_MS + TOLERANCE_MS),
-            )
-            outcome["end"] = time.monotonic()
-
-        helper = threading.Thread(target=blocked_write)
-        request = harness.capture_request()
-        capture_result: dict[str, Any] = {}
-
-        def run_capture() -> None:
-            capture_result["start"] = time.monotonic()
-            capture_result["result"] = harness.plugin.dispatch(
-                request, deadline_ns=harness.deadline_ns(BUDGET_MS)
-            )
-            capture_result["end"] = time.monotonic()
-
-        capture_thread = threading.Thread(target=run_capture)
-        capture_thread.start()
-        assert first_append.wait(timeout=10), "capture never appended"
-        helper.start()
-        capture_thread.join(timeout=30)
-        helper.join(timeout=30)
-        wait_ms = (outcome["end"] - outcome["start"]) * 1000
-        realized_dispatch_ms = (capture_result["end"] - capture_result["start"]) * 1000
-        print(
-            f"\nsecond-dispatch lock-block: helper waited {wait_ms:.1f} ms"
-            f" (capture realized {realized_dispatch_ms:.1f} ms)"
-        )
-        # The cut-proof, deterministic and load-immune: the bridge's
-        # bounded() deadline cut the capture at budget — UNKNOWN, never an
-        # OK that merely completed late. (AR-3a, B-B2: with the cut
-        # disabled the capture lands ERROR at its natural completion — the
-        # quota reservation exceeds at the final append, the AR-3a build
-        # measurement — and THIS assert reds first: the relativized
-        # ceiling alone admits a late cut; the floor family's monitor-gap
-        # floor is the systemic counterweight, disclosed.)
-        assert capture_result["result"].status is OperationStatus.UNKNOWN
-        # The capture's budget expiry poisons the session, so the helper's
-        # dispatch REFUSES once the lock releases ("A fresh opened bridge is
-        # required") — the measured quantity is the WAIT, and that a result
-        # came back at all proves the block released.
-        assert outcome["result"].status is OperationStatus.ERROR
-        helper_error = outcome["result"].error
-        assert helper_error is not None and "fresh opened bridge" in helper_error.message
-        assert wait_ms >= 20  # it waited out a real slice of the capture
-        # D4': the ceiling references the realized dispatch — the same
-        # in-run-relative form monitor-gap and queued-run already use.
-        assert not _lock_block_breaches(wait_ms, realized_dispatch_ms)
-    finally:
-        harness.close()
+    Load robustness (issue #241 slice 5, census row 3 — the observed
+    ``wait_ms`` 4.22 / 2.24 / 3.30 / 1.68 ms floor reds under host load):
+    the measurement is stabilized at the fixture seam, never by moving the
+    floor. Two changes, both disclosure-only for the band: the helper is
+    parked before the capture opens (its thread creation is out of the
+    measured window), and each fresh attempt must SEE the block — a helper
+    whose dispatch began inside the last ``MIN_BLOCK_MS`` of the capture
+    measured no block at all, and a capture starved before its first
+    append never opened the window. Both presentations are retried on a
+    fresh harness under the belt's fixed budget (ADR
+    0001-retry-stable-timing-belt-fixtures.md). The floor, the ceiling and
+    the ordering asserts are untouched; an exhausted budget fails as an
+    assertion naming every attempt's evidence."""
+    starved: list[str] = []
+    for attempt in range(LOCK_BLOCK_ATTEMPTS):
+        try:
+            _lock_block_attempt(tmp_path, attempt)
+            return
+        except _LockBlockStarved as starved_attempt:
+            starved.append(str(starved_attempt))
+    raise AssertionError(
+        "no lock block was measured — the host starved the helper's dispatch"
+        f" past the capture on all {LOCK_BLOCK_ATTEMPTS} attempts: " + " | ".join(starved)
+    )
 
 
 def test_store_contention_mid_capture_stretches_then_classifies(tmp_path: Path) -> None:
