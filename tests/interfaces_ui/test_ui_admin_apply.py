@@ -567,3 +567,38 @@ def test_ui_apply_holds_the_write_gate(apply_rig: Any, monkeypatch: pytest.Monke
     response = _apply(rig, change_id, token)
     assert response.status_code == 200, response.text[:600]
     assert depths_at_apply == [1]  # acquired exactly once, at the seam call
+
+
+def test_ui_submit_holds_the_write_gate(apply_rig: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Issue #696 wave 3 (QA fold): the UI admin change_submit path holds the
+    same process-wide WriteGate REST does — parity with change_apply. Removes
+    the ``with`` -> gate depth 0, red."""
+    from benchweave.interfaces.app import WriteGate
+
+    rig = apply_rig
+    depth = {"now": 0}
+    depths_at_submit: list[int] = []
+    real_enter, real_exit = WriteGate.__enter__, WriteGate.__exit__
+
+    def _enter(self: Any) -> Any:
+        result = real_enter(self)
+        depth["now"] += 1
+        return result
+
+    def _exit(self: Any, *exc: Any) -> Any:
+        depth["now"] -= 1
+        return real_exit(self, *exc)
+
+    monkeypatch.setattr(WriteGate, "__enter__", _enter)
+    monkeypatch.setattr(WriteGate, "__exit__", _exit)
+
+    operations = rig.app.state.ui_operations
+    real_submit = operations.change_submit
+
+    def _spy(*args: Any, **kwargs: Any) -> Any:
+        depths_at_submit.append(depth["now"])
+        return real_submit(*args, **kwargs)
+
+    monkeypatch.setattr(operations, "change_submit", _spy)
+    _submit(rig)
+    assert depths_at_submit == [1]  # acquired exactly once, at the seam call

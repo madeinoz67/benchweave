@@ -510,7 +510,7 @@
     },
     "tests/interfaces_ui/test_ui_admin_apply.py": {
       "core": 0,
-      "total": 17
+      "total": 18
     },
     "tests/interfaces_ui/test_ui_admin_browser.py": {
       "core": 0,
@@ -918,7 +918,7 @@
     },
     "tests/unit/test_change_inhibition.py": {
       "core": 0,
-      "total": 21
+      "total": 25
     },
     "tests/unit/test_check_sdk_submodule_drift.py": {
       "core": 6,
