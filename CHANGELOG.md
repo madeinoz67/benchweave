@@ -243,6 +243,7 @@ All notable changes to this project will be documented in this file.
 - Record contributor execution and trust cutover design (#658)
 - Publish accepted verification skill ADR (#679)
 - Record accepted class reference batch ADR (#646) (#688)
+- Record accepted per-row repairs for #613 (#703)
 
 ### Features
 
