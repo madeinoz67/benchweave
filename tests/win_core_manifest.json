@@ -338,7 +338,7 @@
     },
     "tests/faults/test_change_inhibition_recovery.py": {
       "core": 0,
-      "total": 5
+      "total": 6
     },
     "tests/faults/test_derivation_faults.py": {
       "core": 0,
@@ -1074,7 +1074,7 @@
     },
     "tests/unit/test_store_v2.py": {
       "core": 0,
-      "total": 18
+      "total": 24
     },
     "tests/unit/test_stream_services.py": {
       "core": 0,

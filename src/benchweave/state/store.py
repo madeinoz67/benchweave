@@ -41,6 +41,13 @@ _CHANGE_SELECT = (
     " reason, state, reasons_json, created_at, updated_at FROM changes"
 )
 
+#: The reconciliation projection both reconciliation reads return (by change
+#: id and by request key), so a column added to one is added to both.
+_RECONCILIATION_SELECT = (
+    "SELECT change_id, request_key, body_sha256, reason, evidence_ref_json,"
+    " reconciled_by, approver_principal, reconciled_at FROM change_reconciliations"
+)
+
 
 class Duplicate(Exception):
     """Idempotent replay: same key, same body, already accepted."""
@@ -1009,19 +1016,9 @@ class Store:
 
     # --- change reconciliation read + control reservation (issue #696 w2) -----------
 
-    def get_change_reconciliation(self, change_id: str) -> dict[str, Any] | None:
-        """The append-only reconciliation row for a terminal change, or None.
-
-        Read-only here: the guard skips a change that has a reconciliation
-        (a reconciled record stops inhibiting without its original state or
-        reasons being rewritten). The writer — the governed
-        ``change_reconcile`` operation — lands in wave 3."""
-        row = self._conn.execute(
-            "SELECT change_id, request_key, body_sha256, reason, evidence_ref_json,"
-            " reconciled_by, approver_principal, reconciled_at"
-            " FROM change_reconciliations WHERE change_id = ?",
-            (change_id,),
-        ).fetchone()
+    def _reconciliation_from_row(self, row: tuple[Any, ...] | None) -> dict[str, Any] | None:
+        """The reconciliation projection both reads share, so a column added
+        to one is added to the other by construction."""
         if row is None:
             return None
         return {
@@ -1034,6 +1031,119 @@ class Store:
             "approver_principal": row[6],
             "reconciled_at": row[7],
         }
+
+    def get_change_reconciliation(self, change_id: str) -> dict[str, Any] | None:
+        """The append-only reconciliation row for a terminal change, or None.
+
+        A reconciled record stops inhibiting without its original state or
+        reasons being rewritten. The write half is ``reconcile_change``."""
+        row = self._conn.execute(
+            _RECONCILIATION_SELECT + " WHERE change_id = ?", (change_id,)
+        ).fetchone()
+        return self._reconciliation_from_row(row)
+
+    def find_change_reconciliation(self, request_key: str) -> dict[str, Any] | None:
+        """The reconciliation row filed under ``request_key``, or None.
+
+        The governed ``change_reconcile`` operation reads this before it
+        revalidates approval freshness: a replay of the original request
+        (same key, same body digest) returns the original projection; the
+        same key with another body is a conflict."""
+        row = self._conn.execute(
+            _RECONCILIATION_SELECT + " WHERE request_key = ?", (request_key,)
+        ).fetchone()
+        return self._reconciliation_from_row(row)
+
+    def reconcile_change(
+        self,
+        change_id: str,
+        request_key: str,
+        body_sha256: str,
+        reason: str,
+        evidence_ref_json: str,
+        reconciled_by: str,
+        approver_principal: str,
+        now: str,
+        *,
+        expected_generation: int | None = None,
+    ) -> AcceptResult:
+        """Commit one append-only reconciliation and its idempotency key in
+        ONE transaction (ADR 0395).
+
+        The target change must exist and be terminal (``failed``/``unknown``);
+        the request key must be fresh or a byte-identical replay. A replay
+        returns ``duplicate`` carrying the originally filed change id and
+        writes nothing. A reused key with a different body, an already
+        reconciled change, or (when supplied) a bench generation that moved
+        since the approval was minted raises ``Conflict``; an unknown or
+        non-terminal change raises ``ValueError``. The key and the row commit
+        together, so a crash between the two inserts leaves neither. The
+        original change row is never touched."""
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            prior = self._conn.execute(
+                "SELECT body_sha256, run_id FROM requests WHERE idempotency_key = ?",
+                (request_key,),
+            ).fetchone()
+            if prior is not None:
+                if prior[0] == body_sha256:
+                    self._conn.execute("ROLLBACK")
+                    return AcceptResult(outcome="duplicate", run_id=prior[1])
+                raise Conflict(f"idempotency key {request_key!r} reused with a different body")
+            change = self._conn.execute(
+                "SELECT state, bench_id FROM changes WHERE change_id = ?", (change_id,)
+            ).fetchone()
+            if change is None:
+                raise ValueError(f"change {change_id!r} not found")
+            state, bench_id = str(change[0]), str(change[1])
+            if state not in ("failed", "unknown"):
+                raise ValueError(f"change {change_id!r} is {state}, not terminal")
+            already = self._conn.execute(
+                "SELECT 1 FROM change_reconciliations WHERE change_id = ?", (change_id,)
+            ).fetchone()
+            if already is not None:
+                raise Conflict(f"change {change_id!r} is already reconciled")
+            if expected_generation is not None:
+                current = self.current_generation(bench_id)
+                if expected_generation != current:
+                    # Stale approval: the bench advanced since the approval
+                    # was minted, so the evidence no longer attests this state.
+                    raise Conflict(
+                        f"bench {bench_id!r} is at generation {current},"
+                        f" not {expected_generation}"
+                    )
+            self._conn.execute(
+                "INSERT INTO requests (idempotency_key, body_sha256, run_id, accepted_at)"
+                " VALUES (?, ?, ?, ?)",
+                (request_key, body_sha256, change_id, now),
+            )
+            self._conn.execute(
+                "INSERT INTO change_reconciliations (change_id, request_key, body_sha256,"
+                " reason, evidence_ref_json, reconciled_by, approver_principal, reconciled_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    change_id,
+                    request_key,
+                    body_sha256,
+                    reason,
+                    evidence_ref_json,
+                    reconciled_by,
+                    approver_principal,
+                    now,
+                ),
+            )
+        except sqlite3.IntegrityError as exc:
+            if self._conn.in_transaction:
+                self._conn.execute("ROLLBACK")
+            # A concurrent writer won a uniqueness race; the request writes
+            # no release, so the caller's replay/conflict answer is honest.
+            raise Conflict(f"reconciliation for change {change_id!r} conflicted: {exc}") from exc
+        except BaseException:
+            if self._conn.in_transaction:
+                self._conn.execute("ROLLBACK")
+            raise
+        self._conn.execute("COMMIT")
+        return AcceptResult(outcome="accepted", run_id=change_id)
 
     def reserve_control(
         self,
