@@ -1249,6 +1249,19 @@ carries no inline date on its face; this amendment carries its own
   monotonic deadlines — `src/benchweave/host/plugin.py` `DevicePlugin`. *A05: trusted
   plugins are still contained by lifecycle; import-time work escapes every gate that
   follows.*
+  Amendment (2026-11-30, issue #228 slice 6, CR-43): published third-party packages
+  execute only through the OTDP loader leg
+  (`src/benchweave/registry/otdp_loading.py` `load_otdp_plugin` — bundle import fence
+  and exec-time digest re-verification). The legacy cache loader
+  (`src/benchweave/registry/activation.py` `load_plugin` — verified bytes, no import
+  fence) refuses non-development lineage by named error
+  (`legacy_leg_refuses_published`): the manifest's `registry_id` must be
+  `dev-`-prefixed. The refusal is the last pre-execution gate, after the
+  lineage-independent integrity family, so a tampered cache still reports
+  `file_hash_mismatch` and nothing executes either way. It is execution posture, not
+  admission semantics (CR-13 held, Q12). Pinned by
+  `tests/integration/test_loader_parity.py`; the dev loop
+  (`tests/integration/test_registry_dev_publish.py`) is the control arm.
 - **[REG-2]** The timeout-after-dispatch rule: when a deadline passes, the plugin reports
   TIMEOUT with dispatch state DISPATCHED or UNKNOWN — never silently retries, and never
   claims `not_dispatched` for work already sent — `host/plugin.py`. *A06 made explicit:

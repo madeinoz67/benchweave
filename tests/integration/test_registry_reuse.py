@@ -11,6 +11,15 @@ onto the coordinator's clock through a test-local seam because ``load_plugin``
 anchors its default monotonic at load while the executor computes deadlines
 on its own injected clock.
 
+Loader parity (CR-43, issue #228): the legacy ``load_plugin`` leg runs
+admitted DEV lineage only — the signed ``origin-main`` fixture it used to
+execute refuses ``legacy_leg_refuses_published`` (pinned in
+``tests/integration/test_loader_parity.py``; the published execution path is
+the OTDP loader, ``tests/integration/test_otdp_loading.py``). The two run
+legs here therefore install the DEV-published sim-psu (the
+``publish_dev.py`` loop) into their own cache — same loader, same cache
+mechanics, the lineage the legacy leg is keyed to.
+
 PRD-03: every fault vector — wrong trust root, tampered manifest, revocation,
 status rollback, origin collision — is rejected before anything is activated:
 no cache directory, no lock file.
@@ -22,6 +31,7 @@ import hashlib
 import importlib.util
 import math
 import shutil
+import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -69,11 +79,16 @@ REPO = Path(__file__).resolve().parents[2]
 REG = REPO / "fixtures" / "registry"
 EXECUTION_FIXTURES = REPO / "fixtures" / "execution"
 PLUGINS_ROOT = REPO / "plugins"
+PUBLISH_DEV = REPO / "scripts" / "registry" / "publish_dev.py"
 NOW_NS = int(datetime(2026, 9, 12, tzinfo=UTC).timestamp() * 1_000_000_000)
 RUN_ID = "run-1"
 SIM_PSU = "benchweave/sim-psu"
 DESC_PACKAGE = "benchweave/sim-psu-descriptor"
 DESC_KEY: Key = ("origin-main", DESC_PACKAGE, "1.0.0")
+#: The dev publisher's identity for the run legs (CR-43's dev lineage).
+DEV_ID = "dev-local"
+DEV_IMPL_PACKAGE = "dev/sim_psu"
+DEV_IMPL_VERSION = "0.0.0"
 
 # The configure/output/measure vectors, verbatim from
 # tests/contract/test_sim_plugins.py (the construction authority).
@@ -168,6 +183,64 @@ def _install(work: Path, *, include_origin_b: bool = False) -> tuple[ResolvedClo
 
 def _sim_psu_release(closure: ResolvedClosure) -> Any:
     return next(r for r in closure.releases if r.package_id == SIM_PSU)
+
+
+def _install_dev(work: Path) -> Any:
+    """One clean DEV installation: the dev-published sim_psu in ``work``'s cache.
+
+    CR-43's dev lineage — ``publish_dev.py`` → a ``dev-unsigned`` origin over
+    the published dev tree (origin-main serves the pinned dependencies) →
+    admit → the implementation release the legacy leg loads. Returns that
+    release.
+    """
+    reg_root = work / "dev-registry"
+    published = subprocess.run(
+        [
+            sys.executable,
+            str(PUBLISH_DEV),
+            "plugins/benchweave/sim_psu",
+            "--out",
+            str(reg_root),
+        ],
+        cwd=REPO,
+        capture_output=True,
+    )
+    assert published.returncode == 0, published.stderr.decode()
+    origins: dict[str, OriginConfig] = {
+        DEV_ID: OriginConfig(
+            registry_id=DEV_ID,
+            root=None,
+            source=LocalDirectorySource(reg_root / DEV_ID),
+            namespaces=("dev",),
+            signature_policy="dev-unsigned",
+        ),
+        "origin-main": OriginConfig(
+            registry_id="origin-main",
+            root=_main_root(),
+            source=LocalDirectorySource(REG / "origin-main"),
+            namespaces=("benchweave",),
+        ),
+    }
+    closure = Resolver(origins).resolve(
+        DEV_ID, DEV_IMPL_PACKAGE, DEV_IMPL_VERSION, now_ns=NOW_NS, high_water={}
+    )
+    admit(
+        closure,
+        cache_root=work / "cache",
+        lock_path=work / "packages.lock.json",
+        limits=AdmissionLimits(
+            max_archive_bytes=1_000_000, max_files=100, max_unpacked_bytes=1_000_000
+        ),
+        approval=Approval(
+            principal_id="benchweave-test",
+            approved_at="2026-09-12T00:00:00Z",
+            policy_id="local-policy",
+            policy_version="1.0.0",
+        ),
+        now_ns=NOW_NS,
+        roots={DEV_ID: None, "origin-main": _main_root()},
+    )
+    return next(r for r in closure.releases if r.package_id == DEV_IMPL_PACKAGE)
 
 
 def _drop_in_fault(origin: Path, fault: str) -> None:
@@ -266,7 +339,7 @@ def _execution_docs() -> AdmittedDocuments:
 
 def test_second_clean_install_reuses_same_digests_and_runs(tmp_path: Path) -> None:
     _closure_a, install_a = _install(tmp_path / "install-a")
-    closure_b, install_b = _install(tmp_path / "install-b")
+    _closure_b, install_b = _install(tmp_path / "install-b")
 
     # Two independent installations of the same origin pin the exact same
     # manifest digest set (sorted, stable tuple) and the same lock bytes.
@@ -282,11 +355,14 @@ def test_second_clean_install_reuses_same_digests_and_runs(tmp_path: Path) -> No
             [*admitted.manifest_sha256s, "high-water.json"]
         )
 
-    # ...and runs: the second installation's plugin loads from ITS cache and
-    # executes the contract configure → output → measure vector.
-    release = _sim_psu_release(closure_b)
+    # ...and runs: since CR-43 the legacy leg loads DEV lineage only, so the
+    # run leg is the dev-published plugin loading from ITS OWN cache and
+    # executing the contract configure → output → measure vector (the
+    # published release above refuses the legacy leg — pinned in
+    # tests/integration/test_loader_parity.py).
+    release = _install_dev(tmp_path / "install-dev")
     plugin = load_plugin(
-        tmp_path / "install-b" / "cache",
+        tmp_path / "install-dev" / "cache",
         release.manifest,
         release.manifest_sha256,
         entry_relpath="plugin/plugin.py",
@@ -334,9 +410,10 @@ def test_control_stack_run_on_cached_plugin(
     Harness mirrored from test_procedures.test_start_run_full_pass_over_
     pristine_fixture with ONE substitution: the sim_psu instance comes from
     ``load_plugin`` over the admitted cache instead of the plugins tree.
+    CR-43: the cache plugin is the DEV-published release (the legacy leg's
+    lineage); the coordinator machinery under test is unchanged.
     """
-    closure, _admitted = _install(tmp_path / "registry")
-    release = _sim_psu_release(closure)
+    release = _install_dev(tmp_path / "registry")
 
     clock = TestClock()
     # CLOCK CARRY (test-local seam): load_plugin's default clock is a

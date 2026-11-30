@@ -396,6 +396,10 @@
       "core": 0,
       "total": 5
     },
+    "tests/integration/test_loader_parity.py": {
+      "core": 0,
+      "total": 2
+    },
     "tests/integration/test_mcp_baseline.py": {
       "core": 0,
       "total": 14
