@@ -301,9 +301,7 @@ def test_concurrent_free_store_probes_never_report_each_other(
     for _ in range(3):
         barrier = threading.Barrier(probes)
         seen: list[bool] = [True] * probes
-        threads = [
-            threading.Thread(target=probe, args=(i, barrier, seen)) for i in range(probes)
-        ]
+        threads = [threading.Thread(target=probe, args=(i, barrier, seen)) for i in range(probes)]
         for thread in threads:
             thread.start()
         for thread in threads:
