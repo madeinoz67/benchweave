@@ -407,6 +407,7 @@ All notable changes to this project will be documented in this file.
 - Bump astral-sh/setup-uv from 10.3.3 to 10.4.0
 - Bump playwright from 1.65.0 to 1.65.2
 - Keep two byte-pinned blocks out of the formatter (#661)
+- ADR 0613 measurement, causal probes and the timeout diagnostic (#694)
 
 ### Refactoring
 
