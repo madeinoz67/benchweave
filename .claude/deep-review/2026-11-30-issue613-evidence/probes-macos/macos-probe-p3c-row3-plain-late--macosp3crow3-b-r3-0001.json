@@ -1,0 +1,840 @@
+{
+ "boundaries": {
+  "monitors": [],
+  "processes": [
+   {
+    "argv": [
+     "~/orca/workspaces/\u2026andlefish/venv/bin/python",
+     "-m",
+     "benchweave",
+     "serve",
+     "--host",
+     "127.0.0.1",
+     "--port",
+     "49893"
+    ],
+    "ev": "spawn",
+    "index": 0,
+    "t": 14.59,
+    "t_in": 11.589,
+    "w": 1796013887659471000
+   },
+   {
+    "argv": [
+     "~/orca/workspaces/\u2026andlefish/venv/bin/python",
+     "-m",
+     "benchweave",
+     "stop",
+     "--data-dir",
+     "<tmp>"
+    ],
+    "ev": "spawn",
+    "index": 1,
+    "t": 1288.281,
+    "t_in": 1285.422,
+    "w": 1796013888933164000
+   },
+   {
+    "argv": [
+     "~/orca/workspaces/\u2026andlefish/venv/bin/python",
+     "-m",
+     "benchweave",
+     "stop",
+     "--data-dir",
+     "<tmp>",
+     "--protective"
+    ],
+    "ev": "spawn",
+    "index": 2,
+    "t": 1290.334,
+    "t_in": 1288.433,
+    "w": 1796013888935212000
+   },
+   {
+    "ev": "proc_exit",
+    "index": 1,
+    "out": "stopped: False\nstatus: not_running\n",
+    "returncode": 0,
+    "t": 2980.432,
+    "t_in": 1290.429,
+    "w": 1796013890625303000
+   },
+   {
+    "ev": "proc_exit",
+    "index": 2,
+    "out": "stopped: True\nstatus: accepted\nmode: protective\npid: 55813\ndeadline: 2026-11-30T04:46:30.749984Z\n",
+    "returncode": 0,
+    "t": 2980.512,
+    "t_in": 2980.46,
+    "w": 1796013890625380000
+   }
+  ],
+  "retention_attempts": 0,
+  "retention_rejections": 0
+ },
+ "child_traces": [
+  {
+   "argv": [
+    "benchweave",
+    "serve"
+   ],
+   "ev": "arm",
+   "file": "trace-daemon-55813.jsonl",
+   "parent_pid": 55777,
+   "pid": 55813,
+   "protective": false,
+   "role": "daemon",
+   "w": 1796013887696159000
+  },
+  {
+   "ev": "flock_try",
+   "fd": 10,
+   "file": "trace-daemon-55813.jsonl",
+   "pid": 55813,
+   "role": "daemon",
+   "t_in": 1796013888541602000,
+   "w": 1796013888541604000
+  },
+  {
+   "ev": "flock_acquired",
+   "fd": 10,
+   "file": "trace-daemon-55813.jsonl",
+   "pid": 55813,
+   "role": "daemon",
+   "w": 1796013888541645000
+  },
+  {
+   "ev": "hold_acquire",
+   "file": "trace-daemon-55813.jsonl",
+   "label": "gateway gw-app-entry",
+   "pid": 55813,
+   "raised": null,
+   "role": "daemon",
+   "t_in": 1796013888541376000,
+   "w": 1796013888542119000
+  },
+  {
+   "db": "state.sqlite",
+   "ev": "pidfile_write",
+   "file": "trace-daemon-55813.jsonl",
+   "pid": 55813,
+   "role": "daemon",
+   "w": 1796013888544132000
+  },
+  {
+   "argv": [
+    "benchweave",
+    "stop"
+   ],
+   "ev": "arm",
+   "file": "trace-cli-55868.jsonl",
+   "parent_pid": 55777,
+   "pid": 55868,
+   "protective": true,
+   "role": "cli",
+   "w": 1796013888969939000
+  },
+  {
+   "argv": [
+    "benchweave",
+    "stop"
+   ],
+   "ev": "arm",
+   "file": "trace-cli-55867.jsonl",
+   "parent_pid": 55777,
+   "pid": 55867,
+   "protective": false,
+   "role": "cli",
+   "w": 1796013888969988000
+  },
+  {
+   "ev": "probe_row3_cli_delay_begin",
+   "file": "trace-cli-55867.jsonl",
+   "ms": "1500",
+   "pid": 55867,
+   "role": "cli",
+   "w": 1796013888970024000
+  },
+  {
+   "ev": "cli_stop_enter",
+   "file": "trace-cli-55868.jsonl",
+   "pid": 55868,
+   "protective": true,
+   "role": "cli",
+   "t_in": 1796013889096697000,
+   "w": 1796013889096701000
+  },
+  {
+   "ev": "flock_try",
+   "fd": 4,
+   "file": "trace-cli-55868.jsonl",
+   "pid": 55868,
+   "role": "cli",
+   "t_in": 1796013889097166000,
+   "w": 1796013889097166000
+  },
+  {
+   "error": "BlockingIOError",
+   "ev": "flock_busy",
+   "fd": 4,
+   "file": "trace-cli-55868.jsonl",
+   "pid": 55868,
+   "role": "cli",
+   "w": 1796013889097194000
+  },
+  {
+   "db": "state.sqlite",
+   "ev": "hold_probe",
+   "file": "trace-cli-55868.jsonl",
+   "held": true,
+   "pid": 55868,
+   "raised": null,
+   "role": "cli",
+   "t_in": 1796013889097082000,
+   "w": 1796013889097217000
+  },
+  {
+   "detail": "running (ours)",
+   "ev": "identity",
+   "file": "trace-cli-55868.jsonl",
+   "holder_label": "gateway gw-app-entry",
+   "holder_pid": 55813,
+   "pid": 55813,
+   "role": "cli",
+   "t_in": 1796013889096753000,
+   "verdict": "ours",
+   "w": 1796013889098875000
+  },
+  {
+   "ev": "stop_file_write",
+   "file": "trace-cli-55868.jsonl",
+   "mode": "protective",
+   "n_run_ids": 0,
+   "pid": 55868,
+   "raised": null,
+   "role": "cli",
+   "status": null,
+   "t_in": 1796013889099266000,
+   "w": 1796013889099688000
+  },
+  {
+   "ev": "stop_request",
+   "file": "trace-cli-55868.jsonl",
+   "mode": "protective",
+   "pid": 55868,
+   "raised": null,
+   "role": "cli",
+   "t_in": 1796013889098920000,
+   "target_pid": 55813,
+   "w": 1796013889099711000
+  },
+  {
+   "ev": "decision_enter",
+   "file": "trace-daemon-55813.jsonl",
+   "pid": 55813,
+   "role": "daemon",
+   "t_in": 1796013889099795000,
+   "trigger": "signal",
+   "w": 1796013889099802000
+  },
+  {
+   "ev": "decide",
+   "file": "trace-daemon-55813.jsonl",
+   "live": 1,
+   "mode": "protective",
+   "pid": 55813,
+   "role": "daemon",
+   "t_in": 1796013889100241000,
+   "trigger": "signal",
+   "w": 1796013889100243000
+  },
+  {
+   "ev": "stop_file_write",
+   "file": "trace-daemon-55813.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "pid": 55813,
+   "raised": null,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796013889100358000,
+   "w": 1796013889100708000
+  },
+  {
+   "cancel": false,
+   "ev": "verdict_write",
+   "file": "trace-daemon-55813.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "n_terminal": 0,
+   "pid": 55813,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796013889100320000,
+   "w": 1796013889100733000
+  },
+  {
+   "ev": "stop_file_write",
+   "file": "trace-daemon-55813.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "pid": 55813,
+   "raised": null,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796013889100810000,
+   "w": 1796013889101097000
+  },
+  {
+   "cancel": true,
+   "ev": "verdict_write",
+   "file": "trace-daemon-55813.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "n_terminal": 0,
+   "pid": 55813,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796013889100758000,
+   "w": 1796013889101116000
+  },
+  {
+   "cancel": true,
+   "deadline_exceeded": false,
+   "ev": "stop_verdict_seen",
+   "file": "trace-cli-55868.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "n_terminal": 0,
+   "pid": 55868,
+   "role": "cli",
+   "status": "accepted",
+   "w": 1796013889303035000
+  },
+  {
+   "ev": "stop_file_write",
+   "file": "trace-daemon-55813.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "pid": 55813,
+   "raised": null,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796013889302709000,
+   "w": 1796013889303227000
+  },
+  {
+   "cancel": true,
+   "ev": "verdict_write",
+   "file": "trace-daemon-55813.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "n_terminal": 1,
+   "pid": 55813,
+   "role": "daemon",
+   "status": "accepted",
+   "t_in": 1796013889302611000,
+   "w": 1796013889303276000
+  },
+  {
+   "cancel": true,
+   "deadline_exceeded": false,
+   "ev": "stop_verdict_seen",
+   "file": "trace-cli-55868.jsonl",
+   "mode": "protective",
+   "n_run_ids": 1,
+   "n_terminal": 1,
+   "pid": 55868,
+   "role": "cli",
+   "status": "accepted",
+   "w": 1796013889303531000
+  },
+  {
+   "ev": "graceful_exit",
+   "file": "trace-daemon-55813.jsonl",
+   "pid": 55813,
+   "role": "daemon",
+   "t_in": 1796013889383376000,
+   "w": 1796013889383381000
+  },
+  {
+   "ev": "flock_released",
+   "fd": 10,
+   "file": "trace-daemon-55813.jsonl",
+   "pid": 55813,
+   "role": "daemon",
+   "w": 1796013889484912000
+  },
+  {
+   "ev": "hold_release",
+   "file": "trace-daemon-55813.jsonl",
+   "pid": 55813,
+   "role": "daemon",
+   "t_in": 1796013889484903000,
+   "w": 1796013889484981000
+  },
+  {
+   "db": "state.sqlite",
+   "ev": "pidfile_removed",
+   "file": "trace-daemon-55813.jsonl",
+   "pid": 55813,
+   "role": "daemon",
+   "t_in": 1796013889484998000,
+   "w": 1796013889485226000
+  },
+  {
+   "ev": "flock_try",
+   "fd": 4,
+   "file": "trace-cli-55868.jsonl",
+   "pid": 55868,
+   "role": "cli",
+   "t_in": 1796013889509438000,
+   "w": 1796013889509439000
+  },
+  {
+   "ev": "flock_acquired",
+   "fd": 4,
+   "file": "trace-cli-55868.jsonl",
+   "pid": 55868,
+   "role": "cli",
+   "w": 1796013889509499000
+  },
+  {
+   "ev": "flock_released",
+   "fd": 4,
+   "file": "trace-cli-55868.jsonl",
+   "pid": 55868,
+   "role": "cli",
+   "w": 1796013889509516000
+  },
+  {
+   "db": "state.sqlite",
+   "ev": "hold_probe",
+   "file": "trace-cli-55868.jsonl",
+   "held": false,
+   "pid": 55868,
+   "raised": null,
+   "role": "cli",
+   "t_in": 1796013889509280000,
+   "w": 1796013889509544000
+  },
+  {
+   "ev": "cli_stop_exit",
+   "file": "trace-cli-55868.jsonl",
+   "mode": "protective",
+   "note": false,
+   "pid": 55868,
+   "role": "cli",
+   "status": "accepted",
+   "stopped": true,
+   "w": 1796013889509799000
+  },
+  {
+   "ev": "probe_row3_cli_delay_end",
+   "file": "trace-cli-55867.jsonl",
+   "pid": 55867,
+   "role": "cli",
+   "w": 1796013890473175000
+  },
+  {
+   "ev": "cli_stop_enter",
+   "file": "trace-cli-55867.jsonl",
+   "pid": 55867,
+   "protective": false,
+   "role": "cli",
+   "t_in": 1796013890602707000,
+   "w": 1796013890602712000
+  },
+  {
+   "detail": "no pidfile",
+   "ev": "identity",
+   "file": "trace-cli-55867.jsonl",
+   "holder_label": "",
+   "holder_pid": null,
+   "pid": null,
+   "role": "cli",
+   "t_in": 1796013890602749000,
+   "verdict": "absent",
+   "w": 1796013890602883000
+  },
+  {
+   "ev": "flock_try",
+   "fd": 4,
+   "file": "trace-cli-55867.jsonl",
+   "pid": 55867,
+   "role": "cli",
+   "t_in": 1796013890603039000,
+   "w": 1796013890603041000
+  },
+  {
+   "ev": "flock_acquired",
+   "fd": 4,
+   "file": "trace-cli-55867.jsonl",
+   "pid": 55867,
+   "role": "cli",
+   "w": 1796013890603086000
+  },
+  {
+   "ev": "flock_released",
+   "fd": 4,
+   "file": "trace-cli-55867.jsonl",
+   "pid": 55867,
+   "role": "cli",
+   "w": 1796013890603103000
+  },
+  {
+   "db": "state.sqlite",
+   "ev": "hold_probe",
+   "file": "trace-cli-55867.jsonl",
+   "held": false,
+   "pid": 55867,
+   "raised": null,
+   "role": "cli",
+   "t_in": 1796013890602899000,
+   "w": 1796013890603142000
+  },
+  {
+   "ev": "cli_stop_exit",
+   "file": "trace-cli-55867.jsonl",
+   "mode": null,
+   "note": false,
+   "pid": 55867,
+   "role": "cli",
+   "status": "not_running",
+   "stopped": false,
+   "w": 1796013890603761000
+  }
+ ],
+ "daemon_stderr_tail": "benchweave: loaded <tmp>/pytest-of-<user>/pytest-2410/test_l11_two_concurrent_stops_0/gateway/benchweave.env (set BENCHWEAVE_SECRET)\nINFO:     Started server process [55813]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\nINFO:     Uvicorn running on http://127.0.0.1:49893 (Press CTRL+C to quit)\nrun_device_declarative_fallback: device=psu run=run-6a2170b570c54e53 bench=sim-bench adapter-mode descriptor has no commissioned closure for its declared generation; the simulation-declared bench runs the committed sim plugin\nrun_device_declarative_fallback: device=controller run=run-6a2170b570c54e53 bench=sim-bench adapter-mode descriptor has no commissioned closure for its declared generation; the simulation-declared bench runs the committed sim plugin\nINFO:     Shutting down\nINFO:     Waiting for application shutdown.\nINFO:     Application shutdown complete.\nINFO:     Finished server process [55813]\n",
+ "elapsed": {
+  "child_sys_cpu_s": 0.401,
+  "child_user_cpu_s": 1.844,
+  "gates_wall_s": 3.689,
+  "pytest_suite_time_s": 3.078,
+  "test_case_time_s": 2.984
+ },
+ "failure_signature": "tests/cli/test_lifecycle.py:894 assert ('stopped: True' in 'stopped: False\\nstatus: not_running\\n' or '\"stopped\": true' in 'stopped: False\\nstatus: not_running\\n')",
+ "failure_signature_class": "tests/cli/test_lifecycle.py:<n> assert ('stopped: True' in 'stopped: False\\nstatus: not_running\\n' or '\"stopped\": true' in 'stopped: False\\nstatus: not_running\\n')",
+ "failures": {
+  "call": {
+   "captured": {},
+   "e_lines": [],
+   "lineno": 894,
+   "message": "assert ('stopped: True' in 'stopped: False\\nstatus: not_running\\n' or '\"stopped\": true' in 'stopped: False\\nstatus: not_running\\n')",
+   "outcome": "failed",
+   "path": "tests/cli/test_lifecycle.py"
+  }
+ },
+ "gates": {
+  "exit_code": 1,
+  "leftover_processes_killed": false,
+  "lines": [
+   "GATE pytest 1 1 0 0 FAIL"
+  ],
+  "runner_timeout": false
+ },
+ "gates_command": [
+  "uv",
+  "run",
+  "python",
+  "<repo>/scripts/gate.py",
+  "--fast",
+  "--only",
+  "pytest",
+  "tests/cli/test_lifecycle.py::test_l11_two_concurrent_stops_one_action_truthful_reports"
+ ],
+ "git_sha": "4b2cc6b9061caf0aef906d0fceb7ef9e6f6804f3",
+ "hardware": {
+  "capacity_basis": "os.cpu_count",
+  "cpu_model": "Apple M1 Max",
+  "effective_cpu_capacity": 10,
+  "memory_gib": 64.0
+ },
+ "harness_sha256": {
+  "bw613_intervene.py": "9781005441408fc7c90fe39e428980bc97edfaf26a19c1331c54b83f2e0113e2",
+  "bw613_loadgen.py": "af83ca5a1743c6a389e146609993a9d5f40a963299a6798525820810d8dc73e6",
+  "bw613_probe.py": "c60076215f34964b76de45645d5f2fe4cb0f5bc6f7c3f9b12143074f9d93a30d",
+  "bw613_trace.py": "5919ac548d8d6178cc1302a9168933b62384212eb3d1061b4b75f4f52a62e192",
+  "measure.py": "a493a2e167bd44927947841495e1ff59fc4c155c836564a7631dd398c9cbcfa4",
+  "sitecustomize.py": "ed0b0578178d0efc2937038a283c1526b4db0420bfe899d7e86cad9bec721741",
+  "summarize.py": "21ebbcb7ee2e7e7344764dddddb52337f6e4e1ac0f54d264495ceddceadcda46"
+ },
+ "image": "bare host, no container image",
+ "interventions": {
+  "row3_delay_cli": "plain:1500"
+ },
+ "junit": {
+  "errors": 0,
+  "failures": 1,
+  "skipped": 0,
+  "suite_time_s": 3.078,
+  "tests": 1
+ },
+ "load_profile": {
+  "condition": "baseline",
+  "generator": null,
+  "generator_ceiling": {
+   "count_basis": "not applicable",
+   "count_cap": 16,
+   "duty_cycle": null,
+   "max_seconds_each": null,
+   "requested": 0,
+   "stop": "stop file, then 10 s wait, then kill"
+  },
+  "generators": 0,
+  "host_loadavg_after": [
+   35.15,
+   31.26,
+   27.89
+  ],
+  "host_loadavg_before": [
+   37.6,
+   31.67,
+   28.02
+  ],
+  "nice": 0
+ },
+ "lockfile": {
+  "path": "uv.lock",
+  "revision": 5,
+  "sha256": "f86bf953643f442f684b77ea75f138849ab5401cb54b23b158ac2da9144c0202"
+ },
+ "logs": [],
+ "os": {
+  "machine": "arm64",
+  "os_release": "",
+  "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "release": "25.6.0",
+  "system": "Darwin",
+  "version": "Darwin Kernel Version 25.6.0: Fri Jul 31 19:18:49 PDT 2026; root:xnu-12377.161.14~5/RELEASE_ARM64_T6000"
+ },
+ "outcome": "failed",
+ "phases": {
+  "call": {
+   "duration_ms": 1916.631,
+   "outcome": "failed"
+  },
+  "setup": {
+   "duration_ms": 1067.286,
+   "outcome": "passed"
+  },
+  "teardown": {
+   "duration_ms": 0.273,
+   "outcome": "passed"
+  }
+ },
+ "post_hoc": {
+  "databases": {
+   "state.sqlite": {
+    "evidence_rows": [
+     {
+      "context_key": "run:run-6a2170b570c54e53",
+      "kind": "dataset",
+      "n": 28
+     }
+    ],
+    "run_states": [
+     {
+      "bench_id": "sim-bench",
+      "revision": 3,
+      "run_id": "run-6a2170b570c54e53",
+      "state": "terminal",
+      "updated_at": "2026-11-30T04:44:49.246039Z"
+     }
+    ],
+    "runs": [
+     {
+      "binding_json": {
+       "id": "req-voltage-check-1",
+       "sha256": "e477342b3f173185eb1283dfe9f9d983c0d86235b981e9d3a7843e21fca4e2c1",
+       "version": "0.1.0"
+      },
+      "principal_id": "lifecycle-c1180902",
+      "run_id": "run-6a2170b570c54e53",
+      "started_at": "2026-11-30T04:44:48.719200Z",
+      "terminal_json": {
+       "body_outcome": "cancelled",
+       "outcome": "cancelled",
+       "reasons": [
+        "cancelled by principal for run run-6a2170b570c54e53",
+        "implementation_disclosure: device=psu kind=declarative-sim-fallback reason=no-commissioned-closure-for-generation-1",
+        "implementation_disclosure: device=controller kind=declarative-sim-fallback reason=no-commissioned-closure-for-generation-1"
+       ],
+       "safe_state": "verified"
+      },
+      "tombstoned": 0
+     }
+    ],
+    "streams": {
+     "bench.sim-bench": [
+      {
+       "kind": "run_changed",
+       "run": "run-6a2170b570c54e53",
+       "seq": 1
+      },
+      {
+       "kind": "run_changed",
+       "run": "run-6a2170b570c54e53",
+       "seq": 2
+      },
+      {
+       "kind": "run_changed",
+       "run": "run-6a2170b570c54e53",
+       "seq": 3
+      }
+     ],
+     "run:run-6a2170b570c54e53": {
+      "kinds": {
+       "delay": 1,
+       "devices_pinned": 1,
+       "invoke": 2,
+       "write": 1
+      },
+      "n": 5,
+      "not_ok": [
+       {
+        "dispatch_state": "not_dispatched",
+        "error_code": "CANCELLED",
+        "kind": "write",
+        "seq": 5,
+        "status": "cancelled",
+        "step": null
+       }
+      ]
+     }
+    }
+   }
+  },
+  "files": {
+   "daemon.stderr.log": "benchweave: loaded <tmp>/pytest-of-<user>/pytest-2410/test_l11_two_concurrent_stops_0/gateway/benchweave.env (set BENCHWEAVE_SECRET)\nINFO:     Started server process [55813]\nINFO:     Wait\u2026",
+   "gateway.hold": "{\"pid\": 55813, \"label\": \"gateway gw-app-entry\", \"acquired_at\": \"2026-11-30T04:44:48.541692+00:00\"}",
+   "gateway.stop": "{\"decided_wall\": \"2026-11-30T04:44:49.100317Z\", \"gateway_pid\": 55813, \"graceful_timeout_s\": 90.0, \"mode\": \"protective\", \"protective_cancel\": {\"run_ids\": [\"run-6a2170b570c54e53\"]}, \"protective_deadline_wall\": \"2026-11-30T04:46:30.749984Z\", \u2026",
+   "gateway.supervision.jsonl": [
+    {
+     "event": "stop_requested",
+     "mode": "protective",
+     "signal_name": "SIGTERM",
+     "target_pid": 55813,
+     "wall": "2026-11-30T04:44:49.099736Z"
+    },
+    {
+     "event": "protective_cancel",
+     "run_ids": [
+      "run-6a2170b570c54e53"
+     ],
+     "wall": "2026-11-30T04:44:49.303091Z"
+    },
+    {
+     "event": "terminal_observed",
+     "outcome": "cancelled",
+     "run_id": "run-6a2170b570c54e53",
+     "safe_state": "verified",
+     "source": "coordinator_terminal_record",
+     "wall": "2026-11-30T04:44:49.303555Z"
+    },
+    {
+     "event": "stopped",
+     "mode": "protective",
+     "wall": "2026-11-30T04:44:49.509560Z"
+    },
+    {
+     "event": "stop_noop",
+     "reason": "no pidfile",
+     "wall": "2026-11-30T04:44:50.603165Z"
+    }
+   ]
+  }
+ },
+ "pytest_process_events": [
+  {
+   "argv": [
+    "~/orca/workspaces/\u2026andlefish/venv/bin/python",
+    "-m",
+    "benchweave",
+    "serve",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "49893"
+   ],
+   "ev": "spawn",
+   "index": 0,
+   "t": 14.59,
+   "t_in": 11.589,
+   "w": 1796013887659471000
+  },
+  {
+   "argv": [
+    "~/orca/workspaces/\u2026andlefish/venv/bin/python",
+    "-m",
+    "benchweave",
+    "stop",
+    "--data-dir",
+    "<tmp>"
+   ],
+   "ev": "spawn",
+   "index": 1,
+   "t": 1288.281,
+   "t_in": 1285.422,
+   "w": 1796013888933164000
+  },
+  {
+   "argv": [
+    "~/orca/workspaces/\u2026andlefish/venv/bin/python",
+    "-m",
+    "benchweave",
+    "stop",
+    "--data-dir",
+    "<tmp>",
+    "--protective"
+   ],
+   "ev": "spawn",
+   "index": 2,
+   "t": 1290.334,
+   "t_in": 1288.433,
+   "w": 1796013888935212000
+  },
+  {
+   "ev": "proc_exit",
+   "index": 1,
+   "out": "stopped: False\nstatus: not_running\n",
+   "returncode": 0,
+   "t": 2980.432,
+   "t_in": 1290.429,
+   "w": 1796013890625303000
+  },
+  {
+   "ev": "proc_exit",
+   "index": 2,
+   "out": "stopped: True\nstatus: accepted\nmode: protective\npid: 55813\ndeadline: 2026-11-30T04:46:30.749984Z\n",
+   "returncode": 0,
+   "t": 2980.512,
+   "t_in": 2980.46,
+   "w": 1796013890625380000
+  }
+ ],
+ "python": {
+  "project_env": "3.13.13",
+  "runner": "3.13.13"
+ },
+ "row": 3,
+ "schema": "bw613-record/1",
+ "sdk_pin": {
+  "checked_out": "e99965eace90e75de5d4f2e88669ad751b093cc2",
+  "declared": "v0.24.0",
+  "gitlink": "e99965eace90e75de5d4f2e88669ad751b093cc2"
+ },
+ "selection": "PYTEST_PLUGINS=bw613_probe uv run pytest --junitxml=<gate log> tests/cli/test_lifecycle.py::test_l11_two_concurrent_stops_one_action_truthful_reports -m 'not browser'",
+ "selection_totals": null,
+ "started_wall": "2026-11-30T04:44:47Z",
+ "started_wall_ns": 1796013887104222000,
+ "test_id": "tests/cli/test_lifecycle.py::test_l11_two_concurrent_stops_one_action_truthful_reports",
+ "trial_id": "macosp3crow3-b-r3-0001",
+ "uv": "uv 0.12.12 (c4be69153 2026-09-09 aarch64-apple-darwin)",
+ "venue": "macos-p3c-row3-plain-late",
+ "warnings": [],
+ "worker_count": 1,
+ "workers": [
+  "main"
+ ]
+}

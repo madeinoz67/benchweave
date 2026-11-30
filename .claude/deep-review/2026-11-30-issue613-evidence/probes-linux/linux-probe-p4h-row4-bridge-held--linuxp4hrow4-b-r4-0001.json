@@ -1,0 +1,425 @@
+{
+ "boundaries": {
+  "bridge": {
+   "abort_to_deregister_ms": 0.736,
+   "abort_to_server_connection_lost_ms": 0.356,
+   "abort_wall_ns": 1796014589938899128,
+   "after_abort": [
+    {
+     "ev": "client_stream_close",
+     "status": 200,
+     "t": 925.272,
+     "t_in": 925.244,
+     "w": 1796014589938899128
+    },
+    {
+     "ev": "server_connection_lost",
+     "exc": "ConnectionResetError",
+     "open_cycle": true,
+     "t": 925.68,
+     "t_in": 925.6,
+     "w": 1796014589939308131
+    },
+    {
+     "ev": "probe_row4_bridge_held",
+     "t": 925.978,
+     "w": 1796014589939605967
+    },
+    {
+     "bench": "sim-bench",
+     "ev": "bridge_deregister",
+     "session": "hclWbC-F\u2026",
+     "t": 925.98,
+     "t_in": 925.972,
+     "w": 1796014589939607133
+    }
+   ],
+   "bridge_benches_transitions": [
+    {
+     "ev": "bridge_benches",
+     "held": [
+      "sim-bench"
+     ],
+     "session": "hclWbC-F\u2026",
+     "t": 925.03,
+     "t_in": 925.01,
+     "w": 1796014589938657585
+    }
+   ],
+   "client_stream_closes": [
+    {
+     "ev": "client_stream_close",
+     "status": 200,
+     "t": 925.272,
+     "t_in": 925.244,
+     "w": 1796014589938899128
+    }
+   ],
+   "cyclic_gc_generations_seen": [
+    1,
+    2
+   ],
+   "deregister_wall_ns": 1796014589939607133,
+   "deregisters": [
+    {
+     "bench": "sim-bench",
+     "ev": "bridge_deregister",
+     "session": "hclWbC-F\u2026",
+     "t": 925.98,
+     "t_in": 925.972,
+     "w": 1796014589939607133
+    }
+   ],
+   "last_bridge_benches": {
+    "ev": "bridge_benches",
+    "held": [
+     "sim-bench"
+    ],
+    "session": "hclWbC-F\u2026",
+    "t": 925.03,
+    "t_in": 925.01,
+    "w": 1796014589938657585
+   },
+   "registers": [
+    {
+     "bench": "sim-bench",
+     "ev": "bridge_register",
+     "session": "hclWbC-F\u2026",
+     "t": 416.211,
+     "w": 1796014589429838231
+    }
+   ]
+  },
+  "monitors": [],
+  "retention_attempts": 0,
+  "retention_rejections": 0
+ },
+ "child_traces": [],
+ "elapsed": {
+  "child_sys_cpu_s": 0.249,
+  "child_user_cpu_s": 2.268,
+  "gates_wall_s": 8.515,
+  "pytest_suite_time_s": 7.357,
+  "test_case_time_s": 6.114
+ },
+ "failure_signature": "tests/interfaces_ui/test_ui_stream.py:283 AssertionError: abort did not tear the bridge down: after the 5 s synchronisation budget the registry still reported bridges on ['sim-bench'] for the test session (its last bridge_benches result)\nassert 2831.515077324 < 2831.51195117\n +  where 2831.515077324 = <built-in function monotonic>()\n +    where <built-in function monotonic> = time.monotonic",
+ "failure_signature_class": "tests/interfaces_ui/test_ui_stream.py:<n> AssertionError: abort did not tear the bridge down: after the 5 s synchronisation budget the registry still reported bridges on ['sim-bench'] for the test ses",
+ "failures": {
+  "call": {
+   "captured": {},
+   "e_lines": [],
+   "lineno": 283,
+   "message": "AssertionError: abort did not tear the bridge down: after the 5 s synchronisation budget the registry still reported bridges on ['sim-bench'] for the test session (its last bridge_benches result)\nassert 2831.515077324 < 2831.51195117\n +  where 2831.515077324 = <built-in function monotonic>()\n +    where <built-in function monotonic> = time.monotonic",
+   "outcome": "failed",
+   "path": "tests/interfaces_ui/test_ui_stream.py"
+  }
+ },
+ "gates": {
+  "exit_code": 1,
+  "leftover_processes_killed": false,
+  "lines": [
+   "GATE pytest 1 1 0 0 FAIL"
+  ],
+  "runner_timeout": false
+ },
+ "gates_command": [
+  "uv",
+  "run",
+  "python",
+  "<repo>/scripts/gate.py",
+  "--fast",
+  "--only",
+  "pytest",
+  "tests/interfaces_ui/test_ui_stream.py::test_abort_deregisters_and_the_pair_starts_clean"
+ ],
+ "git_sha": "4b2cc6b9061caf0aef906d0fceb7ef9e6f6804f3",
+ "hardware": {
+  "capacity_basis": "cgroup cpu.max 500000/100000",
+  "cpu_model": "",
+  "effective_cpu_capacity": 5,
+  "memory_gib": 10.4
+ },
+ "harness_sha256": {
+  "bw613_intervene.py": "9781005441408fc7c90fe39e428980bc97edfaf26a19c1331c54b83f2e0113e2",
+  "bw613_loadgen.py": "af83ca5a1743c6a389e146609993a9d5f40a963299a6798525820810d8dc73e6",
+  "bw613_probe.py": "c60076215f34964b76de45645d5f2fe4cb0f5bc6f7c3f9b12143074f9d93a30d",
+  "bw613_trace.py": "5919ac548d8d6178cc1302a9168933b62384212eb3d1061b4b75f4f52a62e192",
+  "measure.py": "a493a2e167bd44927947841495e1ff59fc4c155c836564a7631dd398c9cbcfa4",
+  "sitecustomize.py": "ed0b0578178d0efc2937038a283c1526b4db0420bfe899d7e86cad9bec721741",
+  "summarize.py": "21ebbcb7ee2e7e7344764dddddb52337f6e4e1ac0f54d264495ceddceadcda46"
+ },
+ "image": "container (no image label available)",
+ "interventions": {
+  "row4_hold_bridge": 1
+ },
+ "junit": {
+  "errors": 0,
+  "failures": 1,
+  "skipped": 0,
+  "suite_time_s": 7.357,
+  "tests": 1
+ },
+ "load_profile": {
+  "condition": "baseline",
+  "generator": null,
+  "generator_ceiling": {
+   "count_basis": "not applicable",
+   "count_cap": 16,
+   "duty_cycle": null,
+   "max_seconds_each": null,
+   "requested": 0,
+   "stop": "stop file, then 10 s wait, then kill"
+  },
+  "generators": 0,
+  "host_loadavg_after": [
+   0.55,
+   0.28,
+   0.63
+  ],
+  "host_loadavg_before": [
+   0.56,
+   0.27,
+   0.64
+  ],
+  "nice": 0
+ },
+ "lockfile": {
+  "path": "uv.lock",
+  "revision": 5,
+  "sha256": "f86bf953643f442f684b77ea75f138849ab5401cb54b23b158ac2da9144c0202"
+ },
+ "logs": [],
+ "os": {
+  "machine": "aarch64",
+  "os_release": "Debian GNU/Linux 12 (bookworm)",
+  "platform": "Linux-7.1.3-200.fc44.aarch64-aarch64-with-glibc2.36",
+  "release": "7.1.3-200.fc44.aarch64",
+  "system": "Linux",
+  "version": "#1 SMP PREEMPT_DYNAMIC Sat Jul  4 19:23:52 UTC 2026"
+ },
+ "outcome": "failed",
+ "phases": {
+  "call": {
+   "duration_ms": 5551.098,
+   "outcome": "failed"
+  },
+  "setup": {
+   "duration_ms": 377.569,
+   "outcome": "passed"
+  },
+  "teardown": {
+   "duration_ms": 185.584,
+   "outcome": "passed"
+  }
+ },
+ "post_hoc": {
+  "databases": {
+   "state-stream-live.sqlite": {
+    "evidence_rows": [],
+    "run_states": [],
+    "runs": [],
+    "streams": {
+     "bench.sim-bench": [
+      {
+       "kind": "run_changed",
+       "run": "run-1",
+       "seq": 1
+      },
+      {
+       "kind": "run_changed",
+       "run": "run-1",
+       "seq": 2
+      },
+      {
+       "kind": "run_changed",
+       "run": "run-1",
+       "seq": 3
+      }
+     ]
+    }
+   }
+  },
+  "files": {
+   "ui-stream-live0.hold": "{\"pid\": 3336, \"label\": \"gateway ui-test\", \"acquired_at\": \"2026-11-30T04:56:29.229209+00:00\"}"
+  }
+ },
+ "pytest_process_events": [
+  {
+   "ev": "cyclic_gc",
+   "gen": 1,
+   "t": 48.748
+  },
+  {
+   "ev": "cyclic_gc",
+   "gen": 2,
+   "t": 56.319
+  },
+  {
+   "ev": "cyclic_gc",
+   "gen": 1,
+   "t": 205.853
+  },
+  {
+   "ev": "append_event",
+   "kind": "run_changed",
+   "run": "run-1",
+   "seq": 1,
+   "stream": "bench.sim-bench",
+   "t": 373.355,
+   "t_in": 371.423,
+   "w": 1796014589387001164
+  },
+  {
+   "ev": "append_event",
+   "kind": "run_changed",
+   "run": "run-1",
+   "seq": 2,
+   "stream": "bench.sim-bench",
+   "t": 376.378,
+   "t_in": 373.508,
+   "w": 1796014589390009061
+  },
+  {
+   "ev": "append_event",
+   "kind": "run_changed",
+   "run": "run-1",
+   "seq": 3,
+   "stream": "bench.sim-bench",
+   "t": 377.263,
+   "t_in": 376.485,
+   "w": 1796014589390893401
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [
+    "run_changed",
+    "run_changed",
+    "run_changed"
+   ],
+   "n": 3,
+   "stream": "bench.sim-bench",
+   "t": 416.148,
+   "t_in": 416.105,
+   "w": 1796014589429775897
+  },
+  {
+   "bench": "sim-bench",
+   "ev": "bridge_register",
+   "session": "hclWbC-F\u2026",
+   "t": 416.211,
+   "w": 1796014589429838231
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 521.983,
+   "t_in": 521.921,
+   "w": 1796014589535610515
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 624.975,
+   "t_in": 624.963,
+   "w": 1796014589638602695
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 729.041,
+   "t_in": 729.029,
+   "w": 1796014589742668091
+  },
+  {
+   "ev": "bench_read",
+   "kinds": [],
+   "n": 0,
+   "stream": "bench.sim-bench",
+   "t": 834.027,
+   "t_in": 834.016,
+   "w": 1796014589847654827
+  },
+  {
+   "ev": "bridge_benches",
+   "held": [
+    "sim-bench"
+   ],
+   "session": "hclWbC-F\u2026",
+   "t": 925.03,
+   "t_in": 925.01,
+   "w": 1796014589938657585
+  },
+  {
+   "ev": "client_stream_close",
+   "status": 200,
+   "t": 925.272,
+   "t_in": 925.244,
+   "w": 1796014589938899128
+  },
+  {
+   "ev": "server_connection_lost",
+   "exc": "ConnectionResetError",
+   "open_cycle": true,
+   "t": 925.68,
+   "t_in": 925.6,
+   "w": 1796014589939308131
+  },
+  {
+   "ev": "listen_disconnect_end",
+   "raised": null,
+   "t": 925.943,
+   "t_in": 416.292,
+   "w": 1796014589939572425
+  },
+  {
+   "ev": "probe_row4_bridge_held",
+   "t": 925.978,
+   "w": 1796014589939605967
+  },
+  {
+   "bench": "sim-bench",
+   "ev": "bridge_deregister",
+   "session": "hclWbC-F\u2026",
+   "t": 925.98,
+   "t_in": 925.972,
+   "w": 1796014589939607133
+  },
+  {
+   "ev": "stream_response_end",
+   "raised": "CancelledError",
+   "t": 925.988,
+   "t_in": 416.496,
+   "w": 1796014589939615633
+  }
+ ],
+ "python": {
+  "project_env": "3.13.11",
+  "runner": "3.13.11"
+ },
+ "row": 4,
+ "schema": "bw613-record/1",
+ "sdk_pin": {
+  "checked_out": "e99965eace90e75de5d4f2e88669ad751b093cc2",
+  "declared": "v0.24.0",
+  "gitlink": "e99965eace90e75de5d4f2e88669ad751b093cc2"
+ },
+ "selection": "PYTEST_PLUGINS=bw613_probe uv run pytest --junitxml=<gate log> tests/interfaces_ui/test_ui_stream.py::test_abort_deregisters_and_the_pair_starts_clean -m 'not browser'",
+ "selection_totals": null,
+ "started_wall": "2026-11-30T04:56:27Z",
+ "started_wall_ns": 1796014587180204021,
+ "test_id": "tests/interfaces_ui/test_ui_stream.py::test_abort_deregisters_and_the_pair_starts_clean",
+ "trial_id": "linuxp4hrow4-b-r4-0001",
+ "uv": "uv 0.9.30",
+ "venue": "linux-p4h-row4-bridge-held",
+ "warnings": [],
+ "worker_count": 1,
+ "workers": [
+  "main"
+ ]
+}

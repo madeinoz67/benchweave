@@ -1,0 +1,49 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________ test_abort_deregisters_and_the_pair_starts_clean _______________
+
+live = namespace(app=<fastapi.applications.FastAPI object at 0x10aa06f90>, plain=<function live.<locals>.plain at 0x10ac5e340...g0sL7CC_1pN2qgB-v0', duration_s=28800), operations=<benchweave.interfaces.operations.Operations object at 0x10a4b30e0>)
+
+    def test_abort_deregisters_and_the_pair_starts_clean(
+        live: SimpleNamespace,
+    ) -> None:
+        """GW-33: a closed tab (the aborted request) ends every read made on
+        its behalf — the generator's ``finally`` deregisters, so the next
+        stream for the same pair starts clean."""
+        sessions = live.app.state.ui_sessions
+        record = live_session(live.app, principal="abort-arm")
+    
+        def while_open(_body: str) -> None:
+            # Deterministic precondition: while_open runs INSIDE the read
+            # loop (the helper still holds the iterator), so the stream is
+            # genuinely open here. The bounded pause is the issue-#384
+            # regression arm: the CI red was the abort teardown overtaking
+            # the snapshot on a loaded runner; a teardown in flight during
+            # this pause would empty the registry under the assert.
+            time.sleep(0.5)
+            assert sessions.bridge_benches(record.session_id) == frozenset({BENCH_ID})
+    
+        body, status = _stream_body(
+            live, record.session_id, until=PROBE_MARKER, before_close=while_open
+        )
+        assert status == 200
+        # The stream context closed inside _stream_body (the abort). The
+        # deregistration is async — drain on the observable.
+        deadline = time.monotonic() + 5.0
+        while sessions.bridge_benches(record.session_id) != frozenset():
+>           assert time.monotonic() < deadline, "abort did not tear the bridge down"
+E           AssertionError: abort did not tear the bridge down
+E           assert 178898.856179916 < 178898.845744208
+E            +  where 178898.856179916 = <built-in function monotonic>()
+E            +    where <built-in function monotonic> = time.monotonic
+
+tests/interfaces_ui/test_ui_stream.py:278: AssertionError
+=============================== warnings summary ===============================
+venv/lib/python3.13/site-packages/starlette/testclient.py:53
+  <repo>/venv/lib/python3.13/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/interfaces_ui/test_ui_stream.py::test_abort_deregisters_and_the_pair_starts_clean
+1 failed, 1 warning in 7.33s

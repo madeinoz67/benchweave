@@ -1,0 +1,24 @@
+# Digests of the raw per-execution record files, which are not committed:
+# they live on the machine that ran them. Committed evidence is in SHA256SUMS.
+#
+81fd9760380045e3cfa7ed8dae811dd34e119de8caad04155e660b4751c72b3b  macos-b606c76f/records.jsonl
+5b5b7c766cde84cf3bbc742d59d7a1cb10a261532feb933a9ffb3556f485f8ac  run-b606c76f/records.jsonl
+1e3ef869835f84d7f72fa60c6c3b038f6b54083662dacf45f0f5fb589f068aa6  gates-selection-f430a160/records.jsonl
+3639ba3a4f315af717a6ade3ffba1534a8deae1d1164cebed3dcd14ae571bf55  probes-macos/p1-row1-stall/records.jsonl
+96a5629d5d736f5663b8d2230156a63051e365990f269c4d83d40195348518af  probes-macos/p2-row2-slow-read/records.jsonl
+dcf3073c547b93d3b37c78b2e91e2f83646bb28b4c12b1a293b84453bd41b3d5  probes-macos/p3a-row3-probe-stall/records.jsonl
+2e6d48febad220c68d06a2658d70a5f9bb1ddbc2fb528cff5a2ba79a3da6d527  probes-macos/p3af-row3-forced/records.jsonl
+f926e41af0f85e5f14e9d60faa4c77d23dbcf4816f345243e9158040e86dd8b4  probes-macos/p3b-row3-protective-late/records.jsonl
+34a25d9a2be8e86c65c9854b376941864abb019f6cd50ef638ad1aa42f9649f9  probes-macos/p3c-row3-plain-late/records.jsonl
+4d4e2444b5481f2198a7cd84f56e0782a5290c04e9876ea36e3805aca9b388bb  probes-macos/p4-row4-send-hold/records.jsonl
+537509dcd024aeff31b33787f67ff45d8edcdac49cbc6e23afcd807d6b020645  probes-macos/p4h-row4-bridge-held/records.jsonl
+05235d6f91cc1c3526b4bdbf0ef9f481d960f6ac87c742e5a60dd3b59fa851ca  probes-macos-clean/p3a-row3-probe-stall/records.jsonl
+6544b5ac9c32601f6daa1d4654c064399d6d1a98dfbbcd9205128ff1250975c6  probes/p1-row1-stall/records.jsonl
+1bda8c73e263216e5bdc4a43d985fdc958d0fe37111731ebe8a094d11c389d9e  probes/p2-row2-slow-read/records.jsonl
+3d6f547e7f146ca78c690cdc72c5000131472828ca9fc63b29e9c858c196e01d  probes/p3a-row3-probe-stall/records.jsonl
+0d1d0272f2b8d115c71efc9da7dff0227d34e728c8ccd168ad4f29e4db533eec  probes/p3x-row3-plain-250ms-late/records.jsonl
+4bd869ffc359500b25b61804105252aaeb300f375904544d6edf477e835bf13f  probes/p3b-row3-protective-late/records.jsonl
+caf651861e96fe9ecf99e03bf79772e7bcb6c56787cd207bb2e60b56ed493906  probes/p3c-row3-plain-late/records.jsonl
+c29a972404bb71d6fd639befa7994d1c1624ca7a8033ee55c27147e26ad83a89  probes/p4-row4-send-hold/records.jsonl
+23d5d129a13d74e8c3176b121018ca03659507dbee60ff2acebf7fa1af7e79a2  probes/p4h-row4-bridge-held/records.jsonl
+a0a61290dd90b7649c1c259c4aa0685215eb5a8a65b3d4cc36284a82fdd464ec  probes-clean/p3a-row3-probe-stall/records.jsonl

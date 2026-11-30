@@ -272,11 +272,21 @@ def test_abort_deregisters_and_the_pair_starts_clean(
     )
     assert status == 200
     # The stream context closed inside _stream_body (the abort). The
-    # deregistration is async — drain on the observable.
+    # deregistration is async — drain on the observable. The five seconds
+    # are a synchronisation budget for that observable, never a timing
+    # band: on expiry the failure reports the LAST result of
+    # bridge_benches for the test session, so a red names what stayed
+    # registered and not only that something did.
     deadline = time.monotonic() + 5.0
-    while sessions.bridge_benches(record.session_id) != frozenset():
-        assert time.monotonic() < deadline, "abort did not tear the bridge down"
+    held = sessions.bridge_benches(record.session_id)
+    while held != frozenset():
+        assert time.monotonic() < deadline, (
+            "abort did not tear the bridge down: after the 5 s synchronisation budget "
+            f"the registry still reported bridges on {sorted(held)} for the test session "
+            "(its last bridge_benches result)"
+        )
         time.sleep(0.02)
+        held = sessions.bridge_benches(record.session_id)
     again, again_status = _stream_body(live, record.session_id, until=PROBE_MARKER)
     assert again_status == 200, "the pair did not start clean after the abort"
 
