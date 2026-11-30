@@ -18,7 +18,7 @@ from benchweave.interfaces.bootstrap import admit_startup_bench
 from benchweave.interfaces.errors import OperationFailure
 from benchweave.interfaces.identity import Identity
 from benchweave.interfaces.operations import Operations
-from benchweave.interfaces.validation import SeamValidator
+from benchweave.interfaces.validation import VENDORED_INTERFACE_VERSION, SeamValidator
 from benchweave.state.store import Store
 from benchweave.vendoring import active_contract_family
 
@@ -67,7 +67,7 @@ def test_gateway_info_shape(seam: Seam) -> None:
     ops, _ = seam
     data = ops.gateway_info(OBSERVE)
     assert data["gateway_id"] == "gw-test"
-    assert data["interface_version"] == "0.1.1"
+    assert data["interface_version"] == VENDORED_INTERFACE_VERSION
     assert data["mcp_version"] == "2026-07-28"
     assert data["limits"]["max_chunk_bytes"] == 65536
 
