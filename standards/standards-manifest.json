@@ -184,17 +184,17 @@
     },
     {
       "id": "interface",
-      "version": "0.1.1",
+      "version": "0.1.2",
       "status": "stable",
-      "released": "2026-10-17",
-      "supersedes": "0.1.0",
+      "released": "2026-11-30",
+      "supersedes": "0.1.1",
       "normative": [
-        "standards/interface/0.1.1/examples/mcp-start-exchange.json",
-        "standards/interface/0.1.1/examples/operation-vectors.json",
-        "standards/interface/0.1.1/interface.schema.json",
-        "standards/interface/0.1.1/mcp-tools.json",
-        "standards/interface/0.1.1/openapi.json",
-        "standards/interface/0.1.1/operation-catalog.json"
+        "standards/interface/0.1.2/examples/mcp-start-exchange.json",
+        "standards/interface/0.1.2/examples/operation-vectors.json",
+        "standards/interface/0.1.2/interface.schema.json",
+        "standards/interface/0.1.2/mcp-tools.json",
+        "standards/interface/0.1.2/openapi.json",
+        "standards/interface/0.1.2/operation-catalog.json"
       ]
     },
     {

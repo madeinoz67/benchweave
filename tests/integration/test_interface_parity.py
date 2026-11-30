@@ -1334,7 +1334,7 @@ def test_wire_descriptions_carry_the_template_family(
 ) -> None:
     """Row 1b (issue #450 §3.1): the 17 descriptions are the template
     family — every one carries the version-stamped posture sentence naming
-    interface 0.1.1, the run family carries acceptance-vs-completion, the
+    interface 0.1.2, the run family carries acceptance-vs-completion, the
     lease family carries the §6 synchronous-reservation rule (fold row 8:
     leases are synchronous reservations, not runs to poll — the
     acceptance sentence was false guidance there), run_start/run_cancel
@@ -1353,7 +1353,7 @@ def test_wire_descriptions_carry_the_template_family(
     assert status == 200 and body is not None, body
     descriptions = {tool["name"]: tool["description"] for tool in body["result"]["tools"]}
     assert len(descriptions) == 17
-    posture = "Apply interface 0.1.1 authorisation and lifecycle rules."
+    posture = "Apply interface 0.1.2 authorisation and lifecycle rules."
     for name, description in descriptions.items():
         assert description.endswith(posture), (name, description)
     accept = (

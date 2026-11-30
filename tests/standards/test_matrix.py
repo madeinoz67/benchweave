@@ -286,17 +286,17 @@ def _version_table_rows(rendered: str, header: str) -> list[str]:
 
 
 def test_e3_one_row_per_retained_version_at_the_seed() -> None:
-    """E3 half 1: one row per retained version — 31 rows at this train.
+    """E3 half 1: one row per retained version — 33 rows at this train.
 
-    31 = the retained version directories enumerated from the corpus
+    33 = the retained version directories enumerated from the corpus
     manifest across the seven manifest standards at this commit (otdp 8
-    after #525's 0.2.4, registry 4, execution 2, interface 2, plugin-ui 6,
-    plugin-ui-preview 3, plugin-ui-class-reference 6 after #560's 0.6.0
-    beside #556 track B's 0.5.0; measured 2026-10-25 at the #556 re-arc —
-    the parent counted 30, its own parent 29 for the class-ref family's
-    four versions). The expected count is re-derived from the same
-    mechanism the render uses, and the literal 30 pins the denominator:
-    if either moves, the test names which.
+    after #525's 0.2.4, registry 4, execution 2, interface 3 after #395's
+    0.1.2, plugin-ui 6, plugin-ui-preview 3, plugin-ui-class-reference 7
+    after #646's 0.7.0; measured 2026-11-30 at the #395 corpus publication —
+    the parent counted 32, its own parent 31 at the #556 re-arc). The
+    expected count is re-derived from the same mechanism the render uses,
+    and the literal 33 pins the denominator: if either moves, the test
+    names which.
     """
     from benchweave.standards.manifest import load_manifest, retained_versions
     from benchweave.standards.matrix import VERSION_HEADER, render_matrix
@@ -306,7 +306,7 @@ def test_e3_one_row_per_retained_version_at_the_seed() -> None:
     expected = sum(
         len(retained_versions(ROOT, entry.id)) for entry in load_manifest(ROOT).standards
     )
-    assert expected == 32, f"the seed retained-set denominator moved: {expected}"
+    assert expected == 33, f"the seed retained-set denominator moved: {expected}"
     assert len(rows) == expected, (
         f"the matrix rendered {len(rows)} per-version rows, expected {expected} "
         "(one row per retained version)"

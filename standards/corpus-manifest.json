@@ -4,7 +4,7 @@
     "otdp": "0.2.4",
     "registry": "0.1.3",
     "execution": "0.2.0",
-    "interface": "0.1.1",
+    "interface": "0.1.2",
     "mcp": "2026-07-28",
     "adapter_api": "1.1",
     "note": "Standards reset to 0.1.0 on 2026-09-16 as the governance starting point; prior ad-hoc versions live in git history."
@@ -201,6 +201,36 @@
       "path": "interface/0.1.1/operation-catalog.json",
       "source": "standards/interface/0.1.0/operation-catalog.json",
       "sha256": "05bfeec996b0d23f99d8f4696f60d5073e21367aecd704c2dccaf7fd004d5df4"
+    },
+    {
+      "path": "interface/0.1.2/examples/mcp-start-exchange.json",
+      "source": "standards/interface/0.1.1/examples/mcp-start-exchange.json",
+      "sha256": "13a2d04b7969444ba0034c5ae38299bedfcd759213cf0cca37205ef2c0eac893"
+    },
+    {
+      "path": "interface/0.1.2/examples/operation-vectors.json",
+      "source": "standards/interface/0.1.1/examples/operation-vectors.json",
+      "sha256": "451f28b70375d70b2ad90eb4649dc4bb7c42a5c20ecd397b216bc6b49329270e"
+    },
+    {
+      "path": "interface/0.1.2/interface.schema.json",
+      "source": "standards/interface/0.1.1/interface.schema.json",
+      "sha256": "8f61c7160a152dc9dab913456c99b6af98cc369197ce8822a541c0f980e1d6f2"
+    },
+    {
+      "path": "interface/0.1.2/mcp-tools.json",
+      "source": "standards/interface/0.1.1/mcp-tools.json",
+      "sha256": "69d87d14b9a1187aaae82d72a4df377f058e05737607e2accc20b2d9ee191f1a"
+    },
+    {
+      "path": "interface/0.1.2/openapi.json",
+      "source": "standards/interface/0.1.1/openapi.json",
+      "sha256": "375834f4acd59f2751d411007578e0e804175473c52177633e9e02045fd37b08"
+    },
+    {
+      "path": "interface/0.1.2/operation-catalog.json",
+      "source": "standards/interface/0.1.1/operation-catalog.json",
+      "sha256": "94fb2d7d1d5006020b0055848680f7a2a941b6e2af5418a496ab49fa0d2ffcad"
     },
     {
       "path": "otdp/0.1.0/device-profile-catalog.json",
