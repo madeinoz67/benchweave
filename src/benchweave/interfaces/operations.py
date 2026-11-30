@@ -964,34 +964,43 @@ class Operations:
                     )
                 )
             return self._run_projection(str(filed["run_id"]))  # replay: never enqueue
-        self._assert_bench_acceptable(bench_id, binding_ref, request_id, identity, lease_id)
+        # Per-bench in-flight record (ADR 0395 Reservation), written before the
+        # gate and the run row: a process killed mid-admission leaves it for
+        # startup recovery. It is recovery evidence, not a lock — the busy-run
+        # oracle and the generation fence still arbitrate contention.
+        token = f"ctrl-{uuid.uuid4().hex[:16]}"
+        self._store.reserve_control(bench_id, token, "run_start", None, now)
         try:
-            accepted = self._store.accept_request(key, body_sha, run_id, now)
-        except Conflict:
-            raise errors.OperationFailure(
-                errors.failure(
-                    "conflict", f"request_id {request_id!r} reused with a different binding"
-                )
-            ) from None
-        if accepted.outcome == "duplicate":
-            return self._run_projection(accepted.run_id)  # replay: never enqueue
-        self._store.create_run(
-            run_id,
-            binding={
-                "id": str(binding_ref.get("id", "")),
-                "version": str(binding_ref.get("version", "")),
-                # The TRUE document ref as the caller supplied it — the
-                # binding document's own content-store digest (D4,
-                # interface-errata slice: run-scoped events pin this ref,
-                # and the recovery-path terminal record receives the same
-                # digest the normal path records). The §9 idempotency pin
-                # is a different digest and lives in the requests table.
-                "sha256": str(binding_ref.get("sha256", "")),
-            },
-            principal_id=identity.principal,
-            now=now,
-        )
-        self._store.put_run_state(run_id, bench_id, "accepted", now)
+            self._assert_bench_acceptable(bench_id, binding_ref, request_id, identity, lease_id)
+            try:
+                accepted = self._store.accept_request(key, body_sha, run_id, now)
+            except Conflict:
+                raise errors.OperationFailure(
+                    errors.failure(
+                        "conflict", f"request_id {request_id!r} reused with a different binding"
+                    )
+                ) from None
+            if accepted.outcome == "duplicate":
+                return self._run_projection(accepted.run_id)  # replay: never enqueue
+            self._store.create_run(
+                run_id,
+                binding={
+                    "id": str(binding_ref.get("id", "")),
+                    "version": str(binding_ref.get("version", "")),
+                    # The TRUE document ref as the caller supplied it — the
+                    # binding document's own content-store digest (D4,
+                    # interface-errata slice: run-scoped events pin this ref,
+                    # and the recovery-path terminal record receives the same
+                    # digest the normal path records). The §9 idempotency pin
+                    # is a different digest and lives in the requests table.
+                    "sha256": str(binding_ref.get("sha256", "")),
+                },
+                principal_id=identity.principal,
+                now=now,
+            )
+            self._store.put_run_state(run_id, bench_id, "accepted", now)
+        finally:
+            self._store.release_control(token)
         # D12 lease-authority: a named lease can only reach this point
         # through the validated, consumed takeover path inside
         # _assert_bench_acceptable — authority "lease" is evidence a real
@@ -1451,70 +1460,92 @@ class Operations:
         change = self._store.get_change(change_id)
         if change is None:
             raise errors.OperationFailure(errors.failure("not_found", f"change {change_id}"))
-        now = self._now_iso()
-        try:
-            approver = self.verify_approval(
-                approval_ref,
-                change_id=change_id,
-                expected_generation=expected_generation,
-                approver_token=approver_token,
-            )
-            if approver.principal == identity.principal:
-                raise errors.OperationFailure(
-                    errors.failure(
-                        "forbidden",
-                        "approval must be authenticated by a principal other than the applier",
-                    )
-                )
-            if change["state"] != "proposed":
-                raise errors.OperationFailure(
-                    errors.failure(
-                        "conflict",
-                        f"change {change_id} is {change['state']}, not proposed",
-                    )
-                )
-            stored_generation = int(change["expected_generation"])
-            if expected_generation != stored_generation:
-                raise errors.OperationFailure(
-                    errors.failure(
-                        "conflict",
-                        f"change {change_id} was proposed at generation"
-                        f" {stored_generation}, not {expected_generation}",
-                    )
-                )
-            bench_id = str(change["bench_id"])
-            current = self._store.current_generation(bench_id)
-            if expected_generation != current:
-                raise errors.OperationFailure(
-                    errors.failure(
-                        "conflict",
-                        f"bench {bench_id} is at generation {current}, not {expected_generation}",
-                    )
-                )
-            self._dispatch_change(change, request_id, now, approver.principal)
-        except errors.OperationFailure as fail:
-            self._record_change_outcome(change_id, "failed", fail.failure.message, now)
-            raise
-        except BaseException as crash:
-            self._record_change_outcome(
-                change_id,
-                "unknown",
-                f"apply crashed before a decision was recorded: {crash!r}",
-                now,
-            )
+        bench_id = str(change["bench_id"])
+        # Preserve the not_found and non-proposed answers for the TARGETED
+        # record before the sibling-inhibition gate: a terminal target answers
+        # its own conflict, never "inhibited by itself".
+        if change["state"] != "proposed":
             raise errors.OperationFailure(
                 errors.failure(
-                    "unavailable",
-                    f"change {change_id} apply did not complete; state is unknown",
-                    # D13 retry honesty: re-entering change_apply on an
-                    # unknown change is the two-phase ``conflict`` (the
-                    # state is no longer proposed), so ``same_request`` lied
-                    # about re-entry semantics. The truthful advice is
-                    # ``never`` (contract §10: reconciliation/correction —
-                    # change_get, then a NEW change if warranted).
-                    retry="never",
+                    "conflict",
+                    f"change {change_id} is {change['state']}, not proposed",
                 )
-            ) from crash
+            )
+        # Change-inhibition gate: another unresolved change on this bench
+        # refuses this apply BEFORE approval verification and BEFORE the
+        # outcome-recording try, so an inhibited sibling stays proposed and
+        # its approval is never re-verified under a refusal (ADR 0395).
+        requested = self._requested_control("change_apply", bench_id)
+        self._assert_change_control_available(
+            bench_id, excluding_change_id=change_id, requested=requested
+        )
+        now = self._now_iso()
+        # In-flight record BEFORE the effectful work: a process killed inside
+        # the apply leaves this row, recovered as unknown at startup before
+        # the next conflicting admission (ADR 0395 Reservation). It is
+        # recovery evidence, not a lock: the generation CAS still arbitrates
+        # two concurrent appliers.
+        token = f"ctrl-{uuid.uuid4().hex[:16]}"
+        self._store.reserve_control(bench_id, token, "change_apply", change_id, now)
+        try:
+            try:
+                approver = self.verify_approval(
+                    approval_ref,
+                    change_id=change_id,
+                    expected_generation=expected_generation,
+                    approver_token=approver_token,
+                )
+                if approver.principal == identity.principal:
+                    raise errors.OperationFailure(
+                        errors.failure(
+                            "forbidden",
+                            "approval must be authenticated by a principal other than the applier",
+                        )
+                    )
+                stored_generation = int(change["expected_generation"])
+                if expected_generation != stored_generation:
+                    raise errors.OperationFailure(
+                        errors.failure(
+                            "conflict",
+                            f"change {change_id} was proposed at generation"
+                            f" {stored_generation}, not {expected_generation}",
+                        )
+                    )
+                current = self._store.current_generation(bench_id)
+                if expected_generation != current:
+                    raise errors.OperationFailure(
+                        errors.failure(
+                            "conflict",
+                            f"bench {bench_id} is at generation {current},"
+                            f" not {expected_generation}",
+                        )
+                    )
+                self._dispatch_change(change, request_id, now, approver.principal)
+            except errors.OperationFailure as fail:
+                self._record_change_outcome(change_id, "failed", fail.failure.message, now)
+                raise
+            except BaseException as crash:
+                self._record_change_outcome(
+                    change_id,
+                    "unknown",
+                    f"apply crashed before a decision was recorded: {crash!r}",
+                    now,
+                )
+                raise errors.OperationFailure(
+                    errors.failure(
+                        "unavailable",
+                        f"change {change_id} apply did not complete; state is unknown",
+                        # D13 retry honesty: re-entering change_apply on an
+                        # unknown change is the two-phase ``conflict`` (the
+                        # state is no longer proposed), so ``same_request`` lied
+                        # about re-entry semantics. The truthful advice is
+                        # ``never`` (contract §10: reconciliation/correction —
+                        # change_get, then a NEW change if warranted).
+                        retry="never",
+                    )
+                ) from crash
+        finally:
+            self._store.release_control(token)
         return self._change_projection(change_id)
 
     def change_get(self, identity: Identity, change_id: str) -> dict[str, Any]:
@@ -2220,6 +2251,123 @@ class Operations:
             # wire-schema bytes move.
             raise errors.OperationFailure(errors.failure("policy_denied", str(rejected))) from None
 
+    def _inhibiting_change(
+        self, bench_id: str, *, excluding_change_id: str | None = None
+    ) -> dict[str, Any] | None:
+        """The oldest unresolved change on a bench, or None.
+
+        "Unresolved" is a terminal ``failed`` or ``unknown`` change without a
+        reconciliation row: the store's per-bench enumeration is already in
+        the authoritative ``(created_at, change_id)`` order the contract
+        names. A reconciled record stops inhibiting without its original
+        state or reasons being rewritten (the reconciliation writer itself is
+        wave 3 — only the presence read lands here). ``excluding_change_id``
+        lets an apply skip its own target so a terminal target answers its
+        own ``conflict`` rather than inhibiting itself."""
+        for change in self._store.list_changes(bench_id, states=("failed", "unknown")):
+            if excluding_change_id is not None and str(change["change_id"]) == excluding_change_id:
+                continue
+            if self._store.get_change_reconciliation(str(change["change_id"])) is not None:
+                continue
+            return change
+        return None
+
+    def _affected_control(self, change: dict[str, Any]) -> tuple[bool, frozenset[tuple[str, str]]]:
+        """The control one change affects, resolved from committed metadata.
+
+        A trip reset is bench-wide (it clears the bench trip, which gates all
+        control). A package admission or configuration activation is scoped
+        to the immutable target it names. A target whose reference is not a
+        well-formed object reference is OPAQUE: disjointness cannot be proven
+        from it, so the caller must fall back to bench-wide inhibition — a
+        reference the gate cannot read is never read as safety."""
+        bench_id = str(change["bench_id"])
+        if str(change["kind"]) == "trip_reset":
+            return True, frozenset({("bench", bench_id)})
+        try:
+            target = json.loads(str(change["target_ref_json"]))
+        except (TypeError, ValueError):
+            return False, frozenset()
+        if not isinstance(target, dict):
+            return False, frozenset()
+        target_id = target.get("id")
+        if not isinstance(target_id, str) or not target_id:
+            return False, frozenset()
+        return True, frozenset({("bench", bench_id), ("target", target_id)})
+
+    def _requested_control(
+        self,
+        operation: str,
+        bench_id: str,
+        *,
+        binding_ref: dict[str, Any] | None = None,
+    ) -> tuple[bool, frozenset[tuple[str, str]]]:
+        """The control an incoming start or apply requests, from committed metadata.
+
+        An apply's control is its bench. A start's control is the bench plus
+        the objects its binding references, read from the binding document
+        resolved through the content store. A binding the store does not hold
+        is OPAQUE: the poison guard may still decide the run later, but the
+        inhibition gate never reads an unresolvable reference as safety."""
+        if operation == "change_apply":
+            return True, frozenset({("bench", bench_id)})
+        document = None
+        if binding_ref is not None:
+            document = self._content.get_document(str(binding_ref.get("sha256", "")))
+        if document is None:
+            return False, frozenset()
+        tokens: set[tuple[str, str]] = {("bench", bench_id)}
+        content = document.get("content")
+        if isinstance(content, dict):
+            for key in ("procedure", "bench", "policy", "package_lock", "commissioning"):
+                ref = content.get(key)
+                if isinstance(ref, dict):
+                    ref_id = ref.get("id")
+                    if isinstance(ref_id, str) and ref_id:
+                        tokens.add(("target", ref_id))
+        return True, frozenset(tokens)
+
+    def _assert_change_control_available(
+        self,
+        bench_id: str,
+        *,
+        excluding_change_id: str | None = None,
+        requested: tuple[bool, frozenset[tuple[str, str]]] | None = None,
+    ) -> None:
+        """Refuse control on a bench inhibited by an unreconciled change.
+
+        The gate runs before a lease is used and before an apply changes the
+        bench, and it reuses ``policy_denied`` with the stable
+        ``change_inhibited:`` prefix, naming the oldest unresolved change.
+        The outcome order is the contract's: an affected control that cannot
+        be resolved falls back to bench-wide inhibition; a requested control
+        the gate cannot resolve is opaque and proves nothing; a proven
+        overlap inhibits that control; only proven disjointness lets control
+        through. A refusal records nothing, so an inhibited sibling apply
+        stays ``proposed``."""
+        blocker = self._inhibiting_change(bench_id, excluding_change_id=excluding_change_id)
+        if blocker is None:
+            return
+        change_known, change_tokens = self._affected_control(blocker)
+        request_known, request_tokens = requested if requested is not None else (False, frozenset())
+
+        def _refuse() -> errors.OperationFailure:
+            return errors.OperationFailure(
+                errors.failure(
+                    "policy_denied",
+                    f"change_inhibited: bench {bench_id} is inhibited by unreconciled"
+                    f" change {blocker['change_id']} in state {blocker['state']}",
+                )
+            )
+
+        if not change_known:
+            raise _refuse()
+        if not request_known:
+            raise _refuse()
+        if change_tokens & request_tokens:
+            raise _refuse()
+        # Both controls resolved and provably disjoint: control proceeds.
+
     def _assert_bench_acceptable(
         self,
         bench_id: str,
@@ -2269,6 +2417,11 @@ class Operations:
         binding still CONSUMES a presented lease, because acceptance
         itself proceeds and the run needs the bench the lease was holding.
         """
+        # Change-inhibition gate FIRST: before any lease is validated or used
+        # and before the request key is filed, so a refused start consumes no
+        # lease and files no tombstone (ADR 0395 Accepted amendment).
+        requested = self._requested_control("run_start", bench_id, binding_ref=binding_ref)
+        self._assert_change_control_available(bench_id, requested=requested)
         lease: Lease | None = None
         if lease_id is not None:
             lease = self._find_lease(lease_id)

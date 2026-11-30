@@ -1007,6 +1007,123 @@ class Store:
         )
         return cursor.rowcount == 1
 
+    # --- change reconciliation read + control reservation (issue #696 w2) -----------
+
+    def get_change_reconciliation(self, change_id: str) -> dict[str, Any] | None:
+        """The append-only reconciliation row for a terminal change, or None.
+
+        Read-only here: the guard skips a change that has a reconciliation
+        (a reconciled record stops inhibiting without its original state or
+        reasons being rewritten). The writer — the governed
+        ``change_reconcile`` operation — lands in wave 3."""
+        row = self._conn.execute(
+            "SELECT change_id, request_key, body_sha256, reason, evidence_ref_json,"
+            " reconciled_by, approver_principal, reconciled_at"
+            " FROM change_reconciliations WHERE change_id = ?",
+            (change_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return {
+            "change_id": row[0],
+            "request_key": row[1],
+            "body_sha256": row[2],
+            "reason": row[3],
+            "evidence_ref_json": row[4],
+            "reconciled_by": row[5],
+            "approver_principal": row[6],
+            "reconciled_at": row[7],
+        }
+
+    def reserve_control(
+        self,
+        bench_id: str,
+        token: str,
+        kind: str,
+        change_id: str | None,
+        now: str,
+    ) -> None:
+        """Record one control in flight on a bench, before its effectful step.
+
+        This is durable recovery evidence, NOT a winner-deciding lock: two
+        concurrent appliers both record and still race at the generation
+        compare-and-swap (the proven concurrency contract), and a second
+        start is arbitrated by the busy-run oracle. ``change_id`` names the
+        change an apply is about to mutate so a crash is recovered as
+        ``unknown``; it is ``None`` for a run start. The insert is one
+        transaction, so the row is durable before any external effect."""
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            self._conn.execute(
+                "INSERT INTO bench_control_reservations"
+                " (token, bench_id, kind, change_id, recorded_at) VALUES (?, ?, ?, ?, ?)",
+                (token, bench_id, kind, change_id, now),
+            )
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
+        self._conn.execute("COMMIT")
+
+    def release_control(self, token: str) -> bool:
+        """Clear an in-flight record by its token; False when it is already gone."""
+        cursor = self._conn.execute(
+            "DELETE FROM bench_control_reservations WHERE token = ?", (token,)
+        )
+        return cursor.rowcount == 1
+
+    def get_control_reservation(self, bench_id: str) -> dict[str, Any] | None:
+        """One in-flight record on a bench (the oldest), or None."""
+        row = self._conn.execute(
+            "SELECT token, bench_id, kind, change_id, recorded_at"
+            " FROM bench_control_reservations WHERE bench_id = ?"
+            " ORDER BY recorded_at, token LIMIT 1",
+            (bench_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return {
+            "token": row[0],
+            "bench_id": row[1],
+            "kind": row[2],
+            "change_id": row[3],
+            "recorded_at": row[4],
+        }
+
+    def recover_abandoned_controls(self, now: str) -> list[str]:
+        """Recover controls a dead process left in flight (startup only).
+
+        A record that survives a restart names work that never reached a
+        terminal outcome. A change it names that is still ``proposed`` is
+        recovered to ``unknown`` — the undecided-outcome evidence the
+        contract requires, written state-conditional so an already-terminal
+        row is never rewritten — and every record then clears, all in one
+        transaction so no bench is half-recovered. A run-start record names
+        no change and only clears (the run row and dangling-request sweep
+        carry the run's own recovery). Returns the recovered change ids."""
+        self._conn.execute("BEGIN IMMEDIATE")
+        recovered: list[str] = []
+        try:
+            rows = self._conn.execute("SELECT change_id FROM bench_control_reservations").fetchall()
+            for (change_id,) in rows:
+                if change_id is None:
+                    continue
+                change = self.get_change(str(change_id))
+                if change is not None and change["state"] == "proposed":
+                    self.set_change_state(
+                        str(change_id),
+                        "unknown",
+                        ["abandoned in-flight control recovered as unknown after restart"],
+                        now,
+                        only_if_state="proposed",
+                    )
+                    recovered.append(str(change_id))
+            self._conn.execute("DELETE FROM bench_control_reservations")
+        except BaseException:
+            self._conn.execute("ROLLBACK")
+            raise
+        self._conn.execute("COMMIT")
+        return recovered
+
     # --- fault-injection window (test support) --------------------------------------
 
     def begin_kill_window(self) -> None:

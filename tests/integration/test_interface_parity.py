@@ -373,6 +373,17 @@ def gateway(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespac
     store.close()
 
 
+@pytest.fixture(autouse=True)
+def _release_unresolved_changes(gateway: SimpleNamespace) -> None:
+    """Issue #696: the seam now inhibits control on a bench holding a
+    failed/unknown change. This module shares one bench across many tests and
+    does not test inhibition, so each test starts from a clean bench — the
+    failed/unknown change rows an earlier test left are removed. A throwaway
+    temp DB is test isolation; the durable-audit rule governs production, not
+    a fixture reset."""
+    gateway.store.connection.execute("DELETE FROM changes WHERE state IN ('failed', 'unknown')")
+
+
 def _poll_terminal(client: httpx.Client, run_id: str) -> dict[str, Any]:
     """Poll run_get to a terminal projection (the stable read parity needs)."""
     deadline = time.monotonic() + 60.0
@@ -2169,12 +2180,46 @@ def test_change_apply_approver_token_end_to_end(gateway: SimpleNamespace) -> Non
     Measured with the literal restored: red under the generation-advanced
     arm alone (a real apply to the bench before the body; 409 at the
     success leg). Green alone, in module order, in a flipped module order
-    and in 5 sharded orders. This pin's second apply is the only apply in
-    the module that advances the bench, so no order of its own tests puts
-    an apply before it. With the read, every one of those orders is green,
-    and reader sabotage (live + 1) reds it. The red-then-green proof exists
-    for that arm and for no other order run. The second read is fresh: the
-    pin assumes nothing about whether a refused apply moves the generation."""
+    and in 5 sharded orders. This pin's success leg is the only apply in the
+    module that advances the bench; it now runs FIRST because issue #696 makes
+    a prior ``failed`` sibling inhibit a later apply on the same bench. Both
+    legs read the live generation fresh, so no order puts a stale apply before
+    an advancing one. With the read, every one of those orders is green, and
+    reader sabotage (live + 1) reds it. The red-then-green proof exists for
+    that arm and for no other order run. The second read is fresh: the pin
+    assumes nothing about whether a refused apply moves the generation."""
+    gen = _live_generation(gateway)
+    ok = gateway.client.post(
+        "/v1/admin/changes",
+        headers=_bearer(ADMIN),
+        json={
+            "request_id": "req-pin-apply-ok",
+            "bench_id": BENCH,
+            "kind": "trip_reset",
+            "target_ref": TARGET_REF,
+            "expected_generation": gen,
+            "reason": "pin: apply with detached approver token",
+        },
+    )
+    assert ok.status_code == 201, ok.text
+    applied_change = ok.json()["data"]["change_id"]
+    applied = gateway.client.post(
+        f"/v1/admin/changes/{applied_change}/apply",
+        headers=_bearer(ADMIN),
+        json={
+            "request_id": "req-pin-apply-ok-apply",
+            "expected_generation": gen,
+            "approval_ref": _store_approval(gateway.content, applied_change, gen),
+            "approver_token": APPROVER_TOKEN,
+        },
+    )
+    assert applied.status_code == 200, applied.text
+    assert applied.json()["data"]["state"] == "applied"
+
+    # Issue #696: run the fail-closed leg SECOND — its refusal records a
+    # ``failed`` change that would (correctly) inhibit a later sibling apply
+    # on this bench, so the success leg must come first. Both legs read the
+    # live generation fresh (#280), so this order keeps the pin order-safe.
     gen = _live_generation(gateway)
     submitted = gateway.client.post(
         "/v1/admin/changes",
@@ -2205,34 +2250,6 @@ def test_change_apply_approver_token_end_to_end(gateway: SimpleNamespace) -> Non
     assert "missing_token" in denied.json()["error"]["message"]
     _, failed = _rest(gateway, "get", f"/v1/admin/changes/{change_id}", None, ADMIN)
     assert failed["data"]["state"] == "failed"
-
-    gen = _live_generation(gateway)
-    ok = gateway.client.post(
-        "/v1/admin/changes",
-        headers=_bearer(ADMIN),
-        json={
-            "request_id": "req-pin-apply-ok",
-            "bench_id": BENCH,
-            "kind": "trip_reset",
-            "target_ref": TARGET_REF,
-            "expected_generation": gen,
-            "reason": "pin: apply with detached approver token",
-        },
-    )
-    assert ok.status_code == 201, ok.text
-    applied_change = ok.json()["data"]["change_id"]
-    applied = gateway.client.post(
-        f"/v1/admin/changes/{applied_change}/apply",
-        headers=_bearer(ADMIN),
-        json={
-            "request_id": "req-pin-apply-ok-apply",
-            "expected_generation": gen,
-            "approval_ref": _store_approval(gateway.content, applied_change, gen),
-            "approver_token": APPROVER_TOKEN,
-        },
-    )
-    assert applied.status_code == 200, applied.text
-    assert applied.json()["data"]["state"] == "applied"
 
 
 def test_change_apply_stored_generation_fence(gateway: SimpleNamespace) -> None:

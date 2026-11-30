@@ -151,6 +151,16 @@ def served(tmp_path_factory: pytest.TempPathFactory) -> Iterator[SimpleNamespace
     store.close()
 
 
+@pytest.fixture(autouse=True)
+def _release_unresolved_changes(served: SimpleNamespace) -> None:
+    """Issue #696: the seam now inhibits an apply on a bench holding a
+    failed/unknown change. This module shares one bench across tests and does
+    not test inhibition, so each test starts from a clean bench — the
+    failed/unknown change rows an earlier test left are removed. A throwaway
+    temp DB is test isolation; the durable-audit rule governs production."""
+    served.store.connection.execute("DELETE FROM changes WHERE state IN ('failed', 'unknown')")
+
+
 @pytest.fixture(scope="module")
 def browser(served: SimpleNamespace) -> Iterator[Browser]:
     # Depends on served so the gateway (whose MCP pin sweep calls
