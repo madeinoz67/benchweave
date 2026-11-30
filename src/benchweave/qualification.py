@@ -18,10 +18,20 @@ deadline set at the protective budget:
 
 Each sample runs the dispatch on a worker thread and observes it for
 ``budget + observation slack``. A dispatch that returns inside that window
-is recorded with its measured latency; one that does not return is recorded
-as UNRETURNED — the latency is unknown beyond "longer than the window", and
-the record says so rather than inventing a figure. The first unreturned
-sample ends its leg: one is decisive.
+is recorded with its measured latency; one that has not returned when the
+harness looks, at the end of the window, is recorded as UNRETURNED — the
+latency is unknown beyond "longer than the window", and the record says so
+rather than inventing a figure. The first unreturned sample ends its leg:
+one is decisive.
+
+What that classification does not guarantee. The look is made by the
+harness's own thread, and on a loaded host that thread can run late. A
+dispatch that returns between the window's end and the late look is
+recorded with its true figure as RETURNED LATE, not as unreturned. The leg
+fails either way and the figure is honest, so the VERDICT never depends on
+it; only the bucket does. Do not read ``unreturned_samples == 0`` as "every
+dispatch was back inside the window": read ``over_budget_samples`` for the
+verdict.
 
 Under load. The load is documented in the record: CPU-bound worker threads
 contending for the interpreter. It is a MODEL of in-process contention, not
@@ -154,19 +164,20 @@ class LegMeasurement:
     """One leg's measured responsiveness under the load.
 
     Every sample lands in exactly one bucket. ``over_budget_samples``
-    counts the samples past the budget — a dispatch that never returned is
-    past it by construction, and ``unreturned_samples`` says how many of
-    those were never observed to return at all. ``non_ok_samples`` counts
-    the samples that returned IN TIME but with a non-ok status, or by
-    raising. The two buckets are disjoint, so ``failing_samples`` counts
-    distinct failing samples — never the same dispatch twice.
+    counts the samples past the budget — a dispatch that had not returned
+    when the harness looked is past it by construction, and
+    ``unreturned_samples`` says how many of those had not returned at that
+    look. ``non_ok_samples`` counts the samples that returned IN TIME but
+    with a non-ok status, or by raising. The two buckets are disjoint, so
+    ``failing_samples`` counts distinct failing samples — never the same
+    dispatch twice.
     """
 
     leg: str
     samples: int
     budget_ns: int
     #: The worst latency observed among returned dispatches; ``None`` when
-    #: no dispatch returned inside the observation window.
+    #: no dispatch had returned by the time the harness looked.
     max_observed_ns: int | None
     over_budget_samples: int
     unreturned_samples: int

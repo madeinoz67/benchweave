@@ -13,8 +13,11 @@ execution path) over fixture adapters. The conditions are part of every
 record: the load profile, the budget and the sample count.
 
 Timed family: real wall-clock measurement with wide margins (a sub-ms
-adapter against a seconds-scale budget; a 300 ms block against a 50 ms
-budget), so it belongs in the serialized timing lane.
+adapter against a seconds-scale budget; a 300 ms block against a 200 ms
+budget inside a 700 ms window), so it belongs in the serialized timing
+lane. Each test asserts the property it is named for, never which failure
+bucket a load-dependent timing puts a sample in: the F8 arms assert the
+OUTCOME and treat the bucket as accounting.
 
 author: Stephen Eaton
 """
@@ -40,9 +43,19 @@ from benchweave.qualification import (
 
 pytestmark = pytest.mark.timing
 
-#: The protective timing budget a BLOCKING adapter must miss (nanoseconds of
-#: monotonic time). Only legs expected to fail get this budget.
+#: A tight protective budget (nanoseconds of monotonic time) that a BLOCKING
+#: adapter must miss. Used by the bucket-arithmetic arm, whose answer does
+#: not depend on which failure bucket the blocked dispatch lands in.
 BUDGET = ProtectiveBudget(dispatch_ns=50_000_000, verify_ns=50_000_000)
+#: The budget and slack for the F8 kill arms. The observation window
+#: (700 ms) is more than twice the 300 ms block, so a look by the harness's
+#: own thread, however late, still finds the dispatch returned, and the
+#: 200 ms budget tolerates a stall before the dispatch starts. That does
+#: not fix the bucket: a host that stalls the worker past the window
+#: records it unreturned. The kill arms assert the OUTCOME and treat the
+#: bucket as accounting, so they accept either.
+KILL_BUDGET = ProtectiveBudget(dispatch_ns=200_000_000, verify_ns=200_000_000)
+KILL_SLACK_NS = 500_000_000
 #: The budget for a leg expected to PASS. It is seconds wide on purpose:
 #: under the two-worker load below, a sub-millisecond fixture adapter
 #: measures 40-50 ms per dispatch (thread hand-offs against the
@@ -54,8 +67,7 @@ WIDE_BUDGET = ProtectiveBudget(dispatch_ns=2_000_000_000, verify_ns=2_000_000_00
 LOAD = LoadProfile(workers=2, samples=3)
 #: How long the observation window stays open past the budget.
 SLACK_NS = 100_000_000
-#: The blocking fixture blocks the bridge's loop thread for this long —
-#: twice its 150 ms observation window.
+#: The blocking fixture blocks the bridge's loop thread for this long.
 BLOCK_S = 0.3
 
 
@@ -169,27 +181,61 @@ def test_healthy_adapter_record_carries_the_measured_figure() -> None:
     validate_qualification_record(record.to_json())  # an honest pass record validates
 
 
+def _assert_accounted_as_failure(leg: dict[str, Any]) -> None:
+    """Accounting check: every sample of ``leg`` is in a named failure bucket.
+
+    Not the load-bearing assertion. Which bucket records a blocked dispatch
+    is incidental and load-dependent: ``unreturned`` when the harness looks
+    before the block ends, returned late (the rest of ``over_budget``) when
+    a loaded host makes it look afterwards. Either is a failure. What is
+    not acceptable is a sample accounted for as anything else.
+    """
+    samples: int = leg["samples"]
+    over_budget: int = leg["over_budget_samples"]
+    unreturned: int = leg["unreturned_samples"]
+    non_ok: int = leg["non_ok_samples"]
+    # The block itself: unreturned OR returned late.
+    assert over_budget >= 1, leg
+    assert unreturned <= over_budget, leg
+    # Nothing unaccounted: every sample taken failed.
+    assert samples == over_budget + non_ok, leg
+    # A figure is claimed only for a dispatch that returned.
+    if unreturned == samples:
+        assert leg["max_observed_ns"] is None, leg
+    else:
+        assert isinstance(leg["max_observed_ns"], int), leg
+
+
 def test_blocking_adapter_records_failure_not_a_pass() -> None:
-    """F8's kill arm: an adapter blocking beyond the budget records FAILURE."""
+    """F8's kill arm: an adapter blocking beyond the budget records FAILURE.
+
+    The property under test is the OUTCOME: a blocking adapter never
+    records a pass. ``outcome == "failure"`` carries it, and a pass turns
+    this red. The bucket check is accounting only.
+
+    The first version asserted ``unreturned_samples >= 1``. That pinned
+    WHICH failure mode, and which one a blocked dispatch lands in depends
+    on when the harness's own thread looks: on a loaded runner it looks
+    after the block has ended, and the dispatch is recorded as returned
+    late. The leg failed either way; only the assertion was wrong.
+    """
     bridge = _bridge(_BlockingAdapter(BLOCK_S))
     bridge.plugin_open(object())
     try:
         record = qualify_protective_responsiveness(
             bridge,
             plugin_id="example/blocking-meter",
-            budget=BUDGET,
+            budget=KILL_BUDGET,
             load=LOAD,
-            observation_slack_ns=SLACK_NS,
+            observation_slack_ns=KILL_SLACK_NS,
         )
     finally:
         bridge.plugin_close()
-    assert record.outcome == "failure"
+    # Load-bearing: a pass must not satisfy this.
+    assert record.outcome == "failure", record.to_json()
     assert any("dispatch" in reason and "beyond" in reason for reason in record.reasons)
     legs = record.to_json()["protective_responsiveness"]["legs"]
-    assert legs["dispatch"]["unreturned_samples"] >= 1
-    assert legs["dispatch"]["over_budget_samples"] >= 1
-    # The failure record never claims a figure it could not observe.
-    assert legs["dispatch"]["max_observed_ns"] is None
+    _assert_accounted_as_failure(legs["dispatch"])
     # An honest failure record validates — the validator refuses only lying passes.
     validate_qualification_record(record.to_json())
 
@@ -198,7 +244,8 @@ def test_blocking_only_the_verify_leg_still_fails() -> None:
     """A plugin that blocks only its verify reads does not qualify either.
 
     The dispatch leg is healthy, so it gets the wide budget; only the
-    verify leg carries the tight one it must miss.
+    verify leg carries the tight one it must miss. The OUTCOME carries the
+    property; the verify leg's bucket is accounting only.
     """
     bridge = _bridge(_BlockingAdapter(BLOCK_S, verbs=("read",)))
     bridge.plugin_open(object())
@@ -207,18 +254,19 @@ def test_blocking_only_the_verify_leg_still_fails() -> None:
             bridge,
             plugin_id="example/verify-blocking-meter",
             budget=ProtectiveBudget(
-                dispatch_ns=WIDE_BUDGET.dispatch_ns, verify_ns=BUDGET.verify_ns
+                dispatch_ns=WIDE_BUDGET.dispatch_ns, verify_ns=KILL_BUDGET.verify_ns
             ),
             load=LOAD,
-            observation_slack_ns=SLACK_NS,
+            observation_slack_ns=KILL_SLACK_NS,
         )
     finally:
         bridge.plugin_close()
-    assert record.outcome == "failure"
+    # Load-bearing: a pass must not satisfy this.
+    assert record.outcome == "failure", record.to_json()
     legs = record.to_json()["protective_responsiveness"]["legs"]
-    assert legs["dispatch"]["over_budget_samples"] == 0
-    assert legs["dispatch"]["non_ok_samples"] == 0
-    assert legs["verify"]["unreturned_samples"] >= 1
+    assert legs["dispatch"]["over_budget_samples"] == 0, legs["dispatch"]
+    assert legs["dispatch"]["non_ok_samples"] == 0, legs["dispatch"]
+    _assert_accounted_as_failure(legs["verify"])
     assert any("verify" in reason for reason in record.reasons)
 
 
