@@ -200,6 +200,10 @@
       "core": 0,
       "total": 48
     },
+    "tests/contract/test_trust_root_provisioning.py": {
+      "core": 0,
+      "total": 34
+    },
     "tests/contract/test_website_plugins_teaser.py": {
       "core": 0,
       "total": 9
