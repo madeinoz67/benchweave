@@ -98,7 +98,7 @@ class AdminRoutes:
         page: Callable[..., HTMLResponse],
         render: Callable[..., str],
         session_warning: Callable[[SessionRecord], str | None],
-        write_gate: Any = None,
+        write_gate: Any,
     ) -> None:
         self._operations = operations
         self._sessions = sessions
@@ -888,7 +888,7 @@ def register_admin_routes(
     page: Callable[..., HTMLResponse],
     render: Callable[..., str],
     session_warning: Callable[[SessionRecord], str | None],
-    write_gate: Any = None,
+    write_gate: Any,
 ) -> AdminRoutes:
     """Register the G4 administration routes on the UI router (before its
     catch-all) and return the composed views the bench page embeds —
