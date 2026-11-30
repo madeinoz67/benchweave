@@ -38,6 +38,7 @@ import asyncio
 import copy
 import hashlib
 import json
+import math
 import re
 import statistics
 import threading
@@ -131,6 +132,23 @@ MAX_AGE_MS = 300
 
 _SAFE_LEVEL = 1.0
 _TRIP_LEVEL = 5.0
+
+
+def _checked_pace_factor(factor: float, *, seam: str) -> float:
+    """Refuse a pace factor that would corrupt the measurement (issue #241
+    slice 5, Security's #695 INFO: the factor was unvalidated).
+
+    A negative factor makes ``_pace`` return before its first sleep (a
+    silently un-paced trial) and an infinite one never returns (a hung
+    trial); NaN makes every deadline comparison false. All three are
+    measurement-integrity failures, so all three refuse here instead of
+    mis-measuring. ``seam`` names where the value entered, so a planted
+    ladder's failure is attributable before any rig is built.
+    """
+    if not math.isfinite(factor) or factor <= 0.0:
+        raise ValueError(f"{seam}: pace factor must be finite and positive, got {factor!r}")
+    return factor
+
 
 BENCH: dict[str, Any] = {
     "id": BENCH_ID,
@@ -261,8 +279,10 @@ class ARigAdapter:
         #: at the SAME factor. Default 1.0 keeps every existing caller at
         #: nominal pacing. Applied to the real ``_pace`` argument below, so
         #: the recorded plan (``pace_log``) carries the scaled value — the
-        #: plan the gate reads.
-        self.pace_factor = pace_factor
+        #: plan the gate reads. Guard-checked on entry (#241 slice 5): a
+        #: factor that cannot measure (negative, zero, NaN, infinite)
+        #: REFUSES here rather than mis-measuring or hanging ``_pace``.
+        self.pace_factor = _checked_pace_factor(pace_factor, seam="ARigAdapter.__init__")
         self.services: Any = None
         self.consumed_windows: set[str] = set()
         self.acq_entered = threading.Event()
@@ -1128,6 +1148,12 @@ def _resolve_pace_factor(trial_index: int) -> float:
     planted driving signal. The attempt-specific resource-isolation index
     (``trial_index * 10 + attempt``) is untouched. The default keeps every
     existing caller at nominal pacing; pins monkeypatch this name.
+
+    The resolved value is guard-checked by ``_checked_pace_factor`` at the
+    retry-loop seam (``run_trial``) and again by the adapter that applies
+    it (issue #241 slice 5, Security's #695 INFO): because this name is
+    the monkeypatch seam, the guard sits where the planted value is
+    received, not inside this default body.
     """
     return 1.0
 
@@ -1207,8 +1233,9 @@ def run_trial(
     # every fresh rig an attempt builds for this logical trial paces at the
     # same factor, so a retry cannot shift the planted driving signal. The
     # per-attempt index (``trial_index * 10 + attempt``) stays for resource
-    # isolation.
-    pace_factor = _resolve_pace_factor(trial_index)
+    # isolation. Guard first (#241 slice 5, Security's #695 INFO): a planted
+    # ladder that cannot measure refuses BEFORE an attempt spends a rig.
+    pace_factor = _checked_pace_factor(_resolve_pace_factor(trial_index), seam="run_trial")
     for attempt in range(3):
         try:
             outcome = _run_trial_once(
@@ -2978,6 +3005,51 @@ def test_belt_swap_pace_allocation_survives_a_pre_acquisition_discard(
         _BELT_FRESH_GENERATIONS.update(saved_fresh)
         _BELT_GENERATION_RUNS.clear()
         _BELT_GENERATION_RUNS.update(saved_runs)
+
+
+# --- the pace factor's finite-positive guard (#241 slice 5, Security #695) ------------
+
+
+def test_pace_factor_guard_refuses_non_positive_or_non_finite() -> None:
+    """Security's #695 INFO: the adapter APPLIES the pace factor
+    (``_pace(self.acq_ms * self.pace_factor)``), so a negative factor
+    silently un-paces the trial (the deadline is already past), an
+    infinite one hangs ``_pace``'s loop, and NaN makes every deadline
+    comparison false. All must REFUSE at the constructor. The guard
+    refuses nothing a real caller uses: nominal 1.0 and the belt pins'
+    planted ladder factors still construct."""
+    for bad in (-1.0, 0.0, float("inf"), float("-inf"), float("nan")):
+        with pytest.raises(ValueError, match="finite and positive"):
+            ARigAdapter(pace_factor=bad)
+    for good in (1.0, 0.55, 1.9):
+        adapter = ARigAdapter(pace_factor=good)
+        assert adapter.pace_factor == good
+
+
+def test_bad_planted_ladder_refuses_before_a_rig_is_built(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The resolver half of the guard: ``_resolve_pace_factor`` is the
+    monkeypatch seam the belt pins plant their ladder through, so a
+    planted factor that cannot measure must REFUSE at the retry-loop
+    seam, BEFORE any rig or store is built. A bad fixture ladder must not
+    spend attempts (or hang ``_pace``) and then read as a host failure.
+    Mutation-RED at build: with the guard's condition removed,
+    ``run_trial`` reaches the sentinel rig build and this pin reds."""
+    built: list[int] = []
+
+    def bad_ladder(trial_index: int) -> float:
+        return -1.0
+
+    def sentinel_construct(*args: Any, **kwargs: Any) -> Any:
+        built.append(1)
+        raise AssertionError("a rig was built for a pace factor that cannot measure")
+
+    monkeypatch.setitem(globals(), "_resolve_pace_factor", bad_ladder)
+    monkeypatch.setitem(globals(), "_construct_rig", sentinel_construct)
+    with pytest.raises(ValueError, match="finite and positive"):
+        run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=1)
+    assert built == [], "the guard must refuse before the retry loop builds a rig"
 
 
 def test_issue241_load_shape_replay_control(
