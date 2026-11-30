@@ -470,7 +470,7 @@
     },
     "tests/integration/test_rest_routes.py": {
       "core": 0,
-      "total": 26
+      "total": 27
     },
     "tests/integration/test_run_activation.py": {
       "core": 0,
