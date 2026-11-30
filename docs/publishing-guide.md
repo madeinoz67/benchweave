@@ -140,6 +140,51 @@ The isolation is the interim posture. Per-plugin process isolation, a
 tamper-evident evidence chain, and a plugin-independent safe-state path are
 recorded structural needs. They are not shipped (the Q16 ruling).
 
+## Qualification evidence: protective-path responsiveness
+
+An instrument plugin must show that its protective path is responsive. The
+protective path has two legs. One leg dispatches a protective action. The
+other leg reads the signal that confirms the result. A plugin that blocks
+the gateway for more than the protective budget does not qualify.
+
+The deadline of the gateway cannot interrupt an adapter that blocks. For
+this reason the measured evidence is the control. Run the harness on the
+open plugin:
+
+```python
+from benchweave.qualification import (
+    LoadProfile,
+    ProtectiveBudget,
+    qualify_protective_responsiveness,
+)
+
+record = qualify_protective_responsiveness(
+    plugin,
+    plugin_id="<publisher>/<plugin>",
+    budget=ProtectiveBudget(dispatch_ns=50_000_000, verify_ns=50_000_000),
+    load=LoadProfile(workers=2, samples=5),
+)
+```
+
+Supply the protective budget that the bench commissioned. The harness does
+not derive it. The load is a documented count of threads that contend for
+the interpreter.
+
+The record contains the measured latency of each leg. It also contains the
+budget, the load and the number of samples. A dispatch that returns after
+the budget fails its leg. A dispatch that does not return fails its leg,
+and the record does not invent a figure for it. The outcome is then
+`failure`.
+
+The field `protective_responsiveness` is necessary in a qualification
+record with the outcome `pass`. `validate_qualification_record` refuses a
+record without this field. It also refuses a record with a failing
+measurement and the outcome `pass`. Include the record with the conformance
+evidence of the plugin.
+
+> **CAUTION:** A PASS SHOWS RESPONSIVENESS ONLY. IT DOES NOT SHOW THAT THE
+> PLUGIN IS SAFE. IT DOES NOT SHOW THAT ITS READINGS ARE TRUE.
+
 ## Honest boundaries (read before you rely on any of this)
 
 - **Measurement truth (CR-51).** Run evidence is integrity-pinned but

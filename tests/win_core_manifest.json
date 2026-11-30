@@ -432,6 +432,10 @@
       "core": 0,
       "total": 6
     },
+    "tests/integration/test_qualification_responsiveness.py": {
+      "core": 0,
+      "total": 16
+    },
     "tests/integration/test_registry_activation.py": {
       "core": 0,
       "total": 11
