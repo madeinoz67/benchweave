@@ -1427,6 +1427,7 @@ FAILURE_CASES: list[tuple[str, str]] = [
     ("forbidden", "code"),
     ("not_found", "full"),
     ("conflict", "full"),
+    ("policy_denied", "full"),
 ]
 
 
@@ -1442,6 +1443,44 @@ def test_failure_classes_match_on_both_transports(
         assert resp.json()["error"]["code"] == "unauthenticated"
         status, session = _initialize(gateway.port, {})
         assert status == 401 and session is None  # transport-level reject
+        return
+
+    if code == "policy_denied":
+        # Issue #696 wave 3: a bench holding an unresolved failed/unknown
+        # change refuses a run start identically on REST and MCP — one shared
+        # admission seam, one gate, one change_inhibited: message. A fresh
+        # request id is never an accepted replay, so the §9 peek does not
+        # short-circuit before the gate.
+        gateway.store.put_change(
+            "chg-parity-inhibit",
+            BENCH,
+            "trip_reset",
+            json.dumps(TARGET_REF),
+            _live_generation(gateway),
+            "r",
+            NOW_ISO,
+        )
+        gateway.store.set_change_state("chg-parity-inhibit", "failed", ["trip"], NOW_ISO)
+        body = {
+            "request_id": "req-parity-inhibit",
+            "binding_ref": BINDING_REF,
+            "expected_generation": _live_generation(gateway),
+            "lease_id": None,
+        }
+        try:
+            status, rest_json = _rest(gateway, "post", f"/v1/benches/{BENCH}/runs", body, CONTROL)
+            mcp_json = _call(gateway.port, "stg_v1_run_start", {"bench_id": BENCH, **body}, CONTROL)
+        finally:
+            # Same clean-bench reset the autouse fixture applies before the
+            # next test; inline so this test leaves the row in no other test.
+            gateway.store.connection.execute(
+                "DELETE FROM changes WHERE state IN ('failed', 'unknown')"
+            )
+        assert status == 403 and rest_json["ok"] is False and mcp_json["ok"] is False
+        assert rest_json["error"]["code"] == mcp_json["error"]["code"] == "policy_denied"
+        assert rest_json["error"]["message"].startswith("change_inhibited:")
+        assert mcp_json["error"]["message"].startswith("change_inhibited:")
+        assert _masked_error(rest_json) == _masked_error(mcp_json)
         return
 
     if code == "forbidden":

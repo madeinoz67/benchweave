@@ -1554,6 +1554,232 @@ class Operations:
         self._validator.validate("change_get", {"change_id": change_id})
         return self._change_projection(change_id)
 
+    def change_reconcile(
+        self,
+        identity: Identity,
+        request_id: str,
+        change_id: str,
+        reason: str,
+        evidence_ref: dict[str, Any],
+        approval_ref: dict[str, Any],
+        approver_token: str,
+    ) -> dict[str, Any]:
+        """Release one terminal change's inhibition, explicitly and audit-linked.
+
+        This is the only administrative mutation exempt from the control
+        gate (it IS the release path). The order is load-bearing
+        (ADR 0395 Accepted amendment): permission, the closed corpus body,
+        the scoped idempotency key and canonical body digest FIRST; a
+        matching stored row returns the original projection before any
+        approval freshness is re-read, while the same key with another
+        body is a conflict. A first request resolves the evidence through
+        the content store, requires the change to be terminal, verifies an
+        independently authenticated approval bound to the original ID, its
+        terminal revision, the current bench generation, the affected
+        scope and the evidence digest, then commits the idempotency key and
+        the append-only row together. The original change state and reasons
+        are never rewritten; only that change's blocker clears, and the
+        next stable blocker still inhibits."""
+        require_permission(identity, "admin")
+        # ``change_id`` is a path param the corpus's REST body does not
+        # declare (same shape as change_apply); the body is closed to
+        # unknown fields, so validate exactly the body the route carries.
+        self._validator.validate(
+            "change_reconcile",
+            {
+                "request_id": request_id,
+                "reason": reason,
+                "evidence_ref": evidence_ref,
+                "approval_ref": approval_ref,
+                "approver_token": approver_token,
+            },
+        )
+        key = scoped_request_key(identity.principal, "change_reconcile", request_id)
+        body_sha = hashlib.sha256(
+            json.dumps(
+                [change_id, reason, evidence_ref, approval_ref, identity.principal],
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode()
+        ).hexdigest()
+        existing = self._store.find_change_reconciliation(key)
+        if existing is not None:
+            if existing["body_sha256"] == body_sha:
+                return self._change_projection(change_id)
+            raise errors.OperationFailure(
+                errors.failure(
+                    "conflict",
+                    f"request_id {request_id!r} reused with a different reconciliation",
+                )
+            )
+        change = self._store.get_change(change_id)
+        if change is None:
+            raise errors.OperationFailure(errors.failure("not_found", f"change {change_id}"))
+        if change["state"] not in ("failed", "unknown"):
+            raise errors.OperationFailure(
+                errors.failure(
+                    "conflict",
+                    f"change {change_id} is {change['state']}; only a terminal failed"
+                    " or unknown change can be reconciled",
+                )
+            )
+        evidence_sha = str(evidence_ref.get("sha256", ""))
+        evidence = self._content.get_document(evidence_sha)
+        if evidence is None:
+            raise errors.OperationFailure(
+                errors.failure("not_found", "evidence document not stored")
+            )
+        if hashlib.sha256(evidence["raw_bytes"]).hexdigest() != evidence_sha:
+            raise errors.OperationFailure(
+                errors.failure("forbidden", "evidence document bytes do not match its digest")
+            )
+        scope = self._reconciliation_scope(change)
+        approver = self._verify_reconciliation_approval(
+            approval_ref,
+            change=change,
+            evidence_ref=evidence_ref,
+            reconciling_principal=identity.principal,
+            scope=scope,
+            approver_token=approver_token,
+        )
+        current = self._store.current_generation(str(change["bench_id"]))
+        now = self._now_iso()
+        try:
+            self._store.reconcile_change(
+                change_id,
+                key,
+                body_sha,
+                reason,
+                json.dumps(evidence_ref, sort_keys=True, separators=(",", ":")),
+                identity.principal,
+                approver.principal,
+                now,
+                expected_generation=current,
+            )
+        except Conflict:
+            raise errors.OperationFailure(
+                errors.failure(
+                    "conflict",
+                    f"change {change_id} could not be reconciled: a replay or a"
+                    " concurrent writer won",
+                )
+            ) from None
+        except ValueError as exc:
+            raise errors.OperationFailure(errors.failure("conflict", str(exc))) from None
+        _LOG.info(
+            "change_reconcile change_id=%s request_id=%s reconciled_by=%s approver=%s scope=%s",
+            change_id,
+            request_id,
+            identity.principal,
+            approver.principal,
+            scope,
+        )
+        return self._change_projection(change_id)
+
+    def _reconciliation_scope(self, change: dict[str, Any]) -> list[list[str]]:
+        """The scope an approval must prove to clear this change's blocker.
+
+        The change's affected control when committed metadata proves it;
+        the bench-wide token when it cannot (an opaque reference is never
+        read as a narrow scope that would under-approve the release)."""
+        known, tokens = self._affected_control(change)
+        if not known:
+            return [["bench", str(change["bench_id"])]]
+        return [[kind, ident] for kind, ident in sorted(tokens)]
+
+    def _verify_reconciliation_approval(
+        self,
+        approval_ref: dict[str, Any],
+        *,
+        change: dict[str, Any],
+        evidence_ref: dict[str, Any],
+        reconciling_principal: str,
+        scope: list[list[str]],
+        approver_token: str | None,
+    ) -> Identity:
+        """Authenticate the approval that authorizes a reconciliation.
+
+        The stored document must bind the original change id, its terminal
+        revision (state and updated_at), the current bench generation, the
+        affected scope, the evidence digest and the reconciling principal;
+        any mismatch, stale generation or unproven scope writes no release.
+        The token authenticates the named approver independently, and that
+        approver must differ from the reconciling principal (ADR 0395)."""
+        sha = str(approval_ref.get("sha256", ""))
+        doc = self._content.get_document(sha)
+        if doc is None:
+            raise errors.OperationFailure(
+                errors.failure("not_found", "approval document not stored")
+            )
+        if hashlib.sha256(doc["raw_bytes"]).hexdigest() != sha:
+            raise errors.OperationFailure(
+                errors.failure("forbidden", "approval document bytes do not match its digest")
+            )
+        body = doc["content"]
+
+        def _refuse(reason: str) -> errors.OperationFailure:
+            return errors.OperationFailure(errors.failure("forbidden", reason))
+
+        if body.get("change_id") != change["change_id"]:
+            raise _refuse("approval does not bind this change")
+        if body.get("state") != change["state"] or body.get("updated_at") != change["updated_at"]:
+            raise _refuse("approval does not bind the change's terminal revision")
+        current = self._store.current_generation(str(change["bench_id"]))
+        if body.get("expected_generation") != current:
+            raise errors.OperationFailure(
+                errors.failure(
+                    "conflict",
+                    f"bench {change['bench_id']} is at generation {current},"
+                    f" not the approved {body.get('expected_generation')}",
+                )
+            )
+        if body.get("scope") != scope:
+            raise _refuse("approval does not prove the affected scope")
+        if body.get("evidence_ref") != evidence_ref:
+            raise _refuse("approval does not bind the evidence digest")
+        if body.get("reconciling_principal") != reconciling_principal:
+            raise _refuse("approval does not bind the reconciling principal")
+        if not str(body.get("policy_version", "")).strip():
+            raise _refuse("approval does not bind its policy version")
+        approver = self._authenticate_admin_token(approver_token)
+        if approver.principal != str(body.get("approver_principal", "")):
+            raise _refuse("approval token principal is not the documented approver")
+        if approver.principal == reconciling_principal:
+            raise _refuse("approval must be authenticated by a principal other than the reconciler")
+        return approver
+
+    def _authenticate_admin_token(self, approver_token: str | None) -> Identity:
+        """The one detached-token path both approvals share: audience
+        ``gateway-admin``, scope ``stg:admin``, unexpired at the seam clock.
+        A missing token is ``forbidden`` (a document alone is not approval);
+        malformed or expired tokens are ``unauthenticated``; a wrong
+        audience or scope is ``forbidden``."""
+        if self._issuer_secret is None:
+            raise errors.OperationFailure(
+                errors.failure("not_ready", "no approval issuer is configured")
+            )
+        if approver_token is None:
+            raise errors.OperationFailure(
+                errors.failure("forbidden", "approval token rejected: missing_token")
+            )
+        try:
+            return validate(
+                self._issuer_secret,
+                approver_token,
+                audience="gateway-admin",
+                required_scopes=("stg:admin",),
+                now=self._now_epoch(),
+            )
+        except IdentityRejected as rejected:
+            code = (
+                "forbidden"
+                if rejected.reason in {"wrong_audience", "insufficient_scope"}
+                else "unauthenticated"
+            )
+            raise errors.OperationFailure(
+                errors.failure(code, f"approval token rejected: {rejected.reason}")
+            ) from None
+
     def verify_approval(
         self,
         approval_ref: dict[str, Any],
@@ -1612,23 +1838,7 @@ class Operations:
             raise errors.OperationFailure(
                 errors.failure("forbidden", "approval token rejected: missing_token")
             )
-        try:
-            approver = validate(
-                self._issuer_secret,
-                approver_token,
-                audience="gateway-admin",
-                required_scopes=("stg:admin",),
-                now=self._now_epoch(),
-            )
-        except IdentityRejected as rejected:
-            code = (
-                "forbidden"
-                if rejected.reason in {"wrong_audience", "insufficient_scope"}
-                else "unauthenticated"
-            )
-            raise errors.OperationFailure(
-                errors.failure(code, f"approval token rejected: {rejected.reason}")
-            ) from None
+        approver = self._authenticate_admin_token(approver_token)
         if approver.principal != str(body.get("approver_principal", "")):
             raise errors.OperationFailure(
                 errors.failure(
@@ -1880,11 +2090,14 @@ class Operations:
 
     def _change_projection(self, change_id: str) -> dict[str, Any]:
         """Contract change object; ``get_change`` returns the target ref as
-        stored JSON text and the reasons as a parsed list (Task 2 pins)."""
+        stored JSON text and the reasons as a parsed list (Task 2 pins).
+        A terminal change that has been reconciled carries the optional
+        ``reconciliation`` object; a record with no reconciliation row
+        carries no field (the corpus admits it only on failed/unknown)."""
         change = self._store.get_change(change_id)
         if change is None:
             raise errors.OperationFailure(errors.failure("not_found", f"change {change_id}"))
-        return {
+        projection = {
             "change_id": change["change_id"],
             "bench_id": change["bench_id"],
             "kind": change["kind"],
@@ -1896,6 +2109,16 @@ class Operations:
             "created_at": change["created_at"],
             "updated_at": change["updated_at"],
         }
+        reconciliation = self._store.get_change_reconciliation(change_id)
+        if reconciliation is not None:
+            projection["reconciliation"] = {
+                "reason": reconciliation["reason"],
+                "evidence_ref": json.loads(str(reconciliation["evidence_ref_json"])),
+                "reconciled_by": reconciliation["reconciled_by"],
+                "approver_principal": reconciliation["approver_principal"],
+                "reconciled_at": reconciliation["reconciled_at"],
+            }
+        return projection
 
     # --- projections and helpers ---------------------------------------------
 

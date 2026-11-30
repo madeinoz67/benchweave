@@ -26,6 +26,7 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import replace
 from typing import Any
 
@@ -97,6 +98,7 @@ class AdminRoutes:
         page: Callable[..., HTMLResponse],
         render: Callable[..., str],
         session_warning: Callable[[SessionRecord], str | None],
+        write_gate: Any,
     ) -> None:
         self._operations = operations
         self._sessions = sessions
@@ -107,6 +109,7 @@ class AdminRoutes:
         self._page = page
         self._render = render
         self._session_warning = session_warning
+        self._write_gate = write_gate
 
     # --- shared shapes ------------------------------------------------------
 
@@ -576,15 +579,16 @@ class AdminRoutes:
                 request,
             )
         try:
-            change = self._operations.change_submit(
-                identity,
-                request_id,
-                bench_id,
-                str(form.get("kind", "")),
-                target_ref,
-                expected_generation,
-                str(form.get("reason", "")),
-            )
+            with self._write_gate or nullcontext():
+                change = self._operations.change_submit(
+                    identity,
+                    request_id,
+                    bench_id,
+                    str(form.get("kind", "")),
+                    target_ref,
+                    expected_generation,
+                    str(form.get("reason", "")),
+                )
         except OperationFailure as fail:
             return self._failure_page(fail, request)
         except Exception:
@@ -772,18 +776,22 @@ class AdminRoutes:
             # never judged, so no outcome exists to present.
             return HTMLResponse(self.workspace_html(record, identity, change))
         try:
-            applied = self._operations.change_apply(
-                identity,
-                request_id,
-                change_id,
-                int(change["expected_generation"]),
-                {
-                    "id": approval.ref_id,
-                    "version": approval.ref_version,
-                    "sha256": approval.sha256,
-                },
-                approver_token=token,
-            )
+            # The apply's fence-then-bump is check-then-act; the UI admin path
+            # holds the same process-wide WriteGate the REST adapter does, so a
+            # concurrent apply cannot double-effect (the wave-2 Security LOW).
+            with self._write_gate or nullcontext():
+                applied = self._operations.change_apply(
+                    identity,
+                    request_id,
+                    change_id,
+                    int(change["expected_generation"]),
+                    {
+                        "id": approval.ref_id,
+                        "version": approval.ref_version,
+                        "sha256": approval.sha256,
+                    },
+                    approver_token=token,
+                )
         except OperationFailure as fail:
             # Seam-answered: re-read the record and index the change —
             # the rendered state is the record's, never inferred from
@@ -880,10 +888,14 @@ def register_admin_routes(
     page: Callable[..., HTMLResponse],
     render: Callable[..., str],
     session_warning: Callable[[SessionRecord], str | None],
+    write_gate: Any,
 ) -> AdminRoutes:
     """Register the G4 administration routes on the UI router (before its
     catch-all) and return the composed views the bench page embeds —
-    the same closure pattern as the control routes."""
+    the same closure pattern as the control routes. ``write_gate`` is the
+    app's ``WriteGate``: the UI admin change mutations hold it exactly as
+    the REST adapter does, so the change surfaces behave the same and the
+    fence-then-bump apply is serialised on both paths."""
     admin = AdminRoutes(
         operations=operations,
         sessions=sessions,
@@ -894,6 +906,7 @@ def register_admin_routes(
         page=page,
         render=render,
         session_warning=session_warning,
+        write_gate=write_gate,
     )
     admin.register(router)
     return admin

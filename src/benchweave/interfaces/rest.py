@@ -55,7 +55,7 @@ def build_router(
     audience: str = "stg",
     now_epoch: Callable[[], int] | None = None,
 ) -> APIRouter:
-    """All 20 routes over the seam; ``gate`` is the app's ``WriteGate``.
+    """All 21 routes over the seam; ``gate`` is the app's ``WriteGate``.
 
     ``Any`` for the gate keeps the import graph acyclic (``app`` imports
     this module; the gate type lives there). ``limits`` is the adapter's
@@ -401,6 +401,26 @@ def build_router(
                 _field(body, "expected_generation"),
                 _field(body, "approval_ref"),
                 body.get("approver_token"),
+            )
+        return _reply(result, 200)
+
+    @router.post("/v1/admin/changes/{change_id}/reconcile")
+    @_guard
+    async def change_reconcile(change_id: str, request: Request) -> JSONResponse:
+        """Release one terminal change's inhibition through an independently
+        approved, evidence-bound reconciliation (REST-only per the catalog).
+        Held under the write gate like its sibling admin mutations; the seam
+        is the only writer of the append-only row."""
+        body = await _json_body(request)
+        with gate:
+            result = operations.change_reconcile(
+                _identity(request),
+                _field(body, "request_id"),
+                change_id,
+                _field(body, "reason"),
+                _field(body, "evidence_ref"),
+                _field(body, "approval_ref"),
+                _field(body, "approver_token"),
             )
         return _reply(result, 200)
 

@@ -14,7 +14,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from benchweave.state.store import Store
+import pytest
+
+from benchweave.state.store import Conflict, Store
 
 NOW = "2026-11-30T00:00:00Z"
 LATER = "2026-11-30T00:05:00Z"
@@ -115,5 +117,35 @@ def test_get_change_reconciliation_is_none_until_a_row_exists(tmp_path: Path) ->
         )
         row = store.get_change_reconciliation("chg-failed")
         assert row is not None and row["reason"] == "verified"
+    finally:
+        store.close()
+
+
+def test_reconcile_change_kill_between_inserts_leaves_no_partial(tmp_path: Path) -> None:
+    """Issue #696 wave 3: the idempotency key and the reconciliation row
+    commit together. A failure between the two inserts (here the row's
+    ``request_key`` UNIQUE collides with a key filed under another change)
+    must roll back BOTH: a key with no row would make a same-body retry
+    resolve a request whose change never released, a permanent wedge."""
+    store = Store.open(tmp_path / "partial.db")
+    try:
+        _seed_proposed(store, "chg-target", state="failed")
+        _seed_proposed(store, "chg-other", state="failed")
+        # File the key under a different change so the FIRST insert (requests)
+        # succeeds and the SECOND (change_reconciliations) violates UNIQUE.
+        store.connection.execute(
+            "INSERT INTO change_reconciliations (change_id, request_key, body_sha256,"
+            " reason, evidence_ref_json, reconciled_by, approver_principal, reconciled_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            ("chg-other", "rk-collide", "b" * 64, "r", "{}", "ops", "approver", NOW),
+        )
+        with pytest.raises(Conflict):
+            store.reconcile_change(
+                "chg-target", "rk-collide", "c" * 64, "r", "{}", "ops", "approver", NOW
+            )
+        assert store.find_request("rk-collide") is None  # the key rolled back
+        assert store.get_change_reconciliation("chg-target") is None  # no row
+        change = store.get_change("chg-target")
+        assert change is not None and change["state"] == "failed"  # original intact
     finally:
         store.close()

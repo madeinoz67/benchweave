@@ -422,3 +422,83 @@ def test_negative_query_params_are_clamped_not_rejected(
     garbage = gateway.client.get("/v1/benches?limit=abc&cursor=", headers=gateway.admin_headers)
     assert garbage.status_code == 400
     assert garbage.json()["error"]["code"] == "invalid_request"
+
+
+def test_change_reconcile_route_releases_replays_and_parity(tmp_path: Path) -> None:
+    """Issue #696 wave 3: the REST reconcile route is schema-valid and
+    idempotent, releases only the verified scope, and makes a REST run start
+    admissible afterward. A fresh store keeps this independent of the shared
+    module fixture's generation fences."""
+    store = Store.open(tmp_path / "state.db", check_same_thread=False)
+    content = ContentStore(store)
+    app: FastAPI = create_app(
+        store=store,
+        content=content,
+        secret=SECRET,
+        limits=LIMITS,
+        gateway_id="gw-reconcile",
+        fixtures_dir=FIXTURES,
+        now_iso=lambda: NOW_ISO,
+        now_epoch=lambda: NOW_EPOCH,
+    )
+    approver = "approver-9"
+    reconciler = "admin-9"
+    with TestClient(app) as client:
+        generation = store.current_generation(BENCH)
+        store.put_change(
+            "chg-rec", BENCH, "trip_reset", json.dumps(TARGET_REF), generation, "r", NOW_ISO
+        )
+        store.set_change_state("chg-rec", "failed", ["apply failed"], NOW_ISO)
+        record = store.get_change("chg-rec")
+        assert record is not None and generation == 1  # the bootstrap bench
+        evidence = {"attested": "the verified bench state for the cleared scope"}
+        evidence_raw = json.dumps(evidence, sort_keys=True).encode()
+        evidence_sha = hashlib.sha256(evidence_raw).hexdigest()
+        content.put_document(evidence_raw, evidence_sha, evidence, "urn:stg:evidence", NOW_ISO)
+        evidence_ref = {"id": "ev-rec", "version": "1", "sha256": evidence_sha}
+        approval = {
+            "change_id": "chg-rec",
+            "state": record["state"],
+            "updated_at": record["updated_at"],
+            "expected_generation": generation,
+            "scope": [["bench", BENCH]],
+            "evidence_ref": evidence_ref,
+            "reconciling_principal": reconciler,
+            "approver_principal": approver,
+            "policy_version": "1",
+        }
+        approval_raw = json.dumps(approval, sort_keys=True).encode()
+        approval_sha = hashlib.sha256(approval_raw).hexdigest()
+        content.put_document(approval_raw, approval_sha, approval, "urn:stg:approval", NOW_ISO)
+        body = {
+            "request_id": "req-rec-1",
+            "reason": "verified bench state",
+            "evidence_ref": evidence_ref,
+            "approval_ref": {"id": "approval-chg-rec", "version": "1", "sha256": approval_sha},
+            "approver_token": _token(approver, {"stg:admin"}, audience="gateway-admin"),
+        }
+        headers = {"Authorization": f"Bearer {_token(reconciler, {'stg:admin'})}"}
+        released = client.post("/v1/admin/changes/chg-rec/reconcile", headers=headers, json=body)
+        assert released.status_code == 200, released.text
+        data = released.json()["data"]
+        assert data["state"] == "failed"  # terminal evidence kept
+        assert data["reconciliation"]["approver_principal"] == approver
+        assert data["reconciliation"]["reconciled_by"] == reconciler
+        # Control is admissible again through the REST seam.
+        start = client.post(
+            f"/v1/benches/{BENCH}/runs",
+            headers=headers,
+            json={
+                "request_id": "req-voltage-check-1",
+                "binding_ref": BINDING_REF,
+                "expected_generation": generation,
+                "lease_id": None,
+            },
+        )
+        assert start.status_code == 202, start.text
+        # An identical replay returns the original projection and writes no row.
+        replay = client.post("/v1/admin/changes/chg-rec/reconcile", headers=headers, json=body)
+        assert replay.status_code == 200, replay.text
+        assert replay.json()["data"] == data
+        rows = store.connection.execute("SELECT COUNT(*) FROM change_reconciliations").fetchone()[0]
+        assert rows == 1

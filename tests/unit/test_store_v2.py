@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from benchweave.state.store import LeaseNotActive, Store
+from benchweave.state.store import Conflict, LeaseNotActive, Store
 
 
 @pytest.fixture()
@@ -226,3 +226,107 @@ def test_list_changes_survives_restart(store: Store, tmp_path: Path) -> None:
         reopened.close()
     assert [c["change_id"] for c in after] == [c["change_id"] for c in before]
     assert [c["state"] for c in after] == ["failed", "unknown"]
+
+
+# --- #696 wave 3: atomic append-only reconciliation writer ------------------
+
+NOW = "2026-09-12T00:00:02Z"
+_EVIDENCE_JSON = '{"id": "ev-1", "version": "1", "sha256": "' + "a" * 64 + '"}'
+
+
+def _failed_change(store: Store, change_id: str = "chg-f", bench_id: str = "bench-1") -> str:
+    store.put_change(change_id, bench_id, "trip_reset", "{}", 1, "r", "2026-09-12T00:00:00Z")
+    store.set_change_state(change_id, "failed", ["apply failed"], "2026-09-12T00:00:01Z")
+    return change_id
+
+
+def _reconcile(
+    store: Store,
+    change_id: str,
+    key: str = "rk-1",
+    body: str = "b" * 64,
+    *,
+    expected_generation: int | None = None,
+) -> object:
+    return store.reconcile_change(
+        change_id,
+        key,
+        body,
+        "verified state",
+        _EVIDENCE_JSON,
+        "ops-1",
+        "approver-1",
+        NOW,
+        expected_generation=expected_generation,
+    )
+
+
+def test_reconcile_change_writes_the_row_and_files_the_key(store: Store) -> None:
+    change_id = _failed_change(store)
+    before = store.get_change(change_id)
+    result = _reconcile(store, change_id)
+    assert result.outcome == "accepted" and result.run_id == change_id  # type: ignore[attr-defined]
+    row = store.get_change_reconciliation(change_id)
+    assert row is not None
+    assert row["request_key"] == "rk-1" and row["body_sha256"] == "b" * 64
+    assert store.find_change_reconciliation("rk-1") == row
+    # The idempotency key is filed in the same transaction, under the change id.
+    filed = store.find_request("rk-1")
+    assert filed is not None and filed["run_id"] == change_id
+    # The original terminal evidence is untouched (the row is append-only).
+    after = store.get_change(change_id)
+    assert after is not None and before is not None
+    assert after["state"] == "failed" and after["reasons"] == ["apply failed"]
+    assert after["updated_at"] == before["updated_at"]
+
+
+def test_reconcile_change_identical_replay_is_one_row_and_duplicate(store: Store) -> None:
+    change_id = _failed_change(store)
+    first = _reconcile(store, change_id)
+    replay = _reconcile(store, change_id, body="b" * 64)
+    assert first.outcome == "accepted" and replay.outcome == "duplicate"  # type: ignore[attr-defined]
+    assert replay.run_id == change_id  # type: ignore[attr-defined]
+    count = store.connection.execute("SELECT COUNT(*) FROM change_reconciliations").fetchone()[0]
+    assert count == 1
+
+
+def test_reconcile_change_key_reuse_with_a_different_body_conflicts(store: Store) -> None:
+    change_id = _failed_change(store)
+    _reconcile(store, change_id, body="b" * 64)
+    with pytest.raises(Conflict):
+        _reconcile(store, change_id, body="c" * 64)
+    count = store.connection.execute("SELECT COUNT(*) FROM change_reconciliations").fetchone()[0]
+    assert count == 1
+
+
+def test_reconcile_change_already_reconciled_under_a_new_key_conflicts(store: Store) -> None:
+    change_id = _failed_change(store)
+    _reconcile(store, change_id, key="rk-1")
+    with pytest.raises(Conflict):
+        _reconcile(store, change_id, key="rk-2", body="c" * 64)
+
+
+def test_reconcile_change_refuses_unknown_and_nonterminal(store: Store) -> None:
+    with pytest.raises(ValueError):
+        _reconcile(store, "chg-nope")
+    store.put_change("chg-p", "bench-1", "trip_reset", "{}", 1, "r", NOW)  # proposed
+    with pytest.raises(ValueError):
+        _reconcile(store, "chg-p", key="rk-p")
+    store.put_change("chg-a", "bench-1", "trip_reset", "{}", 1, "r", NOW)
+    store.set_change_state("chg-a", "applied", [], NOW)
+    with pytest.raises(ValueError):
+        _reconcile(store, "chg-a", key="rk-a")
+
+
+def test_reconcile_change_generation_mismatch_writes_nothing(store: Store) -> None:
+    """A stale approval (bench moved since it was approved) writes no release
+    and no idempotency key: the generation is re-checked inside the writer's
+    transaction, so a mismatch rolls the whole request back."""
+    change_id = _failed_change(store)
+    assert store.bump_generation("bench-1", NOW) == 1
+    with pytest.raises(Conflict):
+        _reconcile(store, change_id, expected_generation=2)  # current generation is 1
+    assert store.get_change_reconciliation(change_id) is None
+    assert store.find_request("rk-1") is None
+    change = store.get_change(change_id)
+    assert change is not None and change["state"] == "failed"

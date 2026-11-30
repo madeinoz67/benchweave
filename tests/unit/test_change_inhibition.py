@@ -300,3 +300,287 @@ def test_apply_records_and_releases_in_flight(gate: Gate) -> None:
     applied = gate.ops.change_apply(_admin(), "apply-ok", change_id, 1, ref, token)
     assert applied["state"] == "applied"
     assert _reservation(gate) is None  # released after the terminal write
+
+
+# --- wave 3: the governed reconciliation releases only what it proves ------------
+
+
+def _reconcile_approval(
+    gate: Gate,
+    change: dict[str, Any],
+    *,
+    reconciler: str,
+    approver: str = "approver-x",
+    documented_approver: str | None = None,
+    change_id: str | None = None,
+    scope: list[list[str]] | None = None,
+    generation: int | None = None,
+    state: str | None = None,
+    updated_at: str | None = None,
+    policy_version: str = "1",
+) -> tuple[dict[str, str], dict[str, str], str]:
+    """A stored evidence document plus an approval document that binds the
+    change's terminal revision, the current generation, the affected scope,
+    the evidence digest and the reconciling principal (ADR 0395 Accepted
+    amendment). ``approver`` is the TOKEN's principal; ``documented_approver``
+    (default: the same) is the approver the document names, so the two can be
+    made to disagree on purpose. ``change_id``/``updated_at``/``state``/
+    ``policy_version`` override the binding so a stale or wrong-original-ID
+    approval can be built."""
+    evidence = {"attested": "the verified bench state for the cleared scope"}
+    evidence_raw = json.dumps(evidence, sort_keys=True).encode()
+    evidence_sha = hashlib.sha256(evidence_raw).hexdigest()
+    gate.content.put_document(evidence_raw, evidence_sha, evidence, "urn:stg:evidence", NOW)
+    evidence_ref = {"id": f"ev-{change['change_id']}", "version": "1", "sha256": evidence_sha}
+    body = {
+        "change_id": change_id if change_id is not None else change["change_id"],
+        "state": state if state is not None else change["state"],
+        "updated_at": updated_at if updated_at is not None else change["updated_at"],
+        "expected_generation": (
+            generation
+            if generation is not None
+            else gate.store.current_generation(str(change["bench_id"]))
+        ),
+        "scope": scope if scope is not None else [["bench", str(change["bench_id"])]],
+        "evidence_ref": evidence_ref,
+        "reconciling_principal": reconciler,
+        "approver_principal": (
+            documented_approver if documented_approver is not None else approver
+        ),
+        "policy_version": policy_version,
+    }
+    raw = json.dumps(body, sort_keys=True).encode()
+    sha = hashlib.sha256(raw).hexdigest()
+    gate.content.put_document(raw, sha, body, "urn:stg:approval", NOW)
+    token = issue(
+        SECRET, principal=approver, audience="gateway-admin", scopes=["stg:admin"], expires_at=2**31
+    )
+    approval_ref = {"id": f"approval-{change['change_id']}", "version": "1", "sha256": sha}
+    return evidence_ref, approval_ref, token
+
+
+def _reconcile(
+    gate: Gate, change_id: str, *, request_id: str = "rec-1", reconciler: str = "admin-1"
+) -> dict[str, Any]:
+    change = gate.ops.change_get(_admin(reconciler), change_id)
+    evidence_ref, approval_ref, token = _reconcile_approval(gate, change, reconciler=reconciler)
+    return gate.ops.change_reconcile(
+        _admin(reconciler),
+        request_id,
+        change_id,
+        "verified state",
+        evidence_ref,
+        approval_ref,
+        token,
+    )
+
+
+def test_reconcile_releases_the_named_change_and_lifts_inhibition(gate: Gate) -> None:
+    change_id = _failed_change(gate)
+    with pytest.raises(errors.OperationFailure):  # inhibited before reconciliation
+        _start(gate)
+    result = _reconcile(gate, change_id)
+    # The original terminal state and reasons are kept; the release is the row.
+    assert result["state"] == "failed"
+    assert result["reconciliation"]["reason"] == "verified state"
+    assert result["reconciliation"]["reconciled_by"] == "admin-1"
+    assert result["reconciliation"]["approver_principal"] == "approver-x"
+    assert result["reconciliation"]["evidence_ref"]["sha256"]
+    assert gate.ops.change_get(_admin(), change_id)["reconciliation"]["reconciled_by"] == "admin-1"
+    # Control is admissible again for that record.
+    assert _start(gate)["state"] == "accepted"
+
+
+def test_reconcile_releases_only_the_named_change_next_blocker_named(gate: Gate) -> None:
+    older = _failed_change(gate)  # created at NOW
+    gate.store.put_change("chg-later", BENCH, "trip_reset", json.dumps(TARGET), 1, "r", LATER)
+    gate.store.set_change_state("chg-later", "failed", ["later"], LATER)
+    _reconcile(gate, older)
+    with pytest.raises(errors.OperationFailure) as exc:
+        _start(gate)
+    assert "chg-later" in exc.value.failure.message  # the next stable blocker still inhibits
+
+
+def test_reconcile_identical_replay_returns_the_original_projection_once(gate: Gate) -> None:
+    change_id = _failed_change(gate)
+    change = gate.ops.change_get(_admin(), change_id)
+    evidence_ref, approval_ref, token = _reconcile_approval(gate, change, reconciler="admin-1")
+    first = gate.ops.change_reconcile(
+        _admin(), "rec-1", change_id, "verified state", evidence_ref, approval_ref, token
+    )
+    replay = gate.ops.change_reconcile(
+        _admin(), "rec-1", change_id, "verified state", evidence_ref, approval_ref, token
+    )
+    assert replay == first
+    count = gate.store.connection.execute("SELECT COUNT(*) FROM change_reconciliations").fetchone()[
+        0
+    ]
+    assert count == 1
+
+
+def test_reconcile_rejects_a_stale_generation_approval(gate: Gate) -> None:
+    change_id = _failed_change(gate)
+    change = gate.ops.change_get(_admin(), change_id)
+    evidence_ref, approval_ref, token = _reconcile_approval(
+        gate,
+        change,
+        reconciler="admin-1",
+        generation=0,  # current is 1
+    )
+    with pytest.raises(errors.OperationFailure) as exc:
+        gate.ops.change_reconcile(
+            _admin(), "rec-stale", change_id, "verified state", evidence_ref, approval_ref, token
+        )
+    assert exc.value.failure.code in ("conflict", "forbidden")
+    assert gate.store.get_change_reconciliation(change_id) is None
+    with pytest.raises(errors.OperationFailure):
+        _start(gate)  # still inhibited
+
+
+def test_reconcile_rejects_a_self_approval(gate: Gate) -> None:
+    change_id = _failed_change(gate)
+    change = gate.ops.change_get(_admin(), change_id)
+    evidence_ref, approval_ref, token = _reconcile_approval(
+        gate, change, reconciler="admin-1", approver="admin-1"
+    )
+    with pytest.raises(errors.OperationFailure) as exc:
+        gate.ops.change_reconcile(
+            _admin(), "rec-self", change_id, "verified state", evidence_ref, approval_ref, token
+        )
+    assert exc.value.failure.code == "forbidden"
+    assert gate.store.get_change_reconciliation(change_id) is None
+
+
+def test_reconcile_rejects_an_unproven_scope(gate: Gate) -> None:
+    change_id = _failed_change(gate)
+    change = gate.ops.change_get(_admin(), change_id)
+    evidence_ref, approval_ref, token = _reconcile_approval(
+        gate, change, reconciler="admin-1", scope=[["target", "some-other-object"]]
+    )
+    with pytest.raises(errors.OperationFailure) as exc:
+        gate.ops.change_reconcile(
+            _admin(), "rec-scope", change_id, "verified state", evidence_ref, approval_ref, token
+        )
+    assert exc.value.failure.code == "forbidden"
+    assert gate.store.get_change_reconciliation(change_id) is None
+
+
+def test_reconcile_rejects_unstored_evidence(gate: Gate) -> None:
+    change_id = _failed_change(gate)
+    change = gate.ops.change_get(_admin(), change_id)
+    evidence_ref, approval_ref, token = _reconcile_approval(gate, change, reconciler="admin-1")
+    dangling = {**evidence_ref, "sha256": "d" * 64}  # never stored
+    with pytest.raises(errors.OperationFailure) as exc:
+        gate.ops.change_reconcile(
+            _admin(), "rec-ev", change_id, "verified state", dangling, approval_ref, token
+        )
+    assert exc.value.failure.code in ("not_found", "forbidden")
+    assert gate.store.get_change_reconciliation(change_id) is None
+
+
+def test_reconcile_refuses_a_nonterminal_change(gate: Gate) -> None:
+    change = gate.ops.change_submit(_admin(), "sub-prop", BENCH, "trip_reset", TARGET, 1, "r")
+    change_id = str(change["change_id"])
+    record = gate.ops.change_get(_admin(), change_id)  # still proposed
+    evidence_ref, approval_ref, token = _reconcile_approval(gate, record, reconciler="admin-1")
+    with pytest.raises(errors.OperationFailure) as exc:
+        gate.ops.change_reconcile(
+            _admin(), "rec-prop", change_id, "verified state", evidence_ref, approval_ref, token
+        )
+    assert exc.value.failure.code == "conflict"
+
+
+def test_sibling_apply_is_admissible_after_reconciliation(gate: Gate) -> None:
+    blocker = _failed_change(gate)
+    sibling = gate.ops.change_submit(_admin(), "sub-sib", BENCH, "trip_reset", TARGET, 1, "r")
+    sibling_id = str(sibling["change_id"])
+    ref, token = _approval(gate, sibling_id)
+    with pytest.raises(errors.OperationFailure):  # inhibited while the blocker stands
+        gate.ops.change_apply(_admin(), "apply-pre", sibling_id, 1, ref, token)
+    _reconcile(gate, blocker)
+    applied = gate.ops.change_apply(_admin(), "apply-post", sibling_id, 1, ref, token)
+    assert applied["state"] == "applied"
+
+
+def test_retrying_a_failed_apply_never_releases(gate: Gate) -> None:
+    change_id = _failed_change(gate)
+    ref, token = _approval(gate, change_id)
+    with pytest.raises(errors.OperationFailure) as exc:
+        gate.ops.change_apply(_admin(), "retry-1", change_id, 1, ref, token)
+    assert exc.value.failure.code == "conflict"  # two-phase: not proposed
+    assert gate.store.get_change_reconciliation(change_id) is None  # no release
+    with pytest.raises(errors.OperationFailure):
+        _start(gate)  # still inhibited
+
+
+# --- wave 3 (QA fold): pin each approval binding on the release path -------------
+
+
+def test_reconcile_rejects_an_approval_for_a_different_change(gate: Gate) -> None:
+    """The approval must bind THIS change id. Kill: remove the change-id
+    binding -> an approval minted for another change releases this one."""
+    change_id = _failed_change(gate)
+    change = gate.ops.change_get(_admin(), change_id)
+    evidence_ref, approval_ref, token = _reconcile_approval(
+        gate, change, reconciler="admin-1", change_id="chg-a-different-change"
+    )
+    with pytest.raises(errors.OperationFailure) as exc:
+        gate.ops.change_reconcile(
+            _admin(), "rec-wrongid", change_id, "verified state", evidence_ref, approval_ref, token
+        )
+    assert exc.value.failure.code == "forbidden"
+    assert gate.store.get_change_reconciliation(change_id) is None
+
+
+def test_reconcile_rejects_a_stale_terminal_revision(gate: Gate) -> None:
+    """The approval must bind the change's terminal revision (state and
+    updated_at). Kill: remove the revision binding -> a stale-revision
+    approval releases the change."""
+    change_id = _failed_change(gate)
+    change = gate.ops.change_get(_admin(), change_id)
+    evidence_ref, approval_ref, token = _reconcile_approval(
+        gate, change, reconciler="admin-1", updated_at="2020-01-01T00:00:00Z"
+    )
+    with pytest.raises(errors.OperationFailure) as exc:
+        gate.ops.change_reconcile(
+            _admin(), "rec-stalerev", change_id, "verified state", evidence_ref, approval_ref, token
+        )
+    assert exc.value.failure.code == "forbidden"
+    assert gate.store.get_change_reconciliation(change_id) is None
+
+
+def test_reconcile_rejects_a_token_for_another_principal(gate: Gate) -> None:
+    """The authenticated token's principal must equal the documented approver.
+    Kill: remove the token-vs-documented-approver binding -> a token for a
+    different principal releases the change."""
+    change_id = _failed_change(gate)
+    change = gate.ops.change_get(_admin(), change_id)
+    evidence_ref, approval_ref, token = _reconcile_approval(
+        gate,
+        change,
+        reconciler="admin-1",
+        approver="approver-y",
+        documented_approver="approver-x",
+    )
+    with pytest.raises(errors.OperationFailure) as exc:
+        gate.ops.change_reconcile(
+            _admin(), "rec-wrongtok", change_id, "verified state", evidence_ref, approval_ref, token
+        )
+    assert exc.value.failure.code == "forbidden"
+    assert gate.store.get_change_reconciliation(change_id) is None
+
+
+def test_reconcile_rejects_an_approval_without_policy_version(gate: Gate) -> None:
+    """The approval must bind its policy version. Kill: remove the
+    policy-version check -> a blank-policy approval releases the change."""
+    change_id = _failed_change(gate)
+    change = gate.ops.change_get(_admin(), change_id)
+    evidence_ref, approval_ref, token = _reconcile_approval(
+        gate, change, reconciler="admin-1", policy_version=""
+    )
+    with pytest.raises(errors.OperationFailure) as exc:
+        gate.ops.change_reconcile(
+            _admin(), "rec-nopolicy", change_id, "verified state", evidence_ref, approval_ref, token
+        )
+    assert exc.value.failure.code == "forbidden"
+    assert gate.store.get_change_reconciliation(change_id) is None

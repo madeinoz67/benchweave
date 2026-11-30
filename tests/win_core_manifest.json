@@ -338,7 +338,7 @@
     },
     "tests/faults/test_change_inhibition_recovery.py": {
       "core": 0,
-      "total": 5
+      "total": 6
     },
     "tests/faults/test_derivation_faults.py": {
       "core": 0,
@@ -410,7 +410,7 @@
     },
     "tests/integration/test_interface_parity.py": {
       "core": 0,
-      "total": 61
+      "total": 62
     },
     "tests/integration/test_issue146_e2e.py": {
       "core": 0,
@@ -470,7 +470,7 @@
     },
     "tests/integration/test_rest_routes.py": {
       "core": 0,
-      "total": 26
+      "total": 27
     },
     "tests/integration/test_run_activation.py": {
       "core": 0,
@@ -510,7 +510,7 @@
     },
     "tests/interfaces_ui/test_ui_admin_apply.py": {
       "core": 0,
-      "total": 16
+      "total": 18
     },
     "tests/interfaces_ui/test_ui_admin_browser.py": {
       "core": 0,
@@ -518,7 +518,7 @@
     },
     "tests/interfaces_ui/test_ui_admin_inhibited.py": {
       "core": 0,
-      "total": 10
+      "total": 11
     },
     "tests/interfaces_ui/test_ui_admin_session_index.py": {
       "core": 0,
@@ -918,7 +918,7 @@
     },
     "tests/unit/test_change_inhibition.py": {
       "core": 0,
-      "total": 11
+      "total": 25
     },
     "tests/unit/test_check_sdk_submodule_drift.py": {
       "core": 6,
@@ -1074,7 +1074,7 @@
     },
     "tests/unit/test_store_v2.py": {
       "core": 0,
-      "total": 18
+      "total": 24
     },
     "tests/unit/test_stream_services.py": {
       "core": 0,
