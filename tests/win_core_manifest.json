@@ -68,6 +68,10 @@
       "core": 0,
       "total": 20
     },
+    "tests/cli/test_trust_provisioning_env.py": {
+      "core": 0,
+      "total": 22
+    },
     "tests/cli/test_ui_login_cmd.py": {
       "core": 0,
       "total": 25

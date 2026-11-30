@@ -1492,3 +1492,138 @@ after the backup. A damaged archive *must* refuse; take a fresh backup.
 **Demo timing out** — `run <id> did not reach a terminal state within
 120.0s (last state: ...)`: raise `--timeout`, or check the gateway's own
 logs in gateway mode.
+
+**`refusing to boot: the registry trust root was refused (...)`** —
+`BENCHWEAVE_TRUST_VERIFIER` is set, and the gateway did not trust the key
+at the registry's keys path. The reason is in the brackets. The gateway
+does not open its store. See §12 for each reason and what to do.
+
+## 12. Trust-root provisioning and the production posture
+
+The gateway verifies each registry signature against one trust root for
+each origin. The trust root is the public key at `keys/main.pub.pem` in the
+registry directory. This section tells you how the gateway decides to trust
+that key.
+
+### The default posture
+
+`BENCHWEAVE_TRUST_VERIFIER` is not set. The gateway loads the key at the
+keys path with no check. This is the posture before the trust cutover. It
+is also the posture for development. Use this posture only when you control
+the registry directory. Keep a development registry root local and
+disposable.
+
+### Why a trust policy is necessary
+
+A person who can write to the registry directory can replace the key at the
+keys path. The gateway then trusts a key that the registry does not
+control. Every registry signature then agrees with that key. The trust
+policy stops this. The gateway trusts the key only when a signed list
+confirms its fingerprint. The gateway verifies the list with a key that you
+provision outside the registry directory.
+
+### What the gateway reads
+
+The gateway reads three things when it starts:
+
+| Thing | Where | Who provides it |
+| --- | --- | --- |
+| The trust root | `<registry>/keys/main.pub.pem` | The registry |
+| The fingerprint list | `<registry>/trust-roots.json` and `trust-roots.sig` | The registry |
+| The verifier key | The file that `BENCHWEAVE_TRUST_VERIFIER` names | You |
+
+The fingerprint list is one JSON object with three keys: `metadata_type`,
+`sequence`, and `keys`. `metadata_type` is always `benchweave.trust-roots`.
+`sequence` is a whole number that increases with each change. `keys` is a
+list of entries. Each entry has exactly these four fields:
+
+```json
+{
+  "subject": "origin-main",
+  "role": "origin",
+  "fingerprint": "<64 lowercase hexadecimal characters>",
+  "lifecycle": "active"
+}
+```
+
+`subject` is the registry id of the origin. `role` is `origin` or
+`publisher`. `lifecycle` is `active`, `retired`, or `revoked`. The
+fingerprint of a key is the SHA-256 digest of its DER SubjectPublicKeyInfo,
+in lowercase hexadecimal. `trust-roots.sig` holds the Ed25519 signature over
+the exact bytes of `trust-roots.json`.
+
+### Arm the trust policy
+
+1. Provision the verifier. Copy the public key of the trust-metadata
+   verifier to the gateway host. Put it outside the registry directory and
+   outside the data directory, for example in `/etc/benchweave/`. Permit
+   only root to write the file. Permit the service to read it. The private
+   half of this key stays with the registry operator. It does not go on the
+   gateway host.
+2. Make sure that the registry publishes the fingerprint list. The list
+   must name the fingerprint of the key at the keys path with the lifecycle
+   `active`.
+3. Set `BENCHWEAVE_TRUST_VERIFIER` to the path of the verifier file.
+4. Set `BENCHWEAVE_TRUST_MINIMUM_SEQUENCE` to the sequence of the list. This
+   records the cutover. The gateway then refuses each list that has a lower
+   sequence.
+5. Restart the gateway.
+
+The gateway refuses to start when it does not trust the key. It shows a
+message that starts with `refusing to boot: the registry trust root was
+refused`. It does not open its store. systemd then tries to start the
+service again after a delay. Each start refuses again. Correct the cause.
+
+### What each refusal means
+
+| Reason | Meaning | What to do |
+| --- | --- | --- |
+| `trust_metadata_absent` | The registry does not publish `trust-roots.json`. | Publish the list, or unset `BENCHWEAVE_TRUST_VERIFIER`. |
+| `trust_metadata_signature_invalid` | The list is missing its signature, or the verifier did not sign the list. | Make sure that the registry signed the list with the key that matches your verifier. |
+| `trust_verifier_invalid` | The verifier file is not an Ed25519 public key. | Provision the correct public key. |
+| `trust_metadata_invalid` | The list has a field or a value that the gateway does not permit. | Correct the list. |
+| `trust_metadata_stale_sequence` | The list is older than the recorded cutover, or older than a list that this gateway read before. | Publish a current list. Do not decrease `BENCHWEAVE_TRUST_MINIMUM_SEQUENCE`. |
+| `trust_floor_invalid` | The file `trust-metadata-floor.json` in the data directory is not valid. | Examine the file. A person or a program changed it. |
+| `trust_floor_unwritable` | The gateway cannot write the file `trust-metadata-floor.json` in the data directory. | Make the data directory writable for the service user. |
+| `trust_root_invalid` | The key at the keys path is not an Ed25519 public key. | Install a valid key. |
+| `trust_root_unlisted` | The list does not name the fingerprint of the key at the keys path. | Install the key that the list names, or publish a list that names the installed key. |
+| `trust_root_ambiguous` | The list names two active keys for the origin. | Publish a list with one active key for the origin. |
+| `trust_root_inactive` | The list names the key, but the key is retired or revoked. | Install the active key that the list names. |
+
+### Rotate or revoke a key
+
+The registry publishes a new list with a higher sequence. The lifecycle of
+the old key changes to `retired` or `revoked`. The lifecycle of the new key
+is `active`. A release that only the old key signed then fails verification.
+It is not necessary to change or to withdraw each release. The gateway
+reads the list when it starts. A new list has an effect at the next start.
+
+### The local sequence floor
+
+The gateway records the highest sequence that it read. The record is the
+file `trust-metadata-floor.json` in the registry work directory inside the
+data directory. The record prevents an old list from making a retired key
+trusted again after a restart. A person who can write to the data directory
+can decrease this record. `BENCHWEAVE_TRUST_MINIMUM_SEQUENCE` prevents this.
+It is in the environment of the service, thus a person who can write to the
+data directory cannot decrease it. Increase this value when you record a new
+cutover.
+
+### The production posture
+
+`BENCHWEAVE_ENV=production` does two things. It arms the secret posture in
+§9. It also puts the registry session of the gateway in the production
+posture. A gateway in the production posture refuses an unsigned
+development origin. An unsigned development origin does not verify
+signatures. Without `BENCHWEAVE_ENV=production` the gateway is in the
+development posture. The development posture permits development origins.
+This is the posture for development and for tests. See the device developer
+guide for the local development procedure.
+
+### What is not built yet
+
+The registry repository does not publish a fingerprint list at this
+revision. A tool to produce the list is not shipped. Do not set
+`BENCHWEAVE_TRUST_VERIFIER` until the registry publishes the list. The
+format in this section is the format that the gateway reads. The registry
+repository must agree to this format before the cutover.

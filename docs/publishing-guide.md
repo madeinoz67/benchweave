@@ -197,14 +197,25 @@ evidence of the plugin.
   accepted review record carries this disclosure verbatim. The maintainer
   was told what the approval grants.
 - **Local state (CR-55).** Gateway-local admission state (lock, cache,
-  high-water, activation records) is never provenance evidence. Local
-  write access to a gateway's work root can disarm rollback with a
-  well-formed lower high-water. It can re-point a commissioned closure to
-  older origin-served releases. It can forge the unbound approval block.
-  The single-writer store hold is the mitigation that is in place. The
-  project records tamper-evident state work as a structural need. It is
-  not shipped. The publishing lane never accepts gateway-local state as
-  provenance.
+  high-water, activation records, the trust-metadata sequence floor) is
+  never provenance evidence. Local write access to a gateway's work root
+  can disarm rollback with a well-formed lower high-water. It can
+  re-point a commissioned closure to older origin-served releases. It can
+  forge the unbound approval block. It can lower the trust-metadata
+  sequence floor. The single-writer store hold is the mitigation that is
+  in place. The project records tamper-evident state work as a structural
+  need. It is not shipped. The publishing lane never accepts gateway-local
+  state as provenance.
+- **Trust root (CR-40, CR-41).** A gateway verifies each registry
+  signature against one origin root. Before the trust cutover the gateway
+  loads that key with no check. After the cutover the gateway trusts the
+  key only when a signed fingerprint list names it. An independently
+  provisioned verifier key confirms the list. One new list with a higher
+  sequence retires, rotates, or revokes a key. A release that only a
+  retired key signed then fails verification. The release is not
+  withdrawn. The registry repository must publish the list and must agree
+  to its format before the cutover. The registry repository does not
+  publish the list at this revision.
 - **Response reach (NFR-S2/NFR-S3, issue #226).** A published revocation,
   yank or advisory reaches the gateway at the NEXT run-build of a
   commissioned closure. The delay is at most 5 minutes (300 s) after the

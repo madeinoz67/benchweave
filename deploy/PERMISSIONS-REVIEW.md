@@ -171,6 +171,29 @@ identity/bench surface has no per-socket credentialing need).
   values and for high-entropy blobs; CI's render+verify job and the test
   suite both fail if a real secret ever lands in the tree.
 
+**Trust-root provisioning (issue #228, CR-40 and CR-41).** Two keys, and
+only their public halves belong on this host:
+
+| Key | Path on this host | Custody of the private half |
+| --- | --- | --- |
+| Origin root | `<registry>/keys/main.pub.pem` | Registry release operations |
+| Trust-metadata verifier | The file `BENCHWEAVE_TRUST_VERIFIER` names | Registry release operations |
+
+The verifier is provisioned by the operator OUTSIDE the registry tree and
+outside the data directory (for example `/etc/benchweave/`, root-owned and
+read-only to `benchweave`; `ProtectSystem=strict` keeps `/etc` read-only to
+the service). It is the point of the design that it is not co-located with
+what it verifies: a compromised registry checkout cannot forge the signed
+fingerprint list that vouches for its own keys. With the verifier
+provisioned, the origin root is trusted only after that list verifies
+against it and names the root's fingerprint `active`; every refusal is a
+named reason (`registry/trust.py`) and refuses the boot before the store
+opens. With no verifier provisioned the root is loaded as it sits — the
+staged cutover's interim posture (see §7). The two settings are environment
+keys, not secrets: both are allowlisted for the env file (obligation 29),
+and a refusal never echoes the configured path (the #629 rule for
+env-file values).
+
 ## 6. CI verification (`.github/workflows/ci.yml`, job `systemd`)
 
 On every push/PR, an `ubuntu-latest` job: (1) fails loudly
@@ -202,6 +225,18 @@ deployment-install step, not a unit property.
 - The verifier proves syntax and executable existence, not runtime
   behavior under the sandbox; the first install on a real host should
   smoke-boot the gateway and run `benchweave status` against it.
+- Until `BENCHWEAVE_TRUST_VERIFIER` is provisioned (the staged cutover,
+  issue #228), the origin root is loaded as it sits at the keys path. The
+  unit keeps the service from rewriting the registry checkout, but a
+  deploy-time swap of that one file is not detected. The trust policy,
+  once armed, closes it; requiring it in production is the operator's
+  cutover decision, not this unit's.
+- The trust-metadata sequence floor
+  (`<data dir>/registry/trust-metadata-floor.json`) is gateway-local state
+  and shares the CR-55 posture: a local writer with access to the data
+  directory can lower it. The recorded cutover
+  (`BENCHWEAVE_TRUST_MINIMUM_SEQUENCE`, in the root-owned env file) is the
+  anchor that writer cannot move.
 
 ## 8. Egress decision (CR-47, issue #228)
 
