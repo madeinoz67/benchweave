@@ -72,8 +72,13 @@ GENERATOR_COUNT_CEILING = 16
 #: seconds, so this covers a whole block several times over and exists only
 #: so that a runner which dies hard cannot leave a generator spinning. An
 #: execution that outlives it is classed as an infrastructure error, never
-#: as a loaded result (see ``_unloaded``).
+#: as a loaded result (see ``_mark_unloaded``). A block is the unit the
+#: generators span, so the ceiling follows the selection: in the gates
+#: selection one block is a whole replay of CI's test step (four to five
+#: minutes where it was measured), and the first attempt at that venue
+#: outlived the 180 s isolated ceiling and was classed accordingly.
 GENERATOR_MAX_SECONDS = 180.0
+GATES_GENERATOR_MAX_SECONDS = 1800.0
 MEASURED_PATHS = (
     "src",
     "tests",
@@ -832,8 +837,11 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--generator-max-seconds",
         type=float,
-        default=GENERATOR_MAX_SECONDS,
-        help="wall-clock ceiling for each load generator (they also stop at the stop file)",
+        default=None,
+        help=(
+            "wall-clock ceiling for each load generator (they also stop at the stop file); "
+            "default 180 s in the isolated selection, 1800 s in the gates selection"
+        ),
     )
     parser.add_argument("--nice", type=int, default=0)
     parser.add_argument("--timeout-s", type=int, default=None)
@@ -857,6 +865,10 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
     if args.timeout_s is None:
         args.timeout_s = 600 if args.selection == "isolated" else 3600
+    if args.generator_max_seconds is None:
+        args.generator_max_seconds = (
+            GENERATOR_MAX_SECONDS if args.selection == "isolated" else GATES_GENERATOR_MAX_SECONDS
+        )
     rows = [int(r) for r in args.rows.split(",")]
     conditions = [c for c in args.conditions.split(",") if c in CONDITIONS]
     if not rows or not conditions or any(r not in ROWS for r in rows):
