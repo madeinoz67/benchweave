@@ -38,6 +38,7 @@ PINNED_FILE_SET = [
     ".claude/skills/benchweave-plugin-ui/SKILL.md",
     ".claude/skills/benchweave-plugin-workflow/SKILL.md",
     ".copier-answers.yml",
+    ".github/workflows/ci.yml",
     "AGENTS.md",
     "AI-GUIDE.md",
     "CLAUDE.md",
