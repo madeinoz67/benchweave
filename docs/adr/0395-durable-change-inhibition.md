@@ -1,6 +1,6 @@
 # 0395. Inhibit bench control on unresolved administrative changes
 
-- **Status:** Proposed
+- **Status:** Accepted (subject to the accepted amendment below)
 - **Date:** 2026-11-30
 - **Issue:** #395
 - **Deciders:** Architect bot (proposed), repository owner (approval)
@@ -234,3 +234,15 @@ The change is larger than a query-only gate because it closes the operational re
 ## Rollback
 
 Before deployment, revert T5 through T1 in reverse order. After a database has migrated, disable the `change_reconcile` route and inhibition gate together, return the active interface pointer to `0.1.1`, and leave the additive v9 table/index in place; do not delete audit rows or rewrite schema history. A later forward fix may read the retained reconciliations. Never roll back only the reconciliation route while leaving the gate active, because that recreates Option C's permanent wedge.
+
+## Accepted amendment and governed reconciliation contract
+
+Owner ruling: 2026-11-30, Orca item 144 and [Gate 1 record](https://github.com/madeinoz67/benchweave/issues/395#issuecomment-7267593345). This section supersedes the earlier blanket bench scope, refusal reason, and implementation sequencing wherever they differ.
+
+**Inhibition.** Resolve the affected control from authoritative committed metadata. Inhibit overlapping control. Use bench-wide inhibition only when disjointness cannot be established. The shared admission seam returns existing `policy_denied` with stable reason `change_inhibited` before lease consumption, request admission or apply effects. Read, stop, cancellation and protection remain available. A refused sibling apply does not become another failed change.
+
+**Reservation.** New control admissions and administrative apply share an atomic per-bench reservation. Record the reservation before external effects and do not hold the SQLite transaction across I/O. A crash or ambiguous completion recovers as unknown before the next conflicting admission. Validate generation and scope under the same authority that admits or refuses the operation.
+
+**Reconciliation.** Use the dedicated REST `change_reconcile` operation above through a governed successor interface contract. A normal change submission or UI acknowledgement cannot reconcile. Bind the separately authenticated approval to the original change ID and terminal revision, current bench generation, affected scope, evidence digest and reconciling principal. Evidence must attest the verified state for the full scope being cleared. If the scope cannot be proved, require evidence for the bench-wide blocker. Validate the generation and original record again in the writer transaction. Commit idempotency and the append-only reconciliation row together. A replay with the original digest returns the original verdict. Any mismatch or stale approval writes no release. Keep the original terminal state and reasons and clear only the blocker named by the reconciliation. Other blockers and protections remain active.
+
+**Publication and tests.** The interface successor must specify the operation, request and result schemas, approval and evidence binding, failure mapping and compatibility before the runtime waves begin. Preserve released corpus bytes. The standards coordinator confirms the successor version and governs publication, including standards-governor review and corpus checks. The version above is a candidate until that review. Prove restart recovery, overlapping start and apply in both orders, scoped and bench-wide refusal, stale or partial evidence refusal, exact replay and unchanged audit history. The ADR approval does not substitute for landing the governed interface contract.
