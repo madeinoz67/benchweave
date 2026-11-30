@@ -410,7 +410,7 @@
     },
     "tests/integration/test_interface_parity.py": {
       "core": 0,
-      "total": 61
+      "total": 62
     },
     "tests/integration/test_issue146_e2e.py": {
       "core": 0,
