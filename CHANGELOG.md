@@ -101,6 +101,7 @@ All notable changes to this project will be documented in this file.
 - Digest the docs census file set so git refuses a silent merge (#670) (#673)
 - Seed the Codanna index in Orca worktree setup
 - Sweep orphaned Codanna servers and harden archive
+- Switch_matrix route-state plot + 0.7.0 SDK pairing (#692)
 
 ### Design
 
