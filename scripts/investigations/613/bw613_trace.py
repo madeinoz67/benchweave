@@ -262,11 +262,89 @@ def _graceful_exit(w: _Writer, e: dict[str, Any], _: Any, __: Any) -> None:
     w.write("graceful_exit", t_in=e["t_in"])
 
 
+def _probe_value(key: str) -> str | None:
+    """One ``key=value`` from ``BW613_PROBE`` (``k=v,k=v``), or ``None``."""
+    for item in os.environ.get("BW613_PROBE", "").split(","):
+        name, _, value = item.strip().partition("=")
+        if name.strip() == key:
+            return value.strip() or "1"
+    return None
+
+
+def _install_flock_trace(hold: Any) -> None:
+    """Time the lock itself. ``flock_acquired`` to ``flock_released`` is the
+    exact interval a process holds the store hold, and a ``flock_busy`` after
+    the daemon's release is a probe that read ``held`` because of another
+    prober: the collision the lifecycle row's signature needs."""
+
+    def install(fcntl: Any) -> None:
+        original = fcntl.flock
+        if getattr(original, "_bw613_traced", False):
+            return
+
+        @functools.wraps(original)
+        def flock(fd: int, operation: int) -> None:
+            writer = _WRITER
+            acquiring = writer is not None and bool(operation & (fcntl.LOCK_EX | fcntl.LOCK_SH))
+            if acquiring:
+                writer.write("flock_try", fd=fd, t_in=time.time_ns())
+            try:
+                original(fd, operation)
+            except OSError as exc:
+                if acquiring:
+                    writer.write("flock_busy", fd=fd, error=type(exc).__name__)
+                raise
+            if writer is not None:
+                writer.write("flock_acquired" if acquiring else "flock_released", fd=fd)
+
+        flock._bw613_traced = True  # type: ignore[attr-defined]
+        fcntl.flock = flock
+
+    try:
+        import fcntl as _fcntl
+
+        install(_fcntl)
+    except Exception as exc:  # a probe defect never breaks the child
+        if _WRITER is not None:
+            _WRITER.write("probe_install_failed", module="fcntl", error=_short(exc, 300))
+
+
+def _unlock_stall(hold: Any) -> None:
+    """``row3_probe_stall_ms``: stretch the REAL hold probe's critical
+    section. ``daemon_holds`` has the lock when it calls ``_unlock``; the
+    unlock is delayed by that long, only for that caller. Nothing else in
+    the stop path changes, so the two CLIs still race each other for real."""
+    stall_ms = _probe_value("row3_probe_stall_ms")
+    if not stall_ms:
+        return
+    delay = float(stall_ms) / 1000
+    original = hold._unlock
+
+    @functools.wraps(original)
+    def unlock(fd: int) -> None:
+        # The probe is the only caller that releases a lock it took a
+        # moment ago in the same function; the daemon's own release comes
+        # from StoreHold.release.
+        if sys._getframe(1).f_code.co_name == "daemon_holds":
+            if _WRITER is not None:
+                _WRITER.write("probe_row3_probe_stall_begin", ms=stall_ms)
+            time.sleep(delay)
+            if _WRITER is not None:
+                _WRITER.write("probe_row3_probe_stall_end")
+        original(fd)
+
+    hold._unlock = unlock
+    if _WRITER is not None:
+        _WRITER.write("probe_row3_armed", ms=stall_ms)
+
+
 def _install(module_name: str, module: Any) -> None:
     if module_name == "benchweave.state.hold":
         _wrap(module.StoreHold, "acquire", _hold_acquire)
         _wrap(module.StoreHold, "release", _hold_release)
         _wrap(module, "daemon_holds", _hold_probe)
+        _install_flock_trace(module)
+        _unlock_stall(module)
     elif module_name == "benchweave.supervision":
         _wrap(module, "verify_gateway_identity", _identity)
         _wrap(module, "write_stop_request", _stop_request)
@@ -355,6 +433,19 @@ def arm() -> None:
         protective="--protective" in argv,
         parent_pid=os.getppid(),
     )
+    # ``row3_delay_cli=<plain|protective>:<ms>``: one of the two stop CLIs
+    # starts this late, which selects which request the daemon sees first.
+    # The supervision behaviour stays the real one.
+    delay_spec = _probe_value("row3_delay_cli")
+    if role == "cli" and delay_spec:
+        which, _, milliseconds = delay_spec.partition(":")
+        is_protective = "--protective" in argv
+        if which in ("plain", "protective") and which == (
+            "protective" if is_protective else "plain"
+        ):
+            _WRITER.write("probe_row3_cli_delay_begin", ms=milliseconds)
+            time.sleep(float(milliseconds) / 1000)
+            _WRITER.write("probe_row3_cli_delay_end")
     for name in sorted(_TARGETS):
         module = sys.modules.get(name)
         if module is not None:

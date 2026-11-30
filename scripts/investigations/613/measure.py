@@ -87,11 +87,14 @@ MEASURED_PATHS = (
 
 def _sanitize_text(text: str, home: str, repo: str) -> str:
     """Strip what identifies the machine or the account: home and checkout
-    paths, the account name in pytest's temp root, the per-user temp root."""
+    paths, the account name in pytest's temp root, the per-user temp root
+    (also where a probe already truncated a path, so only a fragment of
+    that root is left)."""
     text = text.replace(repo, "<repo>").replace(home, "~")
     text = re.sub(r"pytest-of-[^/\s'\"]+", "pytest-of-<user>", text)
     text = re.sub(r"(/private)?/var/folders/[^\s'\"]*?/T/", "<tmp>/", text)
     text = re.sub(r"(?<=/)[^/\s'\"]+/pytest-of-<user>/", "pytest-of-<user>/", text)
+    text = re.sub(r"[^\s'\"]*/var/folders/[^\s'\"]*", "<tmp>", text)
     return text
 
 
@@ -377,6 +380,17 @@ def _newest_gate_artifact(name: str, since_epoch_s: float) -> Path | None:
     return newest
 
 
+def _parse_probe(text: str) -> dict[str, Any]:
+    """``k=v,k=v`` as the runner passes it to ``BW613_PROBE``."""
+    parsed: dict[str, Any] = {}
+    for item in text.split(","):
+        key, _, value = item.strip().partition("=")
+        key, value = key.strip(), value.strip() or "1"
+        if key:
+            parsed[key] = int(value) if value.isdigit() else value
+    return parsed
+
+
 def _norm_signature(text: str) -> str:
     text = re.sub(r"run-[0-9a-f]{8,}", "run-<id>", text)
     text = re.sub(r"\b\d{3,}\b", "<n>", text)
@@ -439,34 +453,53 @@ def _child_traces(trial_dir: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def execute(
+_RUN_CACHE: dict[str, dict[str, Any]] = {}
+
+
+def _kill_session(pgid: int) -> bool:
+    """SIGKILL the session this runner started (its leader's pid is the
+    pgid), and only that one: whatever is still in it is a leaked xdist
+    worker, a test daemon or the gate wrapper. True when there was
+    something to kill."""
+    try:
+        os.killpg(pgid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError, OSError):
+        return False
+    return True
+
+
+def _run_gates(
     args: argparse.Namespace,
-    env_block: dict[str, Any],
+    trial: str,
+    trial_dir: Path,
+    whole_selection: bool,
     row: int,
-    condition: str,
-    index: int,
-    generators: Generators,
 ) -> dict[str, Any]:
-    trial = f"{args.prefix}-{condition[0]}-r{row}-{index:04d}"
-    trial_dir = Path(args.out) / "trials" / trial
-    trial_dir.mkdir(parents=True, exist_ok=True)
-    trace_dir = trial_dir / "trace"
-    trace_dir.mkdir(exist_ok=True)
+    """Run the gates entry point once and keep everything it produced. In the
+    ``gates`` selection this is CI's own test step (``gate.py --full``: the
+    whole gates selection under pytest-xdist ``-n auto``); in the isolated
+    selection it is the one row."""
     home, repo = str(Path.home()), str(REPO)
 
     env = dict(os.environ)
     env.pop("PYTEST_ADDOPTS", None)
+    plugins = "bw613_probe,bw613_intervene" if args.probe else "bw613_probe"
     env.update(
         {
             "UV_PROJECT_ENVIRONMENT": env.get("UV_PROJECT_ENVIRONMENT", "venv"),
             "PYTHONPATH": os.pathsep.join(p for p in (str(HERE), env.get("PYTHONPATH")) if p),
-            "PYTEST_PLUGINS": "bw613_probe",
+            "PYTEST_PLUGINS": plugins,
             "BW613_OUT": str(trial_dir),
             "BW613_TRIAL": trial,
             "BW613_TRACE_DIR": str(trial_dir / "trace"),
         }
     )
-    command = ["uv", "run", "python", str(GATE), "--fast", "--only", "pytest", ROWS[row]]
+    if args.probe:
+        env["BW613_PROBE"] = args.probe
+    if whole_selection:
+        command = ["uv", "run", "python", str(GATE), "--full", "--only", "pytest"]
+    else:
+        command = ["uv", "run", "python", str(GATE), "--fast", "--only", "pytest", ROWS[row]]
     if args.nice:
         command = ["nice", "-n", str(args.nice), *command]
     load_before = _loadavg()
@@ -489,45 +522,146 @@ def execute(
         except subprocess.TimeoutExpired:
             timed_out = True
             exit_code = -signal.SIGKILL
-    leftover = False
-    try:
-        os.killpg(proc.pid, signal.SIGKILL)  # a session with no member raises below
-        leftover = True
-    except (ProcessLookupError, PermissionError, OSError):
-        leftover = False
+        except BaseException:
+            # An interrupted runner must not leave its session behind:
+            # xdist workers, a test daemon, the gate wrapper itself.
+            _kill_session(proc.pid)
+            proc.wait(timeout=30)
+            raise
+    leftover = _kill_session(proc.pid)
     if timed_out:
         proc.wait(timeout=30)
     elapsed = time.monotonic() - started
     usage_after = resource.getrusage(resource.RUSAGE_CHILDREN)
     load_after = _loadavg()
 
-    junit_path = _newest_gate_artifact("pytest-junit.xml", started_wall / 1e9)
     junit: dict[str, Any] | None = None
+    junit_path = _newest_gate_artifact("pytest-junit.xml", started_wall / 1e9)
     if junit_path is not None:
         shutil.copyfile(junit_path, trial_dir / "junit.xml")
         pytest_log = junit_path.with_name("pytest.log")
         if pytest_log.is_file():
             # The complete pytest output: failure sections with their
             # captured stderr and log, which the junitxml does not carry.
-            shutil.copyfile(pytest_log, trial_dir / "pytest.log")
+            # Sanitized on the way in: pytest prints its temp root, which
+            # carries the account name.
+            (trial_dir / "pytest.log").write_text(
+                _sanitize_text(
+                    pytest_log.read_text(encoding="utf-8", errors="replace"), home, repo
+                ),
+                encoding="utf-8",
+            )
         try:
             junit = _junit_counts(trial_dir / "junit.xml")
         except (ET.ParseError, OSError, ValueError) as exc:
             junit = None
             (trial_dir / "junit-error.txt").write_text(str(exc), encoding="utf-8")
-    plugin_files = sorted((trial_dir / "_plugin").glob("*.teardown.json"))
-    plugin_files += sorted((trial_dir / "_plugin").glob("*.setup-failed.json"))
-    plugin = _read_json(plugin_files[0]) if plugin_files else None
-    if junit is None or junit["tests"] != 1:
-        # no row ran: whatever the plugin wrote belongs to no record
-        plugin = None
-    outcome, reason = classify(exit_code, junit, plugin)
+    workers = sorted(path.name for path in (trial_dir / "_plugin").glob("_worker-*"))
+    return {
+        "command": command,
+        "exit_code": exit_code,
+        "timed_out": timed_out,
+        "leftover": leftover,
+        "elapsed": round(elapsed, 3),
+        "junit": junit,
+        "load_before": load_before,
+        "load_after": load_after,
+        "usage_delta": (
+            round(usage_after.ru_utime - usage_before.ru_utime, 3),
+            round(usage_after.ru_stime - usage_before.ru_stime, 3),
+        ),
+        "started_wall_ns": started_wall,
+        "gate_lines": [
+            ln for ln in _read(trial_dir / "gates.log").splitlines() if ln.startswith("GATE ")
+        ],
+        "workers": [name.removeprefix("_worker-") for name in workers],
+        "home": home,
+        "repo": repo,
+    }
+
+
+def _selection_totals(junit_all: dict[str, Any] | None, exit_code: int) -> dict[str, Any]:
+    totals: dict[str, Any] = {k: v for k, v in (junit_all or {}).items() if k != "cases"}
+    totals["gate_exit_code"] = exit_code
+    totals["failed_tests"] = sorted(
+        f"{case.get('classname')}::{case.get('name')}"
+        for case in (junit_all or {}).get("cases", [])
+        if "failure" in case or "error" in case
+    )
+    return totals
+
+
+def _row_artifacts(trial_dir: Path, row: int, junit_all: dict[str, Any] | None) -> tuple[Any, Any]:
+    """In the gates selection every row shares one run: pick this row's
+    probe record and its testcase out of the whole selection's artifacts."""
+    stem = re.sub(r"[^A-Za-z0-9_.-]+", "_", ROWS[row])[-96:]
+    files = sorted((trial_dir / "_plugin").glob(f"*__{stem}.*.json"))
+    plugin = _read_json(files[0]) if files else None
+    junit: dict[str, Any] | None = None
+    if junit_all is not None:
+        path, _, name = ROWS[row].partition("::")
+        cases = [
+            case
+            for case in junit_all["cases"]
+            if case["name"] == name
+            and case["classname"] == path.removesuffix(".py").replace("/", ".")
+        ]
+        junit = dict(junit_all)
+        junit["cases"] = cases
+        junit["tests"] = len(cases)
+        junit["failures"] = sum(1 for case in cases if "failure" in case)
+        junit["errors"] = sum(1 for case in cases if "error" in case)
+        junit["skipped"] = sum(1 for case in cases if "skipped" in case)
+    return junit, plugin
+
+
+def execute(
+    args: argparse.Namespace,
+    env_block: dict[str, Any],
+    row: int,
+    condition: str,
+    index: int,
+    generators: Generators,
+) -> dict[str, Any]:
+    """One row's record. In the ``gates`` selection the four rows share one
+    run: the first row runs it, the others read the same artifacts."""
+    whole_selection = args.selection == "gates"
+    unit = "all" if whole_selection else f"r{row}"
+    trial = f"{args.prefix}-{condition[0]}-{unit}-{index:04d}"
+    trial_dir = Path(args.out) / "trials" / trial
+    facts = _RUN_CACHE.get(trial)
+    if facts is None:
+        trial_dir.mkdir(parents=True, exist_ok=True)
+        (trial_dir / "trace").mkdir(exist_ok=True)
+        facts = _run_gates(args, trial, trial_dir, whole_selection, row)
+        if whole_selection:
+            _RUN_CACHE[trial] = facts
+    exit_code, timed_out, leftover = facts["exit_code"], facts["timed_out"], facts["leftover"]
+    elapsed, junit_all = facts["elapsed"], facts["junit"]
+    load_before, load_after = facts["load_before"], facts["load_after"]
+    started_wall = facts["started_wall_ns"]
+    home, repo = facts["home"], facts["repo"]
+
+    if whole_selection:
+        junit, plugin = _row_artifacts(trial_dir, row, junit_all)
+    else:
+        junit = junit_all
+        files = sorted((trial_dir / "_plugin").glob("*.teardown.json"))
+        files += sorted((trial_dir / "_plugin").glob("*.setup-failed.json"))
+        plugin = _read_json(files[0]) if files else None
+        if junit is None or junit["tests"] != 1:
+            # no row ran: whatever the plugin wrote belongs to no record
+            plugin = None
+    # In the gates selection a red elsewhere in the suite is not this row's
+    # result: once the row's own testcase is in the junitxml, its verdict
+    # comes from that testcase and its probe record, and the whole
+    # selection's exit code is reported beside it.
+    row_ran = whole_selection and junit is not None and junit["tests"] == 1
+    outcome, reason = classify(0 if row_ran else exit_code, junit, plugin)
     if timed_out:
         outcome, reason = "infrastructure_error", f"runner timeout after {args.timeout_s}s"
 
-    gate_lines = [
-        ln for ln in _read(trial_dir / "gates.log").splitlines() if ln.startswith("GATE ")
-    ]
+    gate_lines = facts["gate_lines"]
     case_time = junit["cases"][0]["time_s"] if junit and junit["cases"] else None
     record: dict[str, Any] = {
         "schema": "bw613-record/1",
@@ -544,13 +678,22 @@ def execute(
         "uv": env_block["uv"],
         "lockfile": env_block["lockfile"],
         "harness_sha256": env_block["harness"],
-        "gates_command": command,
-        "test_selection": (
-            "PYTEST_PLUGINS=bw613_probe uv run pytest --junitxml=<gate log> "
+        "gates_command": facts["command"],
+        "selection": (
+            "CI's gates test step with the probe loaded: gate.py --full, the whole "
+            "gates selection under pytest-xdist -n auto, -m 'not timing and not browser'"
+            if whole_selection
+            else "PYTEST_PLUGINS=bw613_probe uv run pytest --junitxml=<gate log> "
             + ROWS[row]
             + " -m 'not browser'"
         ),
-        "worker_count": 1,
+        # The whole selection's own result sits beside the row's verdict, so
+        # a red elsewhere in the suite is never read as this row's result:
+        # totals, the gate's exit code, and every test that failed.
+        "selection_totals": _selection_totals(junit_all, exit_code) if whole_selection else None,
+        "worker_count": len(facts["workers"]) if whole_selection else 1,
+        "workers": facts["workers"] if whole_selection else ["main"],
+        "interventions": _parse_probe(args.probe) if args.probe else None,
         "load_profile": {
             "condition": condition,
             "generators": generators.count if condition == "loaded" else 0,
@@ -574,11 +717,11 @@ def execute(
         "started_wall": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started_wall / 1e9)),
         "started_wall_ns": started_wall,
         "elapsed": {
-            "gates_wall_s": round(elapsed, 3),
+            "gates_wall_s": elapsed,
             "pytest_suite_time_s": junit["suite_time_s"] if junit else None,
             "test_case_time_s": case_time,
-            "child_user_cpu_s": round(usage_after.ru_utime - usage_before.ru_utime, 3),
-            "child_sys_cpu_s": round(usage_after.ru_stime - usage_before.ru_stime, 3),
+            "child_user_cpu_s": facts["usage_delta"][0],
+            "child_sys_cpu_s": facts["usage_delta"][1],
         },
         "outcome": outcome,
         "failure_signature": _sanitize_text(reason, home, repo),
@@ -693,10 +836,27 @@ def main(argv: list[str]) -> int:
         help="wall-clock ceiling for each load generator (they also stop at the stop file)",
     )
     parser.add_argument("--nice", type=int, default=0)
-    parser.add_argument("--timeout-s", type=int, default=600)
+    parser.add_argument("--timeout-s", type=int, default=None)
     parser.add_argument("--base", default="origin/main")
     parser.add_argument("--prefix", default=None)
+    parser.add_argument(
+        "--selection",
+        choices=("isolated", "gates"),
+        default="isolated",
+        help=(
+            "isolated: each row alone, one worker (the ADR's baseline venue). "
+            "gates: CI's own gates test step, the whole selection under xdist "
+            "-n auto (the ADR's fallback venue when isolation does not reproduce)"
+        ),
+    )
+    parser.add_argument(
+        "--probe",
+        default=None,
+        help="causal-probe interventions, k=v,k=v (loads bw613_intervene; never for measurement)",
+    )
     args = parser.parse_args(argv)
+    if args.timeout_s is None:
+        args.timeout_s = 600 if args.selection == "isolated" else 3600
     rows = [int(r) for r in args.rows.split(",")]
     conditions = [c for c in args.conditions.split(",") if c in CONDITIONS]
     if not rows or not conditions or any(r not in ROWS for r in rows):

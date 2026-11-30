@@ -666,6 +666,14 @@ def pytest_configure(config: pytest.Config) -> None:
         _install()
     except Exception as exc:  # an install defect must not stop the test run
         _STATE["install_error"] = f"{type(exc).__name__}: {exc}"[:400]
+    # Under pytest-xdist every worker configures the plugin: one marker per
+    # worker, so the runner records the worker count that actually ran.
+    worker = os.environ.get("PYTEST_XDIST_WORKER")
+    if worker:
+        with contextlib.suppress(OSError):
+            markers = Path(os.environ["BW613_OUT"]) / "_plugin"
+            markers.mkdir(parents=True, exist_ok=True)
+            (markers / f"_worker-{worker}").touch()
 
 
 def pytest_runtest_setup(item: pytest.Item) -> None:
