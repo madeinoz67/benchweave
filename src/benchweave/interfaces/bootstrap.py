@@ -478,6 +478,7 @@ def build_registry_session(
     work_root: Path,
     *,
     now_ns: Callable[[], int],
+    production: bool = False,
     trust: TrustProvisioning | None = None,
 ) -> RegistrySession:
     """Construct the fixture resolver session (the proven pattern).
@@ -501,6 +502,10 @@ def build_registry_session(
     the root is trusted only after the signed fingerprint list vouches for
     it; every refusal names its reason (``registry/trust.py``), and the
     session's sequence floor persists as ``<work_root>/trust-metadata-floor.json``.
+
+    ``production`` (Q17, issue #228): the resolver then refuses to hold an
+    unsigned development origin. It is armed by ``BENCHWEAVE_ENV=production``
+    at the entry point; the default posture is development.
     """
     root_pem_path = registry_dir / "keys" / "main.pub.pem"
     root = (
@@ -517,7 +522,7 @@ def build_registry_session(
         )
     }
     return RegistrySession(
-        resolver=Resolver(origins),
+        resolver=Resolver(origins, production=production),
         roots={REGISTRY_ORIGIN: root},
         high_water={},
         cache_root=work_root / "cache",

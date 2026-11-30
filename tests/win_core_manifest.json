@@ -124,6 +124,10 @@
       "core": 0,
       "total": 4
     },
+    "tests/contract/test_production_dev_origin_refusal.py": {
+      "core": 0,
+      "total": 4
+    },
     "tests/contract/test_provider_refusal_prefixes.py": {
       "core": 0,
       "total": 2
