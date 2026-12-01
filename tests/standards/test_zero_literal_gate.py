@@ -850,7 +850,7 @@ class TestZeroModeOverRealTrees:
             "script and six package modules) — update this pin in the same "
             "commit as the tree change (the ratchet discipline)"
         )
-        assert payload["scopes"]["docs"]["scanned"] == 43, (
+        assert payload["scopes"]["docs"]["scanned"] == 44, (
             "the docs class set moved (#393 added docs/adc-protocol.md and "
             "the device project's own docs join the scan; #499 adds "
             "docs/adding-a-device-class.md; #657 adds the DM858 ADR; #92 adds "
@@ -858,7 +858,8 @@ class TestZeroModeOverRealTrees:
             "ruff-format.md; #677 adds docs/adr/0677-verify-benchweave.md on "
             "PR #679; #646 adds docs/adr/0646-class-reference-batch.md on "
             "PR #688; #395 adds docs/adr/0395-durable-change-inhibition.md "
-            "on PR #689) — update this pin in the same commit as the "
+            "on PR #689; #449 adds docs/adr/0449-preview-fixture-captures.md "
+            "on PR #711) — update this pin in the same commit as the "
             "tree change, or refresh the snapshot deliberately"
         )
         assert payload["scopes"]["scripts"]["scanned"] == 28, (
