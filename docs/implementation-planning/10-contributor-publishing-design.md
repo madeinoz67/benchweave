@@ -272,3 +272,27 @@ The PRD's M1..M7 classes are the map; against THIS design the first attacks are:
 ---
 
 *Design record for issue #209. One standards bump in the arc (registry 0.1.2, slice 1); no admission-semantics change anywhere (CR-13 held, Q12); slices 2–6 move no corpus bytes. Slices file as sub-issues of #209; each merged slice opens exactly one follow-on issue listing its deferrals.*
+
+## Status addendum — slices 4–6 acceptance close-out (2026-12-01)
+
+The slices landed and their acceptance close-out is recorded here:
+
+- **Slice 4 — response reach.** Gateway PR #391, merged 2026-10-05 (squash `5c95fb67`). The `commissioned_device_closure` status consult ships with D2's mandatory measured cost: cold consult +4.63 ms median / +8.77 ms p95 per run-build (N=20 per arm, 3-release closure, macOS arm64 / Python 3.13), zero reads within the bound.
+- **Slice 5 — author-sharing.** Registry PR #46, merged 2026-11-28 (squash `896e0c55`): `community-shared` records, recorded takedown and kind rendering.
+- **Slice 6 — execution posture and trust hardening.** Gateway PR #699, merged 2026-11-30 (squash `4794f9d5`): loader-parity refusal, sim-lane guard, isolated trial flow, trust-root fingerprint verification and key lifecycle, the Q17 production dev-origin refusal, the CR-47 permissions record and the CR-48 responsiveness harness.
+
+Each merge was gated on its own green rollup. The close-out re-ran the acceptance files at the merged heads on 2026-12-01:
+
+- Gateway, 138 passed: `tests/integration/test_loader_parity.py`, `tests/contract/test_trust_root_provisioning.py`, `tests/unit/test_trial_isolation.py`, `tests/contract/test_production_dev_origin_refusal.py`, `tests/unit/test_sim_lane_guard.py`, `tests/cli/test_deploy_egress_decision.py`, `tests/integration/test_run_activation.py`, `tests/integration/test_capture_run.py`, `tests/integration/test_qualification_responsiveness.py`.
+- Registry, 129 passed at `896e0c5`: `tests/test_issue227_arms.py` (38 arms), `tests/test_catalogue_record.py`, `tests/test_validate_records.py`.
+
+**D8 / Q19 closed.** This record's §7 blocker is met: the re-issued entry received its G6 verdict (approve) and issue #647 closed 2026-12-01. The §5(l) completeness condition no longer holds the slice acceptance.
+
+Still owed, recorded as not proven here:
+
+- The §9 disclosed unverified list stands: GitHub platform behaviours are configuration-verified once and platform-owned thereafter; they were not re-driven at close-out.
+- The real third-party ADC plugin remains the owner's field validation; the design's falsifier ran on the in-tree DPS-150 control.
+- The Q19 entry's two non-blocking NITs (the PR #391 citation sitting in its gates paragraph rather than literally row R8; the gap covering any fresh session rather than only post-restart) are recorded on issue #647.
+- #226 stays open dormant by the owner's reconciliation; the SDK submodule pointer (`e99965ea` recorded, `3fa10c75` checked out) is its own change with the SDK push and release order.
+
+The umbrella's remaining unit, the slices 4–6 acceptance close-out, is complete against the slices' pre-committed acceptance rules; the owner's close rule (the umbrella closes after #227 and #228) applies.
