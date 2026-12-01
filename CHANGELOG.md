@@ -485,6 +485,7 @@ All notable changes to this project will be documented in this file.
 - Read the live bench generation in the parity fence pins (#656)
 - Assign forced-loose pace factor by logical trial slot (#695)
 - Stabilize the lock-block measurement and guard the pace factor (#241) (#705)
+- Guard the paced duration against pace-factor overflow (#241) (#709)
 
 ### Build
 
