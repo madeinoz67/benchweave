@@ -134,19 +134,32 @@ _SAFE_LEVEL = 1.0
 _TRIP_LEVEL = 5.0
 
 
-def _checked_pace_factor(factor: float, *, seam: str) -> float:
+def _checked_pace_factor(factor: float, *, seam: str, acq_ms: float) -> float:
     """Refuse a pace factor that would corrupt the measurement (issue #241
-    slice 5, Security's #695 INFO: the factor was unvalidated).
+    slice 5, Security's #695 INFO: the factor was unvalidated; slice 6,
+    Security's PR #705 LOW: the PACED DURATION was unchecked).
 
     A negative factor makes ``_pace`` return before its first sleep (a
     silently un-paced trial) and an infinite one never returns (a hung
     trial); NaN makes every deadline comparison false. All three are
     measurement-integrity failures, so all three refuse here instead of
-    mis-measuring. ``seam`` names where the value entered, so a planted
-    ladder's failure is attributable before any rig is built.
+    mis-measuring. A factor can also be finite, positive and still
+    unmeasurable: ``acq_ms * factor`` overflows to ``inf`` for a large
+    finite factor (``200 ms * 1e308``), and ``_pace(inf)`` never returns
+    (the wave-2 probe measured more than 6 s). The seam supplies the
+    acquisition duration it will pace at, so the product is checked where
+    the factor is received and refuses exactly as a non-finite factor
+    does. ``seam`` names where the value entered, so a planted ladder's
+    failure is attributable before any rig is built.
     """
     if not math.isfinite(factor) or factor <= 0.0:
         raise ValueError(f"{seam}: pace factor must be finite and positive, got {factor!r}")
+    paced_ms = acq_ms * factor
+    if not math.isfinite(paced_ms):
+        raise ValueError(
+            f"{seam}: paced duration must be finite, got acq_ms {acq_ms!r} * "
+            f"factor {factor!r} = {paced_ms!r}"
+        )
     return factor
 
 
@@ -282,7 +295,13 @@ class ARigAdapter:
         #: plan the gate reads. Guard-checked on entry (#241 slice 5): a
         #: factor that cannot measure (negative, zero, NaN, infinite)
         #: REFUSES here rather than mis-measuring or hanging ``_pace``.
-        self.pace_factor = _checked_pace_factor(pace_factor, seam="ARigAdapter.__init__")
+        #: The check also covers the PACED DURATION (slice 6): a finite
+        #: factor whose product with ``acq_ms`` overflows to ``inf``
+        #: refuses here, before ``_pace`` can spin on an infinite
+        #: deadline.
+        self.pace_factor = _checked_pace_factor(
+            pace_factor, seam="ARigAdapter.__init__", acq_ms=acq_ms
+        )
         self.services: Any = None
         self.consumed_windows: set[str] = set()
         self.acq_entered = threading.Event()
@@ -1235,7 +1254,14 @@ def run_trial(
     # per-attempt index (``trial_index * 10 + attempt``) stays for resource
     # isolation. Guard first (#241 slice 5, Security's #695 INFO): a planted
     # ladder that cannot measure refuses BEFORE an attempt spends a rig.
-    pace_factor = _checked_pace_factor(_resolve_pace_factor(trial_index), seam="run_trial")
+    # The guard covers the PACED DURATION too (slice 6): ``T_ACQ_MIN_MS`` is
+    # the acquisition duration the rigs this loop builds pace at, so an
+    # overflowing product refuses here rather than after a store is opened;
+    # a rig built with a different ``acq_ms`` is caught at the adapter's
+    # own seam.
+    pace_factor = _checked_pace_factor(
+        _resolve_pace_factor(trial_index), seam="run_trial", acq_ms=T_ACQ_MIN_MS
+    )
     for attempt in range(3):
         try:
             outcome = _run_trial_once(
@@ -3048,6 +3074,50 @@ def test_bad_planted_ladder_refuses_before_a_rig_is_built(
     monkeypatch.setitem(globals(), "_resolve_pace_factor", bad_ladder)
     monkeypatch.setitem(globals(), "_construct_rig", sentinel_construct)
     with pytest.raises(ValueError, match="finite and positive"):
+        run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=1)
+    assert built == [], "the guard must refuse before the retry loop builds a rig"
+
+
+def test_pace_duration_guard_refuses_an_overflowing_product() -> None:
+    """Issue #241 slice 6 (Security's LOW on PR #705): the factor guard
+    refuses a factor that is not finite, but a FINITE factor can still
+    overflow the PACED DURATION. ``200 ms * 1e308`` is ``inf``, and
+    ``_pace(inf)`` never returns (the wave-2 probe measured more than 6 s
+    before the guard work). The adapter holds both operands, so the
+    product refuses at construction, exactly as a non-finite factor does.
+    The boundary stays open: a product that is finite constructs, so the
+    guard refuses only what cannot measure."""
+    with pytest.raises(ValueError, match="paced duration"):
+        ARigAdapter(pace_factor=1e308)
+    with pytest.raises(ValueError, match="paced duration"):
+        ARigAdapter(acq_ms=1e308, pace_factor=2.0)
+    adapter = ARigAdapter(pace_factor=1e300)  # 200 ms * 1e300 = 2e302, finite
+    assert adapter.pace_factor == 1e300
+
+
+def test_bad_planted_ladder_overflow_refuses_before_a_rig_is_built(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The retry-loop seam checks the paced duration too. ``run_trial``
+    resolves the factor before it builds any rig, so an overflowing factor
+    must refuse THERE, not deep in the adapter after a store is opened. The
+    seam uses the rig's default acquisition duration (``T_ACQ_MIN_MS``),
+    the same constant the adapter's default takes; a rig constructed with
+    a different ``acq_ms`` is still caught at the adapter's own seam.
+    Mutation-RED at build: with the seam's ``acq_ms`` argument removed,
+    the sentinel rig build is reached and this test reds."""
+    built: list[int] = []
+
+    def overflow_ladder(trial_index: int) -> float:
+        return 1e308
+
+    def sentinel_construct(*args: Any, **kwargs: Any) -> Any:
+        built.append(1)
+        raise AssertionError("a rig was built for a pace factor that cannot measure")
+
+    monkeypatch.setitem(globals(), "_resolve_pace_factor", overflow_ladder)
+    monkeypatch.setitem(globals(), "_construct_rig", sentinel_construct)
+    with pytest.raises(ValueError, match="paced duration"):
         run_trial(tmp_path, arm="non_capture", device_class="buffered", trial_index=1)
     assert built == [], "the guard must refuse before the retry loop builds a rig"
 
