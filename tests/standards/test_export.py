@@ -124,6 +124,7 @@ def test_bundle_carries_one_entry_per_carried_version(tmp_path: Path) -> None:
         ("plugin-ui-class-reference", "0.7.0"),
         ("plugin-ui-preview", "0.1.1"),
         ("plugin-ui-preview", "0.2.0"),
+        ("plugin-ui-preview", "0.2.1"),
     }
     assert served[("otdp", "0.2.1")]["yanked"] is True
     assert served[("otdp", "0.2.0")]["yanked"] is False

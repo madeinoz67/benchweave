@@ -3,7 +3,7 @@
   "sdk_compatibility": {
     "main_project": ">=0.1.0",
     "notes": "Transport providers (gateway #147): increment 2 (this SDK's offline conformance — checker prefixes, tests/test_transport_providers.py) and increment 3 (gateway admission) are a pair. This lock pins the corpus state increment 2 certified; increment 3 must be built against exactly that state (same schema bytes, exact id+version+sha256), the SDK sync landing first per the design record's build-time amendment. Corpus bytes move between the pair only via a version-incrementing sync — same-version content drift is refused (standards_version_required), never re-vendored silently.",
-    "sdk": "0.25.1"
+    "sdk": "0.25.2"
   },
   "dependency_policy": {
     "policy_version": 1,
@@ -65,10 +65,13 @@
         "retired": [
           "1.0.0"
         ],
-        "note": "Floor-compliant range (PRD Q3 support-window floor: a declared range covers at least the two most recent released versions — 0.1.1 and 0.2.0): multi-serving is this wire's established shape and it has no live code row to protect. 0.1.0 drops out of the window; 0.1.1 pins stay served.",
+        "note": "Floor-compliant range (PRD Q3 support-window floor: a declared range covers at least the two most recent released versions — 0.2.0 and 0.2.1): multi-serving is this wire's established shape and it has no live code row to protect. 0.1.0 and 0.1.1 pins stay served inside the window; the 0.2.1 PATCH (issue #449, ADR 0449) adds the optional fixture captures member.",
         "versions": {
           "0.2.0": {
             "migration_note": "standards/plugin-ui-preview/0.2.0/MIGRATION.md"
+          },
+          "0.2.1": {
+            "migration_note": "standards/plugin-ui-preview/0.2.1/MIGRATION.md"
           }
         }
       },
@@ -213,13 +216,13 @@
     },
     {
       "id": "plugin-ui-preview",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "status": "stable",
-      "released": "2026-09-29",
-      "supersedes": "0.1.1",
+      "released": "2026-12-01",
+      "supersedes": "0.2.0",
       "normative": [
-        "standards/plugin-ui-preview/0.2.0/fixture.schema.json",
-        "standards/plugin-ui-preview/0.2.0/preview-document.schema.json"
+        "standards/plugin-ui-preview/0.2.1/fixture.schema.json",
+        "standards/plugin-ui-preview/0.2.1/preview-document.schema.json"
       ]
     },
     {

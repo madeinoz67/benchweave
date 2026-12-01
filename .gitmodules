@@ -21,4 +21,9 @@
 	# on top of the merged #646 sync. The pin names the sync PR head (the
 	# fixture regen included) and carries the PATCH bump 0.25.0 -> 0.25.1;
 	# the release tag and publish are the maintainer's.
-	pin = d2886aa3db4ea729fe0f89f594a8d00057639a73
+	# #449 = the preview-fixture-captures sync (plugin-ui-preview 0.2.1).
+	# The pin names the SDK companion PR head (benchweave-sdk#305; the
+	# fixture regen included) and carries the PATCH bump 0.25.1 -> 0.25.2
+	# the active-row re-point forces; the release tag and publish are the
+	# maintainer's.
+	pin = adacfa0558a03c7db758489e2082677b87c1fdef

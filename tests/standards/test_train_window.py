@@ -551,6 +551,7 @@ def test_real_tree_post_anchor_sequence_is_clean() -> None:
         ("interface", "0.1.2", "0.1.1"),
         ("otdp", "0.2.4", "0.2.3"),
         ("plugin-ui", "0.4.0", "0.3.1"),
+        ("plugin-ui-preview", "0.2.1", "0.2.0"),
         ("registry", "0.1.3", "0.1.2"),
         ("plugin-ui-class-reference", "0.2.0", "0.1.0"),
         ("plugin-ui-class-reference", "0.3.0", "0.2.0"),
