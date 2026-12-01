@@ -326,6 +326,7 @@ All notable changes to this project will be documented in this file.
 - Inhibit control on unreconciled changes with crash recovery (#696) (#700)
 - Execution posture and trust hardening, slice 6 (#228) (#699)
 - Reconciliation writer, REST route and UI parity for the change gate (#696) (#701)
+- Adopt plugin-ui-preview 0.2.1 (preview fixture captures) (#714)
 
 ### GW-1
 
