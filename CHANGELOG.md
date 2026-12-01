@@ -248,6 +248,7 @@ All notable changes to this project will be documented in this file.
 - Record accepted per-row repairs for #613 (#703)
 - Promotion close-out for the indexing switch (#664) (#712)
 - Slices 4-6 acceptance close-out addendum (#209) (#713)
+- Formalize preview fixture captures ADR (#449) (#711)
 
 ### Features
 
