@@ -1403,6 +1403,16 @@
       "sha256": "f947ff1a96b9324e48387d26a86a92f3067f6c4610be6f6d5a10dd366c7aed02"
     },
     {
+      "path": "plugin-ui-preview/0.2.1/fixture.schema.json",
+      "source": "standards/plugin-ui-preview/0.2.0/fixture.schema.json",
+      "sha256": "52c1a49a4d89dde50b74dbc475a4c60ef9fb8f8ce1a17ac61f763c1d82e70664"
+    },
+    {
+      "path": "plugin-ui-preview/0.2.1/preview-document.schema.json",
+      "source": "standards/plugin-ui-preview/0.2.0/preview-document.schema.json",
+      "sha256": "9ee4a27ead24e2f456b309327bb474028225cf20ade98196eccae16e155277c8"
+    },
+    {
       "path": "plugin-ui/0.1.0/binding-catalogue.schema.json",
       "source": "docs/plugin-ui-v0.1.0/binding-catalogue.schema.json",
       "sha256": "070734887a57654f2aec4c9c96d959cabcdd670deaed55b802d22939669643a8"
