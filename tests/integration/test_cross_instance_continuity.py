@@ -137,7 +137,8 @@ _TRIP_LEVEL = 5.0
 def _checked_pace_factor(factor: float, *, seam: str, acq_ms: float) -> float:
     """Refuse a pace factor that would corrupt the measurement (issue #241
     slice 5, Security's #695 INFO: the factor was unvalidated; slice 6,
-    Security's PR #705 LOW: the PACED DURATION was unchecked).
+    Security's PR #705 LOW: the PACED DURATION was unchecked; slice 7,
+    Security's PR #709 LOW: a non-positive duration was unchecked).
 
     A negative factor makes ``_pace`` return before its first sleep (a
     silently un-paced trial) and an infinite one never returns (a hung
@@ -146,18 +147,22 @@ def _checked_pace_factor(factor: float, *, seam: str, acq_ms: float) -> float:
     mis-measuring. A factor can also be finite, positive and still
     unmeasurable: ``acq_ms * factor`` overflows to ``inf`` for a large
     finite factor (``200 ms * 1e308``), and ``_pace(inf)`` never returns
-    (the wave-2 probe measured more than 6 s). The seam supplies the
-    acquisition duration it will pace at, so the product is checked where
-    the factor is received and refuses exactly as a non-finite factor
-    does. ``seam`` names where the value entered, so a planted ladder's
-    failure is attributable before any rig is built.
+    (the wave-2 probe measured more than 6 s). The same holds through the
+    other operand: a finite NEGATIVE ``acq_ms`` (or zero) makes the
+    product negative, which ``_pace`` returns from before its first sleep
+    after recording the plan — the identical silently-un-paced class. The
+    seam supplies the acquisition duration it will pace at, so the product
+    is required to be finite AND positive where the factor is received,
+    and refuses exactly as a non-finite or non-positive factor does.
+    ``seam`` names where the value entered, so a planted ladder's failure
+    is attributable before any rig is built.
     """
     if not math.isfinite(factor) or factor <= 0.0:
         raise ValueError(f"{seam}: pace factor must be finite and positive, got {factor!r}")
     paced_ms = acq_ms * factor
-    if not math.isfinite(paced_ms):
+    if not math.isfinite(paced_ms) or paced_ms <= 0.0:
         raise ValueError(
-            f"{seam}: paced duration must be finite, got acq_ms {acq_ms!r} * "
+            f"{seam}: paced duration must be finite and positive, got acq_ms {acq_ms!r} * "
             f"factor {factor!r} = {paced_ms!r}"
         )
     return factor
@@ -3093,6 +3098,26 @@ def test_pace_duration_guard_refuses_an_overflowing_product() -> None:
         ARigAdapter(acq_ms=1e308, pace_factor=2.0)
     adapter = ARigAdapter(pace_factor=1e300)  # 200 ms * 1e300 = 2e302, finite
     assert adapter.pace_factor == 1e300
+
+
+def test_pace_duration_guard_refuses_a_non_positive_duration() -> None:
+    """Issue #241 slice 7 (Security's LOW on PR #709): a finite NEGATIVE
+    acquisition duration passes the isfinite product guard — ``-200 ms *
+    1.0`` is finite — and ``_pace(-200)`` returns before its first sleep
+    after recording ``pace_log=[-200.0]``. That is the same
+    silently-un-paced class the factor guard refuses, reached through the
+    other operand. Reachability is narrow (a direct constructor; no caller
+    sets a negative ``acq_ms``), so the refusal sits in the shared seam
+    where the duration enters: the paced duration must be finite AND
+    positive, and a refused construction records no plan. The positive
+    boundary stays open: a tiny but positive duration constructs."""
+    for acq_ms in (-200.0, 0.0, -0.5):
+        with pytest.raises(ValueError, match="paced duration"):
+            ARigAdapter(acq_ms=acq_ms, pace_factor=1.0)
+    with pytest.raises(ValueError, match="paced duration"):
+        ARigAdapter(acq_ms=-200.0, pace_factor=2.0)
+    adapter = ARigAdapter(acq_ms=1e-09, pace_factor=1.0)
+    assert adapter.acq_ms == 1e-09
 
 
 def test_bad_planted_ladder_overflow_refuses_before_a_rig_is_built(
