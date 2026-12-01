@@ -1,6 +1,6 @@
 # ADR 0449 — Adopt the preview fixture captures design
 
-Status: Proposed
+Status: Accepted
 
 ## Decision record
 
@@ -12,4 +12,4 @@ Adopt §3.2 and the Slice 2 acceptance rule in §7 of the [2026-10-12 preview fi
 
 The [gate-evidence record](https://github.com/madeinoz67/benchweave/issues/449#issuecomment-7311154582) confirms that the active fixture contract is 0.2.0, 0.2.1 is available with no open development head, G-5 supersedes the design's 24h/48h windows, the range stays `>=0.1.1,<0.3.0`, and Slice 2 remains unbuilt.
 
-Slices 1 and 3 from the same design shipped in [SDK PR #144](https://github.com/madeinoz67/benchweave-sdk/pull/144) and [SDK PR #151](https://github.com/madeinoz67/benchweave-sdk/pull/151). The [owner ruling](https://github.com/madeinoz67/benchweave/issues/449#issuecomment-7314152015) on board item 247 is “revise first, then accept”. Record Accepted after the revised PR passes its checks.
+Slices 1 and 3 from the same design shipped in [SDK PR #144](https://github.com/madeinoz67/benchweave-sdk/pull/144) and [SDK PR #151](https://github.com/madeinoz67/benchweave-sdk/pull/151). The [owner ruling](https://github.com/madeinoz67/benchweave/issues/449#issuecomment-7314152015) on board item 247 is “revise first, then accept”. The four corrections were verified green on commit `0bed6b36` before the Accepted stamp.
