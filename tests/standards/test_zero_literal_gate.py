@@ -89,7 +89,7 @@ class TestActiveVersionFromCorpus:
         # moves it.
         assert active_version_from_corpus(corpus, "interface") == expected_interface
         assert active_version_from_corpus(corpus, "plugin-ui") == "0.4.0"
-        assert active_version_from_corpus(corpus, "plugin-ui-preview") == "0.2.0"
+        assert active_version_from_corpus(corpus, "plugin-ui-preview") == "0.2.1"
 
     def test_entry_absent_refuses_loudly(self, tmp_path: Path) -> None:
         """A manifest without the requested id is corruption (a countable

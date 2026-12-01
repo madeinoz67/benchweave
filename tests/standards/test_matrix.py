@@ -295,7 +295,7 @@ def test_e3_one_row_per_retained_version_at_the_seed() -> None:
     after #646's 0.7.0; measured 2026-11-30 at the #395 corpus publication —
     the parent counted 32, its own parent 31 at the #556 re-arc). The
     expected count is re-derived from the same mechanism the render uses,
-    and the literal 33 pins the denominator: if either moves, the test
+    and the literal 34 pins the denominator: if either moves, the test
     names which.
     """
     from benchweave.standards.manifest import load_manifest, retained_versions
@@ -306,7 +306,7 @@ def test_e3_one_row_per_retained_version_at_the_seed() -> None:
     expected = sum(
         len(retained_versions(ROOT, entry.id)) for entry in load_manifest(ROOT).standards
     )
-    assert expected == 33, f"the seed retained-set denominator moved: {expected}"
+    assert expected == 34, f"the seed retained-set denominator moved: {expected}"
     assert len(rows) == expected, (
         f"the matrix rendered {len(rows)} per-version rows, expected {expected} "
         "(one row per retained version)"

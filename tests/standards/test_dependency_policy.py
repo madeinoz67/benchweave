@@ -112,7 +112,8 @@ def test_policy_block_loads_and_derives_the_served_set() -> None:
     0.6.0} (multi-serving: the L5 widening, L11's 0.3.0, the 0.4.0
     composed action class, the 0.5.0 composed member declaration and
     the 0.6.0 children-ceiling removal),
-    plugin-ui-preview {0.1.1, 0.2.0}. The design record says "9 served
+    plugin-ui-preview {0.1.1, 0.2.0, 0.2.1} (the 0.2.1 fixture-captures
+    PATCH, gateway #449). The design record says "9 served
     versions" but its own enumeration sums to 10 — the per-id sets are the
     load-bearing rules (each traced to retained directories and declared
     ranges); the total is their consequence (21 at the 0.6.0 family bump;
@@ -139,9 +140,9 @@ def test_policy_block_loads_and_derives_the_served_set() -> None:
             "0.6.0",
             "0.7.0",
         ),
-        "plugin-ui-preview": ("0.1.1", "0.2.0"),
+        "plugin-ui-preview": ("0.1.1", "0.2.0", "0.2.1"),
     }
-    assert sum(len(versions) for versions in served.values()) == 23
+    assert sum(len(versions) for versions in served.values()) == 24
 
 
 def test_missing_policy_block_refuses(tmp_path: Path) -> None:
