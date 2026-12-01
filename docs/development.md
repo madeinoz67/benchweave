@@ -52,6 +52,32 @@ coverage report for `src/benchweave`. The configuration lives under
 `[tool.coverage.*]` in `pyproject.toml`. The report is informational. No
 threshold is enforced locally or in CI.
 
+## Code navigation (Codanna)
+
+The repository is indexed by [Codanna](https://github.com/bartolli/codanna), a local symbol
+graph with semantic search. `CLAUDE.md` carries the agent workflow; the short version is
+that a symbol or module whose location is not already known is found with Codanna before
+files are read or grepped, and every result is confirmed against the file before an edit.
+
+- Main checkout: the `mcp__codanna__*` tools, served by `codanna serve --watch` from the
+  primary checkout, which re-indexes as files change.
+- A worktree (an Orca worktree runs `.orca/codanna-setup.ts` from `orca.yaml`): the
+  `codanna` CLI, which reads the index in its current directory. The `x-ray` and `graph`
+  skills wrap it.
+- Indexed paths, watch debounce and embedding settings live in `.codanna/settings.toml`;
+  exclusions in `.codannaignore`; document collections (docs and design files) are
+  registered with `codanna documents`. `tests/contract/test_codanna_index_config.py` pins
+  the indexed-path set.
+
+Measured state at the 2026-11-28 switch (issue #664): 34,326 symbols across 473 files, a
+full build in 68 s, CLI symbol search in 0.47 s, with 101 docs and 156 design files in the
+document collections. The close-out re-index on 2026-12-01 measured 37,006 symbols and a
+56 s build on a seeded worktree.
+
+The previous code-intelligence layer is retired: no live file names it
+(`tests/contract/test_retired_tool_references.py`); its name survives only in the frozen
+design records and the CHANGELOG.
+
 ## UI toolchain
 
 The renderer is the `benchweave-ui-html` workspace member
