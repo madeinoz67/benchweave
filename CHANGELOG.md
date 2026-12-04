@@ -327,6 +327,7 @@ All notable changes to this project will be documented in this file.
 - Execution posture and trust hardening, slice 6 (#228) (#699)
 - Reconciliation writer, REST route and UI parity for the change gate (#696) (#701)
 - Adopt plugin-ui-preview 0.2.1 (preview fixture captures) (#714)
+- Enforce the PR template with a pr-template job (#719)
 
 ### GW-1
 
