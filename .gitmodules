@@ -26,4 +26,7 @@
 	# fixture regen included) and carries the PATCH bump 0.25.1 -> 0.25.2
 	# the active-row re-point forces; the release tag and publish are the
 	# maintainer's.
-	pin = adacfa0558a03c7db758489e2082677b87c1fdef
+	# #715 = the pull-request template rubric (benchweave-sdk#306). The pin
+	# names the SDK merge commit; the version stays 0.25.2, so the
+	# compatibility pin does not move.
+	pin = e9119e5263dfa37dae16b4bebcded972fc43440d
