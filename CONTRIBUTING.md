@@ -31,6 +31,11 @@ uv run mypy          # config-driven; also covers packages/sdk/src
 make check-sdk-standards
 ```
 
+The `pr-template` CI job checks the pull request body for the sections in
+`.github/PULL_REQUEST_TEMPLATE.md`. When you mark the pull request ready for
+review, the check fails if a required section is missing or empty. CI does not
+grade a draft pull request until you mark it ready for review.
+
 A handful of registry tests sign fixtures with private keys that are not in
 the repository (CI materialises them from secrets); on a fresh clone those
 tests **skip** with a named reason — skips there are expected, failures are

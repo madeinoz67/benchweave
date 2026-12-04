@@ -208,6 +208,9 @@ files = [
     # gate. scripts/ci/win_core_manifest.py keeps its historical exclusion
     # (one pre-existing type-arg error; adding it here is a separate fold).
     "scripts/ci/windows_expected_failures.py",
+    # The PR body gate (BP-0153 rule 8): the workflow runs the base side's
+    # copy, so it must type clean like the other CI-load-bearing helpers.
+    "scripts/ci/pr_template.py",
 ]
 # Independent manufacturer/model projects use their own environments and CI checks.
 exclude = ['^plugins/[^/]+/[^/]+/']

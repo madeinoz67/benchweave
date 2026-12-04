@@ -984,6 +984,10 @@
       "core": 0,
       "total": 5
     },
+    "tests/unit/test_pr_template.py": {
+      "core": 0,
+      "total": 15
+    },
     "tests/unit/test_presentation_admission.py": {
       "core": 0,
       "total": 11

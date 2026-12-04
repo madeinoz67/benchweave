@@ -1,0 +1,105 @@
+name: pr-template
+
+# The pull request body gate (agentpractices BP-0153 rule 8): the template is the
+# rubric, so an empty required section reds the check instead of being trusted to
+# review. This workflow lives apart from ci.yml because it alone needs the
+# `edited` and `ready_for_review` trigger types; putting them on ci.yml would
+# re-run every heavy lane whenever someone fixes a typo in a PR body.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-template-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-template:
+    name: "PR template"
+    # A draft's body is half-written by definition. The gate runs when the pull
+    # request is marked ready, and again on every later edit or push.
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out the base side
+        # The checker runs from the default branch, so a pull request cannot
+        # neuter the gate that grades it. The name-screen job takes the same
+        # posture. The default branch is used instead of the PR's base commit:
+        # it always exists and is always fetchable, including for a stacked PR
+        # whose predecessor branch lives in a fork.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: base
+          fetch-depth: 1
+          submodules: false
+          persist-credentials: false
+
+      - name: Look for the checker on the base side
+        id: base_checker
+        run: |
+          set -euo pipefail
+          if [ -f base/scripts/ci/pr_template.py ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::the base side has no PR-template checker yet (first landing); grading with the pull request's copy"
+          fi
+
+      - name: Check out the pull request head (first landing only)
+        # Bootstrap fallback, the same disclosed shape name-screen uses: where the
+        # base predates the checker's first landing there is no base copy to grade
+        # with, so the range's copy runs with the notice above.
+        if: steps.base_checker.outputs.present == 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The pull-request ref exists in the base repository for fork PRs too,
+          # and unlike the merge ref it exists on every event type.
+          ref: refs/pull/${{ github.event.pull_request.number }}/head
+          path: head
+          fetch-depth: 1
+          submodules: false
+          persist-credentials: false
+
+      - name: Read the pull request body and changed files
+        # The body is untrusted input: it goes straight from the API to a file and
+        # is never interpolated into a shell command.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          if ! command -v gh >/dev/null 2>&1; then
+            echo "::error::gh is required by the pr-template job but is absent on this runner"
+            exit 1
+          fi
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq '.body // ""' \
+            > "$RUNNER_TEMP/pr-body.md"
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" --paginate --jq '.[].filename' \
+            > "$RUNNER_TEMP/changed-files.txt"
+          echo "body: $(wc -c < "$RUNNER_TEMP/pr-body.md") bytes"
+          echo "changed files: $(wc -l < "$RUNNER_TEMP/changed-files.txt")"
+
+      - name: Validate the body against the template
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          DEFAULT_REF: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          script=base/scripts/ci/pr_template.py
+          if [ ! -f "$script" ]; then
+            script=head/scripts/ci/pr_template.py
+          fi
+          python3 "$script" \
+            --body-file "$RUNNER_TEMP/pr-body.md" \
+            --changed-files "$RUNNER_TEMP/changed-files.txt" \
+            --base-ref "$BASE_REF" \
+            --default-ref "$DEFAULT_REF"
