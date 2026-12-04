@@ -249,6 +249,7 @@ All notable changes to this project will be documented in this file.
 - Promotion close-out for the indexing switch (#664) (#712)
 - Slices 4-6 acceptance close-out addendum (#209) (#713)
 - Formalize preview fixture captures ADR (#449) (#711)
+- Re-render the compatibility matrix at the v0.26.0 pointer
 
 ### Features
 
@@ -422,6 +423,7 @@ All notable changes to this project will be documented in this file.
 - Keep two byte-pinned blocks out of the formatter (#661)
 - ADR 0613 measurement, causal probes and the timeout diagnostic (#694)
 - Advance the pointer for the PR-template rubric (#715)
+- Advance the pointer to v0.26.0 — the primitives catalogue release
 
 ### Refactoring
 
