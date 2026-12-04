@@ -862,7 +862,7 @@ class TestZeroModeOverRealTrees:
             "on PR #711) — update this pin in the same commit as the "
             "tree change, or refresh the snapshot deliberately"
         )
-        assert payload["scopes"]["scripts"]["scanned"] == 28, (
+        assert payload["scopes"]["scripts"]["scanned"] == 29, (
             "the scripts class set moved (21 .py minus the self-exempted "
             "counter — the sdk-drift gate joined at #347 WS1, the win-core "
             "manifest ratchet joined at #471, the train preflight joined at "
@@ -870,7 +870,8 @@ class TestZeroModeOverRealTrees:
             "the #613 measurement harness joined with seven files under "
             "scripts/investigations/613/ — bw613_loadgen.py, bw613_probe.py, "
             "bw613_trace.py, measure.py, sitecustomize.py, "
-            "bw613_intervene.py and summarize.py — carrying zero version "
+            "bw613_intervene.py and summarize.py — and the #718 PR body gate "
+            "joined with scripts/ci/pr_template.py, all carrying zero version "
             "literals) "
             "— update this pin in the same commit as the tree change "
             "(the ratchet discipline)"
@@ -1571,20 +1572,21 @@ class TestScriptsScope:
         check_registry grew 1 -> 3 and check_devices 1 -> 3, sum 22 -> 26),
         the 3 former literals DERIVED (no site — textual or assembled —
         in the adc control or the docs site), the counter self-exempted
-        (census 28 since the #347 drift gate joined, the #459 train
+        (census 29 since the #347 drift gate joined, the #459 train
         preflight followed, the #457 windows expected-failures
         comparison joined carrying zero literals — its manifest ids are
-        data in tests/, not version literals in scripts/ — and the #613
+        data in tests/, not version literals in scripts/ — the #613
         measurement harness joined with seven files under
-        scripts/investigations/613/, carrying zero literals)."""
+        scripts/investigations/613/, and the #718 PR body gate joined
+        with scripts/ci/pr_template.py, all carrying zero literals)."""
         result = _counter_run("--scope", "scripts", "--json")
         assert result.returncode == 0, result.stdout + result.stderr
         report = json.loads(result.stdout)["scopes"]["scripts"]
         assert report["outside"] == 0, report["violations"]
-        assert report["scanned"] == 28, (
-            "the scripts census moved with the #613 measurement harness "
-            "(seven files under scripts/investigations/613/, zero version "
-            "literals): update this pin in the same commit as the tree change"
+        assert report["scanned"] == 29, (
+            "the scripts census moved with the #718 PR body gate "
+            "(scripts/ci/pr_template.py, zero version literals): update this "
+            "pin in the same commit as the tree change"
         )
         assert report["count"] == 26
         carried = {row["file"] for row in report["sites"]}
