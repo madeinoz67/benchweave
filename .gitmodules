@@ -29,4 +29,7 @@
 	# #715 = the pull-request template rubric (benchweave-sdk#306). The pin
 	# names the SDK merge commit; the version stays 0.25.2, so the
 	# compatibility pin does not move.
-	pin = e9119e5263dfa37dae16b4bebcded972fc43440d
+	# v0.26.0 = the release pairing: the YAML primitives catalogue and its CI
+	# check (benchweave-sdk#309), cut at 2209256. The pin names the released
+	# tag; the train SHA pins above are superseded by the release they awaited.
+	pin = v0.26.0
