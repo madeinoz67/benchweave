@@ -104,6 +104,7 @@ All notable changes to this project will be documented in this file.
 - Switch_matrix route-state plot + 0.7.0 SDK pairing (#692)
 - Land the four per-row outcome repairs (#613) (#706)
 - Make the summariser report dropped arms (#704) (#707)
+- Name corrupt inputs and non-string values, one line each (#738)
 
 ### Design
 
