@@ -123,7 +123,10 @@ ambiguity — it is wrong even if the suite passes.
 ### Architecture map
 
 The subsystem/package component map lives in `docs/internal/architecture-map.md` — read it
-when a change spans subsystems.
+when a change spans subsystems. The machine-readable building-block catalogue is
+`docs/internal/primitives.yaml` — open it before adding code, reuse an existing primitive
+rather than adding a second that does the same job, and grade a change as composes, extends
+or adds against the entry it touches (BP-0152).
 
 Reference docs: `docs/internal/invariants.md` (hard invariants, CTL/STO/CON/REG),
 `docs/internal/review-rubric.md` (the gated review protocol),

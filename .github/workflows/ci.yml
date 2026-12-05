@@ -475,6 +475,25 @@ jobs:
       - name: Check the packages/sdk gitlink against its declared pin
         run: python3 scripts/check_sdk_submodule_drift.py
 
+  primitives-catalogue:
+    if: github.event_name != 'schedule'
+    # BP-0152 rule 6: docs/internal/primitives.yaml must parse, every path it
+    # lists must exist inside the repository, and every row of
+    # docs/internal/architecture-map.md must have an entry. The map and the
+    # catalogue carry the same building blocks; an entry with no map row is a
+    # warning, so a new primitive cannot drift silently. PyYAML is the only
+    # dependency: no uv sync and no project install.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the YAML loader the catalogue check needs
+        run: python3 -m pip install --quiet 'pyyaml==6.0.3'
+
+      - name: Check the primitives catalogue
+        run: python3 scripts/check_primitives_catalogue.py
+
   name-screen:
     if: github.event_name != 'schedule'
     # The public-repo name screen's CI leg (issue #518): tier P over the

@@ -924,6 +924,10 @@
       "core": 0,
       "total": 25
     },
+    "tests/unit/test_check_primitives_catalogue.py": {
+      "core": 0,
+      "total": 13
+    },
     "tests/unit/test_check_sdk_submodule_drift.py": {
       "core": 6,
       "total": 36
