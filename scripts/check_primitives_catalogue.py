@@ -9,6 +9,9 @@ blocks (BP-0152 rule 1). This check proves the parts a machine can prove:
   ``group``, ``name`` and ``summary``, and the catalogue's ``owner`` and
   ``next_review``. A value YAML parsed as anything else — a number, a bool, an
   unquoted date, a mapping or a list — is refused by field name;
+- no mapping gives a key twice. An entry that says ``id`` again, in any spelling
+  the loader builds as one key, is refused at the load, and the line names the
+  key and the line of each occurrence;
 - ids are unique;
 - every path in ``roots``, ``code``, ``docs`` and ``adrs`` exists and resolves
   inside the repository;
@@ -30,6 +33,22 @@ path the filesystem will not examine, so a listed path under such a directory
 is named as a missing path and the run does not stop at it; Python 3.13 and
 earlier print the filesystem's reason.
 
+Also not refused, because no one mapping gives the key twice:
+
+- a key that repeats across an ``!!omap`` or ``!!pairs`` value. The loader
+  builds each as a sequence of one-pair mappings;
+- a key that two merge sources give. The mapping takes its own. Of the sources,
+  a list merge keeps the earlier anchor's value and two merge keys in one
+  mapping keep the later key's: the merge's own rules, and not a repeat of one
+  mapping's pairs.
+
+The loader is PyYAML. Its default keeps the later value of a key one mapping
+gives twice and drops the earlier one without a word, so an entry could say
+``id`` again and its identity would be replaced with no refusal.
+``_UniqueKeyLoader`` refuses the key instead, in every mapping of the document
+and as the loader builds it: ``id`` and ``"id"`` are one key, and so are ``id``
+and ``id `` with a trailing space.
+
 Exit codes (the contract the CI job and the unit tests pin):
 
 - 0 — clean.
@@ -37,8 +56,8 @@ Exit codes (the contract the CI job and the unit tests pin):
   escaping path, a listed path the filesystem will not examine, or an
   architecture-map row with no entry.
 - 2 — INDETERMINATE (fail closed): the catalogue or the map is missing,
-  cannot be read as UTF-8, or the catalogue does not parse or is nested past
-  the loader's limit.
+  cannot be read as UTF-8, or the catalogue does not parse, gives one key
+  twice in one mapping, or is nested past the loader's limit.
 
 Run locally: ``uv run python scripts/check_primitives_catalogue.py``.
 """
@@ -75,15 +94,85 @@ def _cannot_read(target: Path, exc: OSError | UnicodeDecodeError) -> CatalogueEr
     return CatalogueError(f"cannot read {target}: {exc.strerror or exc}")
 
 
+# PyYAML ships no stubs in this repository, and the import above is already
+# ignored as untyped. So the typing gate reads the base as ``Any``, where at
+# runtime the class is a ``SafeLoader`` subclass. The code is exact: the gate
+# reports the ignore as unused the day stubs arrive.
+class _UniqueKeyLoader(yaml.SafeLoader):  # type: ignore[misc]
+    """A ``SafeLoader`` that refuses a key one mapping gives twice.
+
+    PyYAML builds each mapping as a ``dict``, so a key the mapping gives twice keeps
+    the later value and the earlier one is lost without a word. An entry could say
+    ``id`` again, and a reader would see one id where the checker approved another.
+
+    The keys are compared as the loader builds them, which is the comparison the
+    ``dict`` itself makes: ``id`` and ``"id"`` are one key, and so are ``id`` and
+    ``id `` with a trailing space. Every mapping the loader builds is scanned, one
+    the checker never reads and one that exists only as a merge value included:
+    ``flatten_mapping`` runs for each of them, and it is the only method that
+    reaches the second, which the loader flattens and never constructs.
+
+    The scan reads the pairs the mapping held before the base class put another
+    mapping's pairs in front of them. A merged pair that the mapping gives again is
+    an override and not a repeat. It runs once per mapping, at the mapping's first
+    visit: a merge source is flattened for the mapping that merges it before it is
+    constructed on its own, and by then its pairs hold the pairs it merged. ``<<``
+    is skipped, because it is the merge key and not a key of the mapping. The value
+    key ``=`` needs no case: the base class re-tags it as a string before the scan
+    builds it. A key the loader cannot hash raises from the lookup, and is left to
+    the loader's own refusal, ``found unhashable key``.
+    """
+
+    def __init__(self, stream: Any) -> None:
+        super().__init__(stream)
+        self._scanned: set[yaml.MappingNode] = set()
+
+    def flatten_mapping(self, node: yaml.MappingNode) -> None:
+        first_visit = node not in self._scanned
+        own = list(node.value) if first_visit else []
+        super().flatten_mapping(node)
+        if not first_visit:
+            return
+        self._scanned.add(node)
+        first_at: dict[Any, Any] = {}
+        for key_node, _value_node in own:
+            if key_node.tag == "tag:yaml.org,2002:merge":
+                continue
+            key = self.construct_object(key_node)
+            try:
+                repeated = key in first_at
+            except TypeError:
+                continue
+            if repeated:
+                raise yaml.constructor.ConstructorError(
+                    None,
+                    None,
+                    f"found duplicate key {key!r} in a mapping (first given at line "
+                    f"{first_at[key].line + 1}, column {first_at[key].column + 1})",
+                    key_node.start_mark,
+                )
+            first_at[key] = key_node.start_mark
+
+
 def load_catalogue(path: Path | None = None) -> Any:
-    """Parse the catalogue. ``None`` resolves the module default at call time."""
+    """Parse the catalogue, refusing a key one mapping gives twice.
+
+    ``None`` resolves the module default at call time. The loader is driven as
+    ``yaml.safe_load`` drives one, through ``get_single_data`` and ``dispose``, and
+    not through ``yaml.load`` itself: the lint reports a ``yaml.load`` whose loader
+    is neither ``SafeLoader`` nor ``CSafeLoader``, and this one is a subclass.
+    """
     target = CATALOGUE if path is None else path
     try:
         text = target.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         raise _cannot_read(target, exc) from exc
     try:
-        return yaml.safe_load(text)
+        loader = _UniqueKeyLoader(text)
+        try:
+            return loader.get_single_data()
+        finally:
+            loader.dispose()
     except yaml.YAMLError as exc:
         raise CatalogueError(f"cannot parse {target}: {exc}") from exc
     except RecursionError as exc:
