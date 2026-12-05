@@ -250,6 +250,7 @@ All notable changes to this project will be documented in this file.
 - Slices 4-6 acceptance close-out addendum (#209) (#713)
 - Formalize preview fixture captures ADR (#449) (#711)
 - Re-render the compatibility matrix at the v0.26.0 pointer
+- Add the BP-0152 catalogue as one YAML file and wire the check
 
 ### Features
 
@@ -495,6 +496,7 @@ All notable changes to this project will be documented in this file.
 - Stabilize the lock-block measurement and guard the pace factor (#241) (#705)
 - Guard the paced duration against pace-factor overflow (#241) (#709)
 - Require a positive paced duration (#241) (#710)
+- Refresh the win_core manifest and the scripts census pin
 
 ### Build
 
