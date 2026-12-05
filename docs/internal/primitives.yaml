@@ -1,0 +1,322 @@
+# The primitives catalogue — BP-0152.
+#
+# One entry per building block of the gateway, in one file. Each entry names
+# the directories that own the primitive (`roots`, rule 2) and the members
+# inside them for precision (`code`), the documents that carry the detail
+# (`docs`) and the decision records that shape it (`adrs`). Open this file
+# before you add or change code, and reuse the existing primitive rather than
+# adding a second one that does the same job (rule 3). Grade the change as
+# composes, extends or adds against the entry it touches (rule 4); the grade
+# goes in the pull request's System recap. An entry that needs a paragraph
+# links the document that carries the detail instead of growing in place
+# (rule 9).
+#
+# The prose component map is docs/internal/architecture-map.md. It and this
+# file carry the same building blocks; when you add, remove or reshape a
+# primitive, update both in the same change (rule 7).
+#
+# Naming note: this is the primitives catalogue. The registry's
+# fixtures/registry/catalogue.json and the plugin-UI binding catalogue are
+# different artefacts; the names must not blur.
+
+owner: Stephen
+review: every six months
+next_review: "2027-06-04"
+
+practices:
+  - id: BP-0152@1.0.1
+    why: >-
+      Owns this catalogue — the entries, the reuse gate and the
+      composes/extends/adds grade.
+
+known_limitations:
+  - >-
+    The catalogue is authored, not generated: a new package under
+    src/benchweave/ is not discovered into an entry (rule 8 residual).
+  - >-
+    The check proves a listed path exists, ids are unique and every
+    architecture-map row has an entry. It does not prove the entry still
+    describes the code it points at.
+  - >-
+    An entry with no docs/internal/architecture-map.md row is a warning, not
+    a failure, so a newly added primitive cannot drift silently before the
+    map gains its row.
+  - >-
+    `adrs` names the decision record that introduced or reshaped the
+    primitive; it does not prove that record is still current.
+  - >-
+    A listed `docs` path is where the detail lives; it is not guaranteed to
+    describe the current code.
+
+primitives:
+  - id: control
+    group: runtime
+    name: Control core
+    summary: >-
+      Admission, the procedure executor, the safe-transition engine, policy
+      and the one run coordinator — the authoritative control path.
+    roots:
+      - src/benchweave/control/
+    code:
+      - src/benchweave/control/executor.py
+      - src/benchweave/control/documents.py
+      - src/benchweave/control/binding.py
+      - src/benchweave/control/policy.py
+      - src/benchweave/control/protection.py
+      - src/benchweave/control/coordinator.py
+      - src/benchweave/control/semantics.py
+      - src/benchweave/control/stream_host.py
+    docs:
+      - docs/internal/invariants.md
+      - docs/smart-test-gateway-architecture-v1.5.md
+    adrs:
+      - docs/adr/0395-durable-change-inhibition.md
+      - .claude/deep-review/2026-10-21-issue506-protective-raises.md
+      - .claude/deep-review/2026-10-21-issue507-recovery-unwedge.md
+      - .claude/deep-review/2026-10-22-issue533-trip-after-final-dispatch.md
+      - .claude/deep-review/2026-10-22-issue534-recovery-evidence-corrupt.md
+
+  - id: state
+    group: runtime
+    name: State
+    summary: >-
+      The single-writer SQLite store, its migrations and dispositions, and the
+      one-coordinator file hold that makes two coordinators structurally
+      impossible.
+    roots:
+      - src/benchweave/state/
+    code:
+      - src/benchweave/state/store.py
+      - src/benchweave/state/hold.py
+      - src/benchweave/state/dispositions.py
+    docs:
+      - docs/internal/invariants.md
+    adrs:
+      - .claude/deep-review/2026-11-08-issue513-poison-terminal-record-design.md
+
+  - id: contracts
+    group: contracts
+    name: Contracts
+    summary: >-
+      Architecture contract models and schema bindings shared by the runtime
+      and its tests.
+    roots:
+      - src/benchweave/contracts/
+    code:
+      - src/benchweave/contracts/__init__.py
+    docs:
+      - docs/internal/invariants.md
+      - docs/architecture-validation.md
+    adrs:
+      - .claude/deep-review/2026-10-12-issue443-decoder-output-contract-design.md
+      - .claude/deep-review/2026-10-13-issue450-interface-revision-design.md
+
+  - id: registry
+    group: supply-chain
+    name: Registry
+    summary: >-
+      Local registry admission, package locks, the resolver, trust and
+      authenticity for instrument plugins.
+    roots:
+      - src/benchweave/registry/
+    code:
+      - src/benchweave/registry/admission.py
+      - src/benchweave/registry/resolver.py
+      - src/benchweave/registry/manifests.py
+      - src/benchweave/registry/authenticity.py
+      - src/benchweave/registry/trust.py
+      - src/benchweave/registry/activation.py
+    docs:
+      - docs/publishing-guide.md
+      - docs/internal/invariants.md
+    adrs:
+      - docs/adr/0001-contributor-execution-and-trust-cutover.md
+      - .claude/deep-review/2026-10-02-issue224-s2-pivot-registry-hosted-catalogue.md
+      - .claude/deep-review/2026-10-02-issue224-s2-catalogue-search-design.md
+
+  - id: host
+    group: device-integration
+    name: Host / plugins
+    summary: >-
+      The OTDP device-plugin ABI, host services and the OTDP bridge between
+      the control core and a plugin.
+    roots:
+      - src/benchweave/host/
+    code:
+      - src/benchweave/host/plugin.py
+      - src/benchweave/host/services.py
+      - src/benchweave/host/otdp_bridge.py
+      - src/benchweave/host/types.py
+    docs:
+      - docs/device-developer-guide.md
+      - docs/plugin-sdk.md
+    adrs:
+      - .claude/deep-review/2026-10-12-issue447-adapter-config-design.md
+      - .claude/deep-review/2026-10-28-issue568-gateway-provider-runtime.md
+
+  - id: content
+    group: device-integration
+    name: Content & vendoring
+    summary: >-
+      Exact-byte JSON documents, the capture and dataset stores, the provider
+      runtime and transport, and packaged-first vendored-asset resolution.
+    roots:
+      - src/benchweave/content/
+      - src/benchweave/vendoring.py
+    code:
+      - src/benchweave/content/json_document.py
+      - src/benchweave/content/capture_store.py
+      - src/benchweave/content/dataset_services.py
+      - src/benchweave/content/provider_runtime.py
+      - src/benchweave/content/provider_transport.py
+      - src/benchweave/content/store.py
+      - src/benchweave/vendoring.py
+    docs:
+      - docs/internal/invariants.md
+      - docs/smart-test-gateway-decisions.md
+    adrs:
+      - .claude/deep-review/2026-09-21-issue43-capture-streaming-design.md
+      - .claude/deep-review/2026-11-09-604-gw1-dataset-admission.md
+
+  - id: interfaces
+    group: interface
+    name: Interfaces
+    summary: >-
+      MCP (17 vendored-exact stg_v1 tools), REST, identity, the app/worker and
+      the served UI routes over one core-operations seam.
+    roots:
+      - src/benchweave/interfaces/
+    code:
+      - src/benchweave/interfaces/mcp.py
+      - src/benchweave/interfaces/rest.py
+      - src/benchweave/interfaces/identity.py
+      - src/benchweave/interfaces/app.py
+      - src/benchweave/interfaces/worker.py
+      - src/benchweave/interfaces/ui_routes.py
+    docs:
+      - standards/interface/0.1.1/interface-contract.md
+      - docs/operator-guide.md
+    adrs:
+      - .claude/deep-review/2026-10-13-issue450-interface-revision-design.md
+      - .claude/deep-review/2026-11-09-625-operator-token-design.md
+
+  - id: presentation
+    group: interface
+    name: Presentation
+    summary: >-
+      The device-page presentation surface: attachment validation,
+      class-reference derivation with its typed refusals, and the
+      gateway-owned panel registry.
+    roots:
+      - src/benchweave/presentation/
+    code:
+      - src/benchweave/presentation/admission.py
+      - src/benchweave/presentation/classref.py
+      - src/benchweave/presentation/panels.py
+      - src/benchweave/presentation/contracts.py
+    docs:
+      - docs/internal/class-reference-composition.md
+      - docs/internal/ui-contract.md
+    adrs:
+      - docs/adr/0646-class-reference-batch.md
+      - .claude/deep-review/2026-10-14-classref-logic-analyser-design.md
+      - .claude/deep-review/2026-10-20-classref-composition-gate-design.md
+
+  - id: cli
+    group: command-surface
+    name: CLI
+    summary: >-
+      The operator command surface (lifecycle, doctor, demo, evidence,
+      at-rest, retention, dispose) and its output renderer.
+    roots:
+      - src/benchweave/cli/
+    code:
+      - src/benchweave/cli/commands.py
+      - src/benchweave/cli/lifecycle.py
+      - src/benchweave/cli/client.py
+      - src/benchweave/cli/render.py
+      - src/benchweave/cli/output.py
+    docs:
+      - docs/operator-guide.md
+      - docs/development.md
+    adrs:
+      - .claude/deep-review/2026-10-09-issue422-inc4-doctor-logs-design.md
+
+  - id: standards-tooling
+    group: supply-chain
+    name: Standards tooling
+    summary: >-
+      In-tree standards verbs: check, coverage, dependency, export, manifest,
+      matrix, promotion, repin and train-window.
+    roots:
+      - src/benchweave/standards/
+    code:
+      - src/benchweave/standards/check.py
+      - src/benchweave/standards/export.py
+      - src/benchweave/standards/manifest.py
+      - src/benchweave/standards/matrix.py
+      - src/benchweave/standards/promotion.py
+      - src/benchweave/standards/repin.py
+    docs:
+      - docs/development.md
+      - standards/GOVERNANCE.md
+    adrs:
+      - .claude/deep-review/2026-10-22-issue541-s2-standards-design.md
+      - .claude/deep-review/2026-10-25-issue556-track-a-gateway-mirror.md
+      - .claude/deep-review/2026-10-25-issue556-track-b-vocabularies.md
+
+  - id: supervision
+    group: operations
+    name: Supervision
+    summary: >-
+      Process-level supervision: pidfile identity, the stop doorbell and the
+      supervision journal shared by the serving daemon and the CLI verbs.
+    roots:
+      - src/benchweave/supervision.py
+      - src/benchweave/interfaces/supervision.py
+    code:
+      - src/benchweave/supervision.py
+      - src/benchweave/interfaces/supervision.py
+      - src/benchweave/cli/lifecycle.py
+    docs:
+      - docs/internal/invariants.md
+    adrs:
+      - .claude/deep-review/2026-10-08-issue422-inc2-supervision-design.md
+      - .claude/deep-review/2026-10-09-issue422-inc4-doctor-logs-design.md
+
+  - id: qualification-trial
+    group: operations
+    name: Qualification & trial
+    summary: >-
+      Protective-path responsiveness qualification and the untrusted-trial
+      entry point with its isolation gate.
+    roots:
+      - src/benchweave/qualification.py
+      - src/benchweave/trial.py
+    code:
+      - src/benchweave/qualification.py
+      - src/benchweave/trial.py
+    docs:
+      - docs/implementation-planning/00-poc-mvp-prd.md
+      - docs/internal/invariants.md
+    adrs: []
+
+  - id: measurement
+    group: measurement
+    name: Measurement model
+    summary: >-
+      Pure functions over OTDP datasets, plus the PRD §6 performance
+      measurement surfaces.
+    roots:
+      - src/benchweave/measurement/
+      - src/benchweave/performance.py
+    code:
+      - src/benchweave/measurement/derivation.py
+      - src/benchweave/performance.py
+    docs:
+      - docs/smart-test-gateway-architecture-v1.5.md
+      - docs/internal/review-rubric.md
+    adrs:
+      - .claude/deep-review/2026-11-30-issue613-outcome-measurement.md
+      - .claude/deep-review/2026-11-09-605-timing-band-design.md
+      - .claude/deep-review/2026-11-09-606-dataset-id-mint-design.md

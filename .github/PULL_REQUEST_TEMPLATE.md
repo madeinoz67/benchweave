@@ -23,7 +23,7 @@ Closes #
 
 ## System recap
 
-<!-- Name each building block this change touches (docs/internal/architecture-map.md) and
+<!-- Name each building block this change touches (docs/internal/primitives.yaml) and
      grade it with exactly one of: composes, extends, adds. "Adds" needs the precedent
      check from CLAUDE.md principle 9. Write None. when no building block is touched. -->
 

@@ -203,6 +203,9 @@ files = [
     "scripts/sdk_smoke.py",
     "scripts/gate.py",
     "scripts/check_sdk_submodule_drift.py",
+    # The primitives catalogue gate (BP-0152 rule 6): CI-load-bearing like the
+    # drift checker, so it types clean on its own.
+    "scripts/check_primitives_catalogue.py",
     "scripts/architecture/_validation_report.py",
     # CI-load-bearing since #457: the windows expected-failures comparison
     # gate. scripts/ci/win_core_manifest.py keeps its historical exclusion
