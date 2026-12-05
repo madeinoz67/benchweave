@@ -6,9 +6,11 @@ required fields, ids are unique, every listed path exists and stays inside
 the repository, and every ``docs/internal/architecture-map.md`` row has an
 entry. Entries beyond the map are warnings, not findings.
 
-Every arm but the last is in-process against synthetic data. The last arm
-runs the real checker over the committed catalogue, so a broken catalogue or
-a new architecture-map row without an entry reds here before CI.
+Every arm but one is in-process against synthetic data. That one runs the real
+checker over the committed catalogue, so a broken catalogue or a new
+architecture-map row without an entry reds here before CI. The arms that follow
+it are hardening arms: #737 holds each problem to one named line, and #739 holds
+the checker to a refusal for a key one mapping gives twice.
 """
 
 from __future__ import annotations
@@ -651,3 +653,400 @@ def test_a_warning_line_is_one_printable_line(
     line = _line_starting(out, "WARN: ")
     assert "has no architecture-map row" in line, line
     assert ANNOTATION in line, line
+
+
+# --- A key one mapping gives twice (issue #739) --------------------------------
+#
+# The arms below hold the checker to a refusal for a key one mapping gives twice,
+# and to the loader's own meaning of "twice": the keys are compared as the loader
+# builds them, and a key belongs to one mapping and not to the document. Each red
+# arm was run against the pre-fix checker (blob 22ddab54) to record its red. The
+# pins pass on that checker too, and each docstring names itself as one: none is
+# red evidence for the defect.
+
+#: The metadata of ``CATALOGUE_TEXT`` as raw text. ``yaml.safe_dump`` cannot write a
+#: key twice, so a catalogue that gives one is written as raw text.
+RAW_METADATA = "owner: Owner\nreview: every six months\nnext_review: '2027-06-04'\n"
+
+#: The entry of ``CATALOGUE_TEXT`` as raw text, in three spans: its head, its lines
+#: up to ``summary``, and its paths. An arm writes a repeat between them.
+RAW_ENTRY_HEAD = "primitives:\n  - id: thing\n"
+RAW_ENTRY_BODY = "    group: runtime\n    name: Thing\n    summary: A thing.\n"
+RAW_ENTRY_PATHS = "    roots: [src/]\n    code: [src/a.py]\n    docs: []\n    adrs: []\n"
+
+
+def _raw_entry(after_id: str = "", after_summary: str = "") -> str:
+    """The entry of ``CATALOGUE_TEXT``, with lines added after its ``id`` or its ``summary``."""
+    return RAW_ENTRY_HEAD + after_id + RAW_ENTRY_BODY + after_summary + RAW_ENTRY_PATHS
+
+
+#: A key holding a line break, then the text of a workflow command: read from the
+#: start of a log line, a runner takes the second line for the command. The escape
+#: is the two characters backslash and n, as a catalogue writes it.
+BREAKING_KEY = f'"x\\n{ANNOTATION}"'
+
+#: That key, given twice: once before the metadata and once after the entry.
+CATALOGUE_WITH_A_REPEATED_BREAKING_KEY = (
+    BREAKING_KEY + ": 1\n" + RAW_METADATA + _raw_entry() + BREAKING_KEY + ": 2\n"
+)
+
+#: The entry is only a merge of an anchored mapping that gives ``id`` twice.
+CATALOGUE_MERGING_A_REPEAT = """\
+owner: Owner
+review: every six months
+next_review: '2027-06-04'
+primitives:
+  - <<: &b
+      id: thing
+      id: other
+    group: runtime
+    name: Thing
+    summary: A thing.
+    roots: [src/]
+    code: [src/a.py]
+    docs: []
+    adrs: []
+"""
+
+#: Catalogues that give one key twice, each on a tree whose only problem is that
+#: key. Each row: a name; the catalogue; the key's ``repr``, as the refusal names
+#: it; and every spelling the catalogue gives the key in, from which the arm reads
+#: the line of each occurrence.
+DUPLICATES: list[tuple[str, str, str, tuple[str, ...]]] = [
+    (
+        "id-replaced",
+        RAW_METADATA + _raw_entry(after_summary="    id: other\n"),
+        "'id'",
+        ("id: thing", "id: other"),
+    ),
+    (
+        "id-same-value",
+        RAW_METADATA + _raw_entry(after_id="    id: thing\n"),
+        "'id'",
+        ("id: thing",),
+    ),
+    (
+        "id-quoted",
+        RAW_METADATA + _raw_entry(after_id='    "id": other\n'),
+        "'id'",
+        ("id: thing", '"id": other'),
+    ),
+    (
+        "id-trailing-space",
+        RAW_METADATA + _raw_entry(after_id="    id : other\n"),
+        "'id'",
+        ("id: thing", "id : other"),
+    ),
+    (
+        "metadata-owner",
+        "owner: Owner\nreview: every six months\nowner: Owner\nnext_review: '2027-06-04'\n"
+        + _raw_entry(),
+        "'owner'",
+        ("owner: Owner",),
+    ),
+    (
+        "primitives-list",
+        RAW_METADATA + "primitives:\n  - id: replaced\n" + _raw_entry(),
+        "'primitives'",
+        ("primitives:",),
+    ),
+    (
+        "mapping-never-read",
+        RAW_METADATA + "practices:\n  - id: BP-0152\n    id: BP-0105\n" + _raw_entry(),
+        "'id'",
+        ("id: BP-0152", "id: BP-0105"),
+    ),
+    (
+        "flow-style",
+        RAW_METADATA
+        + (
+            "primitives:\n"
+            "  - {id: thing, group: runtime, name: Thing, summary: A thing., roots: [src/],"
+            " code: [src/a.py], docs: [], adrs: [], id: other}\n"
+        ),
+        "'id'",
+        ("id: thing", "id: other"),
+    ),
+    ("merge-value-only", CATALOGUE_MERGING_A_REPEAT, "'id'", ("id: thing", "id: other")),
+    ("value-key", "= : a\n" + RAW_METADATA + _raw_entry() + "= : a\n", "'='", ("= : a",)),
+    (
+        "null-spellings",
+        RAW_METADATA + "~: a\nnull: b\n" + _raw_entry(),
+        "None",
+        ("~: a", "null: b"),
+    ),
+    (
+        "bool-spellings",
+        RAW_METADATA + "yes: a\ntrue: b\n" + _raw_entry(),
+        "True",
+        ("yes: a", "true: b"),
+    ),
+    ("int-and-float", RAW_METADATA + "1: a\n1.0: b\n" + _raw_entry(), "1.0", ("1: a", "1.0: b")),
+    (
+        "key-with-a-line-break",
+        CATALOGUE_WITH_A_REPEATED_BREAKING_KEY,
+        repr("x\n" + ANNOTATION),
+        (BREAKING_KEY,),
+    ),
+]
+
+
+def _lines_giving(text: str, spellings: tuple[str, ...]) -> list[int]:
+    """The numbers of the lines of ``text`` that give the key, in any of ``spellings``.
+
+    The arm reads the line of each occurrence from the catalogue itself, so a line
+    number in a refusal is held to the text and not to a second copy of it.
+    """
+    return sorted(
+        number
+        for spelling in spellings
+        for number, line in enumerate(text.split("\n"), 1)
+        if spelling in line
+    )
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "key", "spellings"),
+    DUPLICATES,
+    ids=[row[0] for row in DUPLICATES],
+)
+def test_a_key_one_mapping_gives_twice_is_refused_at_the_load(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+    text: str,
+    key: str,
+    spellings: tuple[str, ...],
+) -> None:
+    """A red arm: at base the loader kept the later value, and ``main`` exited 0 with
+    ``clean (1 entries, 1 map rows)``. An entry could say ``id`` again, and its
+    identity was replaced with no refusal.
+
+    The keys are compared as the loader builds them, never as the file spells them:
+    ``id`` and ``"id"`` are one key, and so are ``id`` and ``id `` with a trailing
+    space, ``~`` and ``null``, ``yes`` and ``true``, ``1`` and ``1.0``. Every mapping
+    counts: an entry, the metadata, the list key, a mapping the checker never reads,
+    a flow-style mapping and one that exists only as a merge value. The value key
+    ``=`` counts as the key ``'='``. Every row holds the refusal to one printable
+    line that names the key and the line of each occurrence, because the loader's
+    mark carries line breaks of its own. ``key-with-a-line-break`` adds a key that
+    holds a line break: no line of it can start a workflow command.
+    """
+    given = _lines_giving(text, spellings)
+    assert len(given) == 2, given
+    module = _plant(tmp_path, text)
+    out, err = _run(module, capsys, 2)
+    assert out == [], out
+    assert len(err) == 1, err
+    line = _line_starting(err, "primitives-catalogue: cannot parse ")
+    assert f"duplicate key {key}" in line, line
+    assert f"first given at line {given[0]}, column" in line, line
+    # The mark is followed by the catalogue's own line, so the repeated occurrence's
+    # line is read from the mark and not from the end of the text.
+    assert re.findall(r", line (\d+), column \d+:\\n", line) == [str(given[1])], line
+
+
+def _assert_clean(module: Any, capsys: pytest.CaptureFixture[str], entries: int = 1) -> None:
+    """``main`` ends 0 with the clean line for ``entries`` entries, and nothing on stderr."""
+    out, err = _run(module, capsys, 0)
+    assert out == [f"primitives-catalogue: clean ({entries} entries, 1 map rows)"], out
+    assert err == [], err
+
+
+# --- The pins. Each passes on the checker before #739 too, and holds the refusal to
+# --- the loader's own meaning: none is red evidence for the defect.
+
+#: Two catalogues where ``id`` is one key of each of two mappings. Each row: a name,
+#: the catalogue, and the number of entries its clean line names.
+SAME_KEY_TWO_MAPPINGS: list[tuple[str, str, int]] = [
+    (
+        "two-entries",
+        RAW_METADATA + _raw_entry() + "  - id: other\n" + RAW_ENTRY_BODY + RAW_ENTRY_PATHS,
+        2,
+    ),
+    ("two-levels", RAW_METADATA + "practices:\n  - id: BP-0152\n" + _raw_entry(), 1),
+]
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "entries"),
+    SAME_KEY_TWO_MAPPINGS,
+    ids=[row[0] for row in SAME_KEY_TWO_MAPPINGS],
+)
+def test_the_same_key_in_two_mappings_is_not_a_repeat(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, text: str, entries: int
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #739 too. It holds that a
+    key belongs to one mapping and not to the document: two entries each say ``id``,
+    and ``id`` sits at two nesting levels. It kills a scan over every key the
+    document holds."""
+    _assert_clean(_plant(tmp_path, text), capsys, entries)
+
+
+#: An anchored mapping merged into the entry. The entry's own ``id`` rewrites the
+#: merged one.
+CATALOGUE_OVERRIDING_A_MERGED_KEY = """\
+owner: Owner
+review: every six months
+next_review: '2027-06-04'
+base: &b
+  id: other
+  group: runtime
+  name: Thing
+  summary: A thing.
+  roots: [src/]
+  code: [src/a.py]
+  docs: []
+  adrs: []
+primitives:
+  - <<: *b
+    id: thing
+"""
+
+
+def test_a_key_a_merge_brings_in_that_the_mapping_rewrites_is_not_a_repeat(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #739 too. It holds that a
+    merged pair is not one of the mapping's own: the entry merges ``id: other`` and
+    gives ``id: thing`` of its own, which is an override and not a repeat. It kills a
+    scan placed after the merge, which reads both."""
+    _assert_clean(_plant(tmp_path, CATALOGUE_OVERRIDING_A_MERGED_KEY), capsys)
+
+
+def test_a_key_the_loader_cannot_hash_keeps_the_loader_s_own_refusal(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #739 too. It holds that a
+    sequence used as a key ends in the loader's own line, ``found unhashable key``,
+    and not in a traceback. The scan looks each key up in a ``dict``, which raises
+    for a key it cannot hash, so it leaves that key to the loader. It kills a scan
+    that refuses on any error a key raises."""
+    module = _plant(tmp_path, "? [a, b]\n: c\n" + RAW_METADATA + _raw_entry())
+    out, err = _run(module, capsys, 2)
+    assert out == [], out
+    assert len(err) == 1, err
+    line = _line_starting(err, "primitives-catalogue: cannot parse ")
+    assert "found unhashable key" in line, line
+
+
+def test_the_value_key_given_once_is_not_a_repeat(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #739 too. It holds that
+    ``=`` is a key the loader accepts and builds as the text ``'='``. The base class
+    re-tags it as a string before the scan builds it. It kills a scan placed before
+    that, where the key's own tag names no constructor and the loader refuses it."""
+    module = _plant(tmp_path, "= : a\n" + RAW_METADATA + _raw_entry())
+    assert module.load_catalogue(module.CATALOGUE)["="] == "a"
+    _assert_clean(module, capsys)
+
+
+#: A merge source nested four levels deep. It merges ``k: 1`` and gives ``k: 2`` of
+#: its own, and the entry that merges it sits above it in the document.
+CATALOGUE_MERGING_A_DEEPER_SOURCE = """\
+owner: Owner
+review: every six months
+next_review: '2027-06-04'
+t: &t {k: 1}
+a:
+  x:
+    y:
+      s: &s
+        <<: *t
+        k: 2
+primitives:
+  - <<: *s
+    id: thing
+    group: runtime
+    name: Thing
+    summary: A thing.
+    roots: [src/]
+    code: [src/a.py]
+    docs: []
+    adrs: []
+"""
+
+
+def test_a_merge_source_nested_deeper_than_its_target_is_scanned_once(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #739 too. It holds that
+    the scan runs once per mapping, at its first visit. The source ``s`` is
+    flattened for the entry that merges it before it is constructed on its own, and
+    by then its pairs hold the pair it merged. It kills a scan that runs at every
+    flatten call, which reads ``s`` the second time with the merged pair in it."""
+    _assert_clean(_plant(tmp_path, CATALOGUE_MERGING_A_DEEPER_SOURCE), capsys)
+
+
+#: A catalogue whose entry carries text that reads like a second ``id``. The arm
+#: writes its ``summary`` line, and that text, in place of ``@@SUMMARY@@``.
+CATALOGUE_WITH_A_LOOK_ALIKE = (
+    RAW_METADATA
+    + "primitives:\n  - id: thing\n    group: runtime\n    name: Thing\n"
+    + "@@SUMMARY@@"
+    + RAW_ENTRY_PATHS
+)
+
+LOOK_ALIKES: list[tuple[str, str]] = [
+    ("block-scalar", "    summary: |\n      id: other\n"),
+    ("comment", "    summary: A thing.\n    # id: other\n"),
+]
+
+
+@pytest.mark.parametrize(("name", "look_alike"), LOOK_ALIKES, ids=[row[0] for row in LOOK_ALIKES])
+def test_text_that_reads_like_a_repeated_key_is_not_a_key(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, look_alike: str
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #739 too. It holds that
+    only keys count: a block scalar's text, and a comment, each hold the line that
+    says ``id: other``, inside the entry whose ``id`` is ``thing``. The arm proves
+    its input by reading the entry back through the loader: eight keys, ``id`` once.
+    It kills a pre-scan of the raw text."""
+    text = CATALOGUE_WITH_A_LOOK_ALIKE.replace("@@SUMMARY@@", look_alike)
+    assert "id: other" in text
+    module = _plant(tmp_path, text)
+    entry = module.load_catalogue(module.CATALOGUE)["primitives"][0]
+    assert list(entry) == ["id", "group", "name", "summary", "roots", "code", "docs", "adrs"]
+    _assert_clean(module, capsys)
+
+
+#: The entry merges two anchored mappings, each by its own ``<<``.
+CATALOGUE_WITH_TWO_MERGE_KEYS = """\
+owner: Owner
+review: every six months
+next_review: '2027-06-04'
+identity: &identity
+  id: thing
+  group: runtime
+text: &text
+  name: Thing
+  summary: A thing.
+primitives:
+  - <<: *identity
+    <<: *text
+    roots: [src/]
+    code: [src/a.py]
+    docs: []
+    adrs: []
+"""
+
+
+def test_two_merge_keys_in_one_mapping_are_not_a_repeat(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #739 too. It holds that
+    ``<<`` is a merge key and not a key of the mapping. It kills a hook that builds
+    every key node, under which the entry gives ``'<<'`` twice."""
+    _assert_clean(_plant(tmp_path, CATALOGUE_WITH_TWO_MERGE_KEYS), capsys)
+
+
+def test_two_keys_that_differ_in_case_are_not_a_repeat(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #739 too. It holds that
+    ``id`` and ``ID`` are two keys. It kills a comparison that folds the case of a
+    key before it compares."""
+    _assert_clean(
+        _plant(tmp_path, RAW_METADATA + _raw_entry(after_summary="    ID: other\n")), capsys
+    )
