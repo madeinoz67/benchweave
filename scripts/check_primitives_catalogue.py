@@ -12,6 +12,10 @@ blocks (BP-0152 rule 1). This check proves the parts a machine can prove:
 - no mapping gives a key twice. An entry that says ``id`` again, in any spelling
   the loader builds as one key, is refused at the load, and the line names the
   key and the line of each occurrence;
+- no scalar carries a standard tag its text cannot fill, one the catalogue writes
+  (``!!int not-a-number``, ``!!bool maybe``) or one the resolver picks for a plain
+  scalar (``2026-13-01``). It is refused at the load, as a value and as a key, and
+  the line names the tag, the text and where it sits;
 - ids are unique;
 - every path in ``roots``, ``code``, ``docs`` and ``adrs`` exists and resolves
   inside the repository;
@@ -42,12 +46,28 @@ Also not refused, because no one mapping gives the key twice:
   mapping keep the later key's: the merge's own rules, and not a repeat of one
   mapping's pairs.
 
+Also not refused: a scalar under a tag whose constructor does not raise for its
+text. The check is the constructor's own refusal. ``!!null anything`` builds ``None``
+and ``!!str`` builds its text, and neither is refused at the load. Where the checker
+reads the field, the typed refusal names the value the tag built, ``None`` as missing
+or empty; where it does not read the field, nothing does.
+
 The loader is PyYAML. Its default keeps the later value of a key one mapping
 gives twice and drops the earlier one without a word, so an entry could say
 ``id`` again and its identity would be replaced with no refusal.
 ``_UniqueKeyLoader`` refuses the key instead, in every mapping of the document
 and as the loader builds it: ``id`` and ``"id"`` are one key, and so are ``id``
 and ``id `` with a trailing space.
+
+The same loader refuses a scalar whose standard tag its text cannot fill,
+whether the catalogue writes the tag (``!!int not-a-number``) or the resolver
+picks it for a plain scalar (``2026-13-01``). PyYAML's constructors for ``!!int``,
+``!!float``, ``!!bool`` and ``!!timestamp`` raise a plain ``ValueError``,
+``IndexError``, ``KeyError`` or ``AttributeError`` for such a text. None is a
+``yaml.YAMLError``, so no handler around the load named it and the run ended as a
+traceback. ``_refuse_unfillable`` wraps each of the four constructors for this
+loader alone, and the refusal is a ``ConstructorError`` that names the tag as the
+loader resolved it, the scalar's text and the node's mark.
 
 Exit codes (the contract the CI job and the unit tests pin):
 
@@ -57,7 +77,8 @@ Exit codes (the contract the CI job and the unit tests pin):
   architecture-map row with no entry.
 - 2 — INDETERMINATE (fail closed): the catalogue or the map is missing,
   cannot be read as UTF-8, or the catalogue does not parse, gives one key
-  twice in one mapping, or is nested past the loader's limit.
+  twice in one mapping, holds a scalar whose standard tag its text cannot
+  fill, or is nested past the loader's limit.
 
 Run locally: ``uv run python scripts/check_primitives_catalogue.py``.
 """
@@ -65,6 +86,7 @@ Run locally: ``uv run python scripts/check_primitives_catalogue.py``.
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -121,6 +143,12 @@ class _UniqueKeyLoader(yaml.SafeLoader):  # type: ignore[misc]
     key ``=`` needs no case: the base class re-tags it as a string before the scan
     builds it. A key the loader cannot hash raises from the lookup, and is left to
     the loader's own refusal, ``found unhashable key``.
+
+    The loader also refuses a scalar whose standard tag its text cannot fill, as a
+    value and as a key, whether the catalogue writes the tag or the resolver picks it.
+    ``_refuse_unfillable`` states what that check catches and what it leaves to the
+    loader's own refusals; it is registered on this class, so ``yaml.SafeLoader`` and the
+    other loaders keep their own constructors.
     """
 
     def __init__(self, stream: Any) -> None:
@@ -154,8 +182,63 @@ class _UniqueKeyLoader(yaml.SafeLoader):  # type: ignore[misc]
             first_at[key] = key_node.start_mark
 
 
+#: The classes each standard tag's constructor raises when a scalar's text cannot fill the
+#: tag, in PyYAML 6.0.3, the version the ``primitives-catalogue`` CI job installs. Measured
+#: through the plain loader on Python 3.13, 3.14 and 3.15: these classes and no other. One
+#: row per tag, and only the classes that tag raises. An empty text raises ``IndexError``
+#: under ``int`` and ``float``; a text that is no number raises ``ValueError`` under both; a
+#: text that is no bool raises ``KeyError``; and a text that is no timestamp raises
+#: ``AttributeError``, or ``ValueError`` when a part is out of range. No class is caught
+#: under a tag that does not raise it.
+_UNFILLABLE: dict[str, tuple[type[Exception], ...]] = {
+    "tag:yaml.org,2002:int": (ValueError, IndexError),
+    "tag:yaml.org,2002:float": (ValueError, IndexError),
+    "tag:yaml.org,2002:bool": (KeyError,),
+    "tag:yaml.org,2002:timestamp": (AttributeError, ValueError),
+}
+
+
+def _refuse_unfillable(tag: str) -> Callable[[Any, yaml.Node], Any]:
+    """A constructor for ``tag`` that refuses a text the tag cannot hold.
+
+    It calls the base constructor and lets its value through untouched, so a text that fills
+    the tag builds what it always built. Only when the base constructor raises one of the
+    tag's own classes in ``_UNFILLABLE`` does it raise a ``ConstructorError`` instead, which
+    is a ``yaml.YAMLError``: each load site's handler already names it, and no handler widens.
+    The line carries the tag as the loader resolved it, the scalar's text and the node's mark.
+    The raw exception carries none of the three, so it is the cause and not the text.
+
+    The check sits on the tag, so it meets the scalar however it was typed: with the tag
+    written in the catalogue, and plain, where the resolver picks the same tag for a text
+    such as ``2026-13-01``.
+
+    What it does not catch: a refusal the base constructor makes itself, such as a sequence
+    or a mapping under the tag, which is a ``ConstructorError`` already; any class outside the
+    tag's row; and a tag that is not in ``_UNFILLABLE``, whose constructor does not raise.
+    """
+    build = yaml.constructor.SafeConstructor.yaml_constructors[tag]
+
+    def construct(loader: Any, node: yaml.Node) -> Any:
+        try:
+            return build(loader, node)
+        except _UNFILLABLE[tag] as exc:
+            raise yaml.constructor.ConstructorError(
+                None,
+                None,
+                f"found a scalar {node.value!r} that cannot fill its tag {tag}",
+                node.start_mark,
+            ) from exc
+
+    return construct
+
+
+for _tag in _UNFILLABLE:
+    _UniqueKeyLoader.add_constructor(_tag, _refuse_unfillable(_tag))
+
+
 def load_catalogue(path: Path | None = None) -> Any:
-    """Parse the catalogue, refusing a key one mapping gives twice.
+    """Parse the catalogue, refusing a key one mapping gives twice and a scalar its tag
+    cannot fill.
 
     ``None`` resolves the module default at call time. The loader is driven as
     ``yaml.safe_load`` drives one, through ``get_single_data`` and ``dispose``, and
