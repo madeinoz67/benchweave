@@ -204,8 +204,8 @@ def _refuse_unfillable(tag: str) -> Callable[[Any, yaml.Node], Any]:
     It calls the base constructor and lets its value through untouched, so a text that fills
     the tag builds what it always built. Only when the base constructor raises one of the
     tag's own classes in ``_UNFILLABLE`` does it raise a ``ConstructorError`` instead, which
-    is a ``yaml.YAMLError``: the two load sites already name it, and no handler widens. The
-    line carries the tag as the loader resolved it, the scalar's text and the node's mark.
+    is a ``yaml.YAMLError``: each load site's handler already names it, and no handler widens.
+    The line carries the tag as the loader resolved it, the scalar's text and the node's mark.
     The raw exception carries none of the three, so it is the cause and not the text.
 
     The check sits on the tag, so it meets the scalar however it was typed: with the tag
