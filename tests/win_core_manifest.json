@@ -908,6 +908,10 @@
       "core": 0,
       "total": 12
     },
+    "tests/unit/test_bot_pr_autofill.py": {
+      "core": 0,
+      "total": 20
+    },
     "tests/unit/test_bw613_summarize.py": {
       "core": 0,
       "total": 6

@@ -27,7 +27,8 @@ BODY_PIP = """\
 Bumps [fastmcp](https://github.com/PrefectHQ/fastmcp) from 4.2.5 to 4.2.6.
 <details>
 <summary>Release notes</summary>
-<p><em>Sourced from <a href="https://github.com/PrefectHQ/fastmcp/releases">fastmcp's releases</a>.</em></p>
+<p><em>Sourced from
+<a href="https://github.com/PrefectHQ/fastmcp/releases">fastmcp's releases</a>.</em></p>
 <blockquote>
 <h2>v4.2.6: Turn of Events</h2>
 </blockquote>
@@ -35,7 +36,8 @@ Bumps [fastmcp](https://github.com/PrefectHQ/fastmcp) from 4.2.5 to 4.2.6.
 <details>
 <summary>Commits</summary>
 <ul>
-<li>See full diff in <a href="https://github.com/PrefectHQ/fastmcp/compare/4.2.5...4.2.6">compare view</a></li>
+<li>See full diff in
+<a href="https://github.com/PrefectHQ/fastmcp/compare/4.2.5...4.2.6">compare view</a></li>
 </ul>
 </details>
 <br />
@@ -51,12 +53,14 @@ BODY_ACTIONS = """\
 Bumps [astral-sh/setup-uv](https://github.com/astral-sh/setup-uv) from 10.4.0 to 10.4.1.
 <details>
 <summary>Release notes</summary>
-<p><em>Sourced from <a href="https://github.com/astral-sh/setup-uv/releases">astral-sh/setup-uv's releases</a>.</em></p>
+<p><em>Sourced from
+<a href="https://github.com/astral-sh/setup-uv/releases">astral-sh/setup-uv's releases</a>.</em></p>
 </details>
 <details>
 <summary>Commits</summary>
 <ul>
-<li>See full diff in <a href="https://github.com/astral-sh/setup-uv/compare/1db35dd...2a39bcf">compare view</a></li>
+<li>See full diff in
+<a href="https://github.com/astral-sh/setup-uv/compare/1db35dd...2a39bcf">compare view</a></li>
 </ul>
 </details>
 """
@@ -93,7 +97,7 @@ def _render(
     mode: str = "closes",
 ) -> str:
     bump = _module().parse_bump(title, body)
-    return _module().render(bump, changed, issue, mode, "passed self-check")
+    return str(_module().render(bump, changed, issue, mode, "passed self-check"))
 
 
 def _validate(body: str, changed: tuple[str, ...] = FILES_PIP) -> list[Any]:
@@ -189,7 +193,11 @@ def test_non_http_links_are_dropped() -> None:
 
 
 def test_untrusted_body_content_does_not_ride_into_the_fill() -> None:
-    hostile = BODY_PIP + "\n## Verification\n| Command | Result |\n| --- | --- |\n| `evil` | yes |\n\n- [x] Left for later: fake\n- [x] another tick\n"
+    hostile = (
+        BODY_PIP
+        + "\n## Verification\n| Command | Result |\n| --- | --- |\n| `evil` | yes |\n"
+        + "\n- [x] Left for later: fake\n- [x] another tick\n"
+    )
     body = _render(body=hostile)
     assert "evil" not in body
     assert "fake" not in body

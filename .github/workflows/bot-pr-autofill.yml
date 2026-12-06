@@ -1,0 +1,213 @@
+name: bot-pr-autofill
+
+# Issue #743 (owner ruling, option 1): Dependabot pull requests carry none of
+# the PR template's headings, so the pr-template gate reds on them by design.
+# This workflow fills the eight sections with honest bump facts -- the
+# dependency name, the from-to range, links to the upstream notes -- and
+# nothing else: no verification is asserted for the dependency itself. The
+# checker stays universal and strict; no author class is exempt.
+#
+# The fill runs scripts/ci/bot_pr_autofill.py from the DEFAULT branch (the
+# pr-template posture: the fill logic is the landed one, not the pull
+# request's own copy), and the script grades its rendered body with the same
+# scripts/ci/pr_template.py CI grades with before the body is posted, so a
+# fill that would fail the gate is never written.
+on:
+  pull_request:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      pr_numbers:
+        description: >-
+          Comma-separated pull request numbers to fill. Empty fills every open
+          Dependabot pull request whose body still lacks the template sections
+          (the #743 batch backfill shape).
+        required: false
+        default: ""
+      issue:
+        description: >-
+          Tracker issue the filled bodies reference. 743 covers the dependency
+          batch; a fill whose issue closes on merge should use a per-bump issue
+          with the closes mode instead (the opened path below creates one).
+        required: false
+        default: "743"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bot-pr-autofill-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  autofill:
+    name: "Bot PR autofill"
+    # Dependabot opens ready, non-draft pull requests; the dispatch path is
+    # the batch backfill and anomaly re-run. Every other author is out of
+    # scope by design -- the fill carries Dependabot facts only.
+    if: github.event_name == 'workflow_dispatch' || github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      # To re-request the pr-template check after the body edit: an edit made
+      # with GITHUB_TOKEN fires no `edited` event, so nothing re-grades the
+      # body on its own. The re-run reads the body live at run time, so it
+      # grades the filled bytes.
+      actions: write
+    env:
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 1
+          submodules: false
+          persist-credentials: false
+
+      - name: Resolve the target pull requests
+        id: targets
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_PR: ${{ github.event.pull_request.number }}
+          PR_NUMBERS: ${{ inputs.pr_numbers }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            numbers="$EVENT_PR"
+          elif [ -n "$PR_NUMBERS" ]; then
+            numbers="$PR_NUMBERS"
+          else
+            numbers="$(gh pr list --repo "$REPO" --author "dependabot[bot]" \
+              --state open --limit 100 --json number --jq '.[].number' | paste -sd, -)"
+          fi
+          # Digits and commas only: the list feeds a shell for-loop below, so
+          # the sanitise happens before the value reaches the script body.
+          numbers="$(echo "$numbers" | tr -cd '0-9,' | sed 's/,,*/,/g; s/^,//; s/,$//')"
+          echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
+          echo "targets: $numbers"
+
+      - name: Fill the template sections on each target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          NUMBERS: ${{ steps.targets.outputs.numbers }}
+          BATCH_ISSUE: ${{ inputs.issue }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          default_branch="$DEFAULT_BRANCH"
+          if [ -z "$default_branch" ]; then
+            default_branch="$(gh repo view "$REPO" --json defaultBranchRef \
+              --jq .defaultBranchRef.name)"
+          fi
+          batch_issue="${BATCH_ISSUE:-743}"
+          fails=0
+          for pr in $(echo "$NUMBERS" | tr ',' ' '); do
+            [ -n "$pr" ] || continue
+            echo "::group::pull request #$pr"
+            work="$RUNNER_TEMP/pr-$pr"
+            mkdir -p "$work"
+            if ! gh api "repos/$REPO/pulls/$pr" > "$work/pr.json"; then
+              echo "::error::cannot read pull request #$pr"
+              fails=$((fails + 1)); continue
+            fi
+            jq -r '.title' "$work/pr.json" > "$work/title.txt"
+            jq -r '.body // ""' "$work/pr.json" > "$work/body.md"
+            jq -r '.base.ref // ""' "$work/pr.json" > "$work/base.txt"
+            jq -r '.head.ref // ""' "$work/pr.json" > "$work/head-ref.txt"
+            if ! gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[].filename' \
+              > "$work/changed-files.txt"; then
+              # A missing file list could hide a packages/sdk change from the
+              # conditional sections, so the fill is skipped, not degraded.
+              echo "::error::cannot read the changed files of #$pr; not filling"
+              fails=$((fails + 1)); continue
+            fi
+
+            # The opened path needs a tracker issue the fill can close on
+            # merge (the gate requires the reference; a per-bump issue is the
+            # honest source for future bumps, while the batch dispatch points
+            # at the umbrella issue). Payloads are built with jq from files so
+            # no untrusted text is interpolated into a command.
+            issue="$batch_issue"
+            mode="ref"
+            created_issue=""
+            if [ "$EVENT_NAME" = "pull_request" ]; then
+              created_issue="$(jq -n --arg pr "$pr" --rawfile t "$work/title.txt" \
+                '{title: ("Dependency bump PR #" + $pr + ": " + ($t | rtrimstr("\n"))),
+                  body: ("Tracker issue for the Dependabot bump in pull request #" + $pr
+                         + ". It closes when that pull request merges; close it by hand"
+                         + " if the pull request is dropped or superseded.")}' \
+                | gh api --method POST "repos/$REPO/issues" --input - | jq -r '.number')"
+              if [ -z "$created_issue" ] || [ "$created_issue" = "null" ]; then
+                echo "::error::could not create the tracker issue for #$pr; not filling"
+                fails=$((fails + 1)); continue
+              fi
+              issue="$created_issue"
+              mode="closes"
+            fi
+
+            if ! python3 scripts/ci/bot_pr_autofill.py \
+                --title-file "$work/title.txt" \
+                --body-file "$work/body.md" \
+                --changed-files "$work/changed-files.txt" \
+                --base-ref "$(cat "$work/base.txt")" \
+                --default-ref "$default_branch" \
+                --issue "$issue" --issue-mode "$mode" \
+                --skip-if-filled --out "$work/filled.md"; then
+              echo "::error::the fill for #$pr was refused (fail closed); body untouched"
+              if [ -n "$created_issue" ]; then
+                gh issue close "$created_issue" --repo "$REPO" \
+                  --reason "not planned" >/dev/null || true
+              fi
+              fails=$((fails + 1)); continue
+            fi
+
+            if [ ! -f "$work/filled.md" ]; then
+              echo "body already carries the template sections; nothing posted"
+              if [ -n "$created_issue" ]; then
+                gh issue close "$created_issue" --repo "$REPO" \
+                  --reason "not planned" >/dev/null || true
+              fi
+              continue
+            fi
+
+            jq -n --rawfile body "$work/filled.md" '{body: $body}' \
+              | gh api --method PATCH "repos/$REPO/pulls/$pr" --input - >/dev/null
+            echo "filled body posted to #$pr (issue #$issue, mode $mode)"
+
+            # Re-request the pr-template check: the GITHUB_TOKEN edit fired no
+            # `edited` event, and the re-run re-reads the body from the API,
+            # so it grades the filled body.
+            head_ref="$(cat "$work/head-ref.txt")"
+            status="unknown"
+            for _ in $(seq 1 16); do
+              summary="$(gh run list --repo "$REPO" --workflow pr-template.yml \
+                --branch "$head_ref" --limit 1 \
+                --json status,conclusion,databaseId \
+                --jq '.[0] | [.status, (.conclusion // ""), (.databaseId | tostring)] | join(" ")' \
+                || true)"
+              status="$(echo "$summary" | cut -d' ' -f1)"
+              conclusion="$(echo "$summary" | cut -d' ' -f2)"
+              run_id="$(echo "$summary" | cut -d' ' -f3)"
+              if [ "$status" = "completed" ]; then
+                if [ "$conclusion" = "failure" ] && [ -n "$run_id" ]; then
+                  gh run rerun "$run_id" --repo "$REPO" --failed
+                  echo "re-run requested for the pr-template check of #$pr"
+                fi
+                break
+              fi
+              sleep 15
+            done
+            if [ "$status" != "completed" ]; then
+              echo "::notice::the pr-template run for #$pr is still in flight; if it reds on the old body, re-run it"
+            fi
+            echo "::endgroup::"
+          done
+          if [ "$fails" -gt 0 ]; then
+            echo "::error::$fails fill(s) failed; every refused pull request kept its body"
+            exit 1
+          fi

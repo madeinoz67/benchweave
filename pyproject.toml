@@ -214,6 +214,10 @@ files = [
     # The PR body gate (BP-0153 rule 8): the workflow runs the base side's
     # copy, so it must type clean like the other CI-load-bearing helpers.
     "scripts/ci/pr_template.py",
+    # The bot PR autofill (issue #743): CI-load-bearing beside its checker —
+    # the workflow runs the default branch's copy, and it grades its own
+    # rendered body with pr_template before posting it.
+    "scripts/ci/bot_pr_autofill.py",
 ]
 # Independent manufacturer/model projects use their own environments and CI checks.
 exclude = ['^plugins/[^/]+/[^/]+/']
