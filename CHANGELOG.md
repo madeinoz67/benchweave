@@ -431,6 +431,7 @@ All notable changes to this project will be documented in this file.
 - Advance the pointer for the PR-template rubric (#715)
 - Advance the pointer to v0.26.0 — the primitives catalogue release
 - Cover sensitive and build paths for the agent gate (#752)
+- Add the BenchWeave workspace on the shared Dolt server (#754)
 
 ### Refactoring
 
