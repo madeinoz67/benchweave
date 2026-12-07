@@ -107,6 +107,7 @@ All notable changes to this project will be documented in this file.
 - Name corrupt inputs and non-string values, one line each (#738)
 - Refuse a key one mapping gives twice (#740)
 - Refuse a scalar its tag cannot fill (#742)
+- Dispatchable docs deploys and per-attempt Pages artifact names (#744) (#745)
 
 ### Design
 
