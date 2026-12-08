@@ -101,11 +101,15 @@ function argOf(flag) {
   return i !== -1 ? process.argv[i + 1] : null
 }
 
+function keyFileFor(vault) {
+  return join(homedir(), '.muninn', 'flush-keys', `${vault}.token`)
+}
+
 // Credential order: the env var named by tokenEnv in .claude/memory-config.json (the
 // login shell fills it from the macOS keychain), then the per-vault key file, then the
 // process-wide token. Never invent one, and never write without one.
 function tokenFor(vault) {
-  const keyFile = join(homedir(), '.muninn', 'flush-keys', `${vault}.token`)
+  const keyFile = keyFileFor(vault)
   const keyToken = existsSync(keyFile) ? readFileSync(keyFile, 'utf8').trim() || null : null
   return pickCredential(vault, CONFIG, process.env, keyToken)
 }
@@ -237,7 +241,7 @@ async function run(receipt) {
       const token = tokenFor(p.vault)
       if (!token) {
         // Transient by nature: a credential can appear. Keep the line.
-        failed.push({ line: no, why: `no credential for vault '${p.vault}' (set ${CONFIG.tokenEnv || 'MUNINN_MCP_TOKEN'}, or ~/.muninn/flush-keys/${p.vault}.token)` })
+        failed.push({ line: no, why: `no credential for vault '${p.vault}' (set ${CONFIG.tokenEnv || 'MUNINN_MCP_TOKEN'}, or ${keyFileFor(p.vault)})` })
         retained.push(raw)
         continue
       }
