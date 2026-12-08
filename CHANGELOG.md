@@ -335,6 +335,7 @@ All notable changes to this project will be documented in this file.
 - Adopt plugin-ui-preview 0.2.1 (preview fixture captures) (#714)
 - Enforce the PR template with a pr-template job (#719)
 - Auto-fill the PR template sections on Dependabot PRs (#743) (#746)
+- Read the drain token from the keychain-backed env var (#750)
 
 ### GW-1
 
