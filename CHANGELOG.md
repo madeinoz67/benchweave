@@ -433,6 +433,11 @@ All notable changes to this project will be documented in this file.
 - Advance the pointer to v0.26.0 — the primitives catalogue release
 - Cover sensitive and build paths for the agent gate (#752)
 - Add the BenchWeave workspace on the shared Dolt server (#754)
+- Bump astral-sh/setup-uv from 10.4.0 to 10.4.2 (#726)
+- Bump axe-playwright-python from 0.1.9 to 0.1.10 (#727)
+- Bump httpx from 0.28.1 to 0.29.0 (#728)
+- Bump uvicorn from 0.54.0 to 0.55.0 (#729)
+- Bump fastmcp from 4.2.5 to 4.2.6 (#730)
 
 ### Refactoring
 
