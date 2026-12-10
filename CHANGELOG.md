@@ -108,6 +108,7 @@ All notable changes to this project will be documented in this file.
 - Refuse a key one mapping gives twice (#740)
 - Refuse a scalar its tag cannot fill (#742)
 - Dispatchable docs deploys and per-attempt Pages artifact names (#744) (#745)
+- Refuse a listed path, a catalogue and a map that leave the repository root (#761)
 
 ### Design
 
