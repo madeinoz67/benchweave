@@ -930,7 +930,7 @@
     },
     "tests/unit/test_check_primitives_catalogue.py": {
       "core": 0,
-      "total": 162
+      "total": 207
     },
     "tests/unit/test_check_sdk_submodule_drift.py": {
       "core": 6,
