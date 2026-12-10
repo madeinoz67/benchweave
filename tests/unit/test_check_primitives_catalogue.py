@@ -8,12 +8,13 @@ entry. Entries beyond the map are warnings, not findings.
 
 Every arm but one is in-process against synthetic data. That one runs the real
 checker over the committed catalogue, so a broken catalogue or a new
-architecture-map row without an entry reds here before CI. The arms that follow
-it are hardening arms: #737 holds each problem to one named line, #739 holds the
-checker to a refusal for a key one mapping gives twice, #741 holds it to one
-named refusal for a scalar whose tag its text cannot fill, and #760 holds it to a
-refusal for a path that leaves the repository root and for a catalogue or a map
-that resolves outside it.
+architecture-map row without an entry reds here before CI. Four of the #760 arms run
+the real command in a process of its own, over a tree they plant and under a time
+limit. The arms that follow it are hardening arms: #737 holds each problem to one
+named line, #739 holds the checker to a refusal for a key one mapping gives twice,
+#741 holds it to one named refusal for a scalar whose tag its text cannot fill, and
+#760 holds it to a refusal for a path that leaves the repository root and for a
+catalogue or a map that resolves outside it.
 """
 
 from __future__ import annotations
@@ -22,6 +23,8 @@ import importlib.util
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -2163,5 +2166,333 @@ def test_a_dangling_link_whose_target_is_inside_the_repository_is_missing_not_es
     assert out == [], out
     assert err == [
         "ERROR: entry thing: docs: missing path docs/alias.md",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+# --- The two files the checker reads: the catalogue and the architecture map. The
+# --- second half of #760. Each is resolved, refused when it resolves outside the
+# --- repository, and read at the path it resolved to.
+
+
+def _link_outside(path: Path, outside: Path) -> Path:
+    """Move ``path`` to ``outside``, keep its name, and leave a link at ``path``.
+
+    Returns the file the link leads to. An arm proves its input with it: that file,
+    and the one ``path`` resolves to.
+    """
+    target = outside / path.name
+    path.rename(target)
+    _link(target, path)
+    return target
+
+
+#: A map that sits outside the repository. Its one row names a subsystem that no
+#: catalogue entry has, so a run that prints that row read the file.
+OUTSIDE_MAP_TEXT = (
+    "| Subsystem | Packages | What it owns |\n|---|---|---|\n"
+    "| FromOutside | `src/` | a row that no entry names |\n"
+)
+
+
+@pytest.mark.parametrize("linked", ["file", "parent-directory"])
+def test_a_catalogue_that_resolves_outside_the_repository_is_refused_unread(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], linked: str
+) -> None:
+    """A red arm: at base the loader opened the target, and the run ended clean on a
+    catalogue that is not in the repository.
+
+    ``parent-directory`` is the shape where the catalogue file itself is no link: the
+    directory above it is. A contribution that adds that link writes the catalogue
+    through it.
+    """
+    repo, outside = _repo_and_outside(tmp_path)
+    module = _plant(repo)
+    if linked == "file":
+        target = _link_outside(module.CATALOGUE, outside)
+    else:
+        internal = module.CATALOGUE.parent
+        internal.rename(outside / internal.name)
+        _link(outside / internal.name, internal, directory=True)
+        target = outside / internal.name / module.CATALOGUE.name
+    assert module.CATALOGUE.resolve() == target.resolve()
+    assert not target.resolve().is_relative_to(repo.resolve())
+    assert module.CATALOGUE.read_text(encoding="utf-8") == CATALOGUE_TEXT
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        f"ERROR: cannot read {module.CATALOGUE}: it resolves outside the repository root",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+def test_a_map_that_is_a_link_to_an_outside_file_is_refused_unread(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A red arm: at base the map was read through the path as given, so the row of a
+    file outside the repository reached the lines. The catalogue is a trust surface,
+    because an entry can point an agent outside the checkout, and the map has the same
+    property.
+    """
+    repo, outside = _repo_and_outside(tmp_path)
+    module = _plant(repo)
+    target = outside / module.ARCHITECTURE_MAP.name
+    target.write_text(OUTSIDE_MAP_TEXT, encoding="utf-8")
+    module.ARCHITECTURE_MAP.unlink()
+    _link(target, module.ARCHITECTURE_MAP)
+    assert module.ARCHITECTURE_MAP.read_text(encoding="utf-8") == OUTSIDE_MAP_TEXT
+    assert not target.resolve().is_relative_to(repo.resolve())
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        f"ERROR: cannot read {module.ARCHITECTURE_MAP}: it resolves outside the repository root",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+@pytest.mark.parametrize("read_name", ["catalogue", "map"])
+def test_a_containment_refusal_is_a_catalogue_error_that_exits_as_a_finding(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], read_name: str
+) -> None:
+    """A red arm: at base neither read was refused, so nothing was raised.
+
+    The refusal is a ``CatalogueError``, so a caller that names that type meets it. It
+    is a class of its own, so ``main`` can give it the exit code of a finding and keep
+    the indeterminate exit for a file that cannot be read or parsed. That is the exit
+    code the SDK's checker gives a refusal, and the one this checker gives a listed
+    path that escapes: an escape is a defect in what was committed, where a file that
+    cannot be read is not. It kills a ``main`` that gives the refusal the indeterminate
+    exit, and a refusal raised as the plain type.
+    """
+    repo, outside = _repo_and_outside(tmp_path)
+    module = _plant(repo)
+    if read_name == "catalogue":
+        path = module.CATALOGUE
+        _link_outside(path, outside)
+    else:
+        path = module.ARCHITECTURE_MAP
+        moved = outside / path.name
+        moved.write_text(OUTSIDE_MAP_TEXT, encoding="utf-8")
+        path.unlink()
+        _link(moved, path)
+    assert not path.resolve().is_relative_to(repo.resolve())
+    read = module.load_catalogue if read_name == "catalogue" else module.map_subsystems
+    with pytest.raises(module.CatalogueError) as held:
+        read()
+    assert type(held.value) is not module.CatalogueError
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        f"ERROR: cannot read {path}: it resolves outside the repository root",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="os.mkfifo does not exist on Windows")
+@pytest.mark.parametrize(
+    "where",
+    ["listed-link-outside", "catalogue-link-outside", "map-link-outside", "listed-inside"],
+)
+def test_the_checker_opens_no_file_for_content_even_where_a_link_resolves(
+    tmp_path: Path, where: str
+) -> None:
+    """Holds that the checker reads no listed file, and that it refuses the catalogue and
+    the map before it opens either.
+
+    A FIFO with no writer blocks a process that opens it for reading and never lets it
+    go. One is put everywhere the checker could read from: at the target of a listed
+    link that leaves the root, at the target of the catalogue, at the target of the map,
+    and on a listed path of its own. The real command runs in a process of its own and
+    under a time limit, so a checker that opens one fails the arm instead of hanging the
+    suite.
+
+    ``listed-inside`` is a pin, not a red arm: ``exists()`` answers for a FIFO without
+    opening it, at base and here. ``listed-link-outside`` is a pin on the read, red at
+    base for the line alone. The other two are red arms: at base the command opened the
+    FIFO and did not return.
+    """
+    repo, outside = _repo_and_outside(tmp_path)
+    fifo = outside / "pipe"
+    os.mkfifo(fifo)
+    (repo / "scripts").mkdir(parents=True)
+    command = repo / "scripts" / SCRIPT.name
+    shutil.copyfile(SCRIPT, command)
+    root = repo.resolve()
+    if where == "listed-link-outside":
+        _plant(repo, _catalogue(code=_listed("src/a.py", "src/pipe-link")))
+        _link(fifo, repo / "src" / "pipe-link")
+        code, line, exact = (
+            1,
+            "ERROR: entry thing: code: path escapes the repository root: src/pipe-link",
+            False,
+        )
+    elif where == "catalogue-link-outside":
+        module = _plant(repo)
+        module.CATALOGUE.unlink()
+        _link(fifo, module.CATALOGUE)
+        code, line, exact = (
+            1,
+            f"ERROR: cannot read {root / 'docs/internal/primitives.yaml'}: "
+            "it resolves outside the repository root",
+            True,
+        )
+    elif where == "map-link-outside":
+        module = _plant(repo)
+        module.ARCHITECTURE_MAP.unlink()
+        _link(fifo, module.ARCHITECTURE_MAP)
+        code, line, exact = (
+            1,
+            f"ERROR: cannot read {root / 'docs/internal/architecture-map.md'}: "
+            "it resolves outside the repository root",
+            True,
+        )
+    else:
+        _plant(repo, _catalogue(code=_listed("src/a.py", "src/inside-pipe")))
+        os.mkfifo(repo / "src" / "inside-pipe")
+        code, line, exact = 0, "primitives-catalogue: clean (1 entries, 1 map rows)", True
+    run = subprocess.run(
+        [sys.executable, str(command)],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert run.returncode == code, run.stderr
+    if code == 0:
+        assert run.stdout == line + "\n", run.stdout
+        assert run.stderr == "", run.stderr
+        return
+    assert run.stdout == "", run.stdout
+    held = run.stderr.splitlines()
+    assert len(held) == 2, held
+    assert (held[0] == line) if exact else held[0].startswith(line), held
+    assert held[1] == "primitives-catalogue: 1 finding(s)", held
+
+
+def test_each_file_the_checker_reads_is_opened_under_the_resolved_root_and_not_through_a_link_to_it(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A red arm. At base the catalogue was opened, and the map read, through the root as
+    it was given. The root here is a link to the tree, so both reads went through the
+    link.
+
+    Containment is established on the resolved path, and each file is then read at that
+    path. The link that was resolved is not on the way to the read, so a link replaced
+    after its resolution is not what the checker reads. It kills a read of either file
+    through the path as given.
+    """
+    repo, _outside = _repo_and_outside(tmp_path)
+    module = _plant(repo)
+    alias = tmp_path / "alias-to-the-root"
+    _link(repo, alias, directory=True)
+    module.ROOT = alias
+    module.CATALOGUE = alias / "docs" / "internal" / "primitives.yaml"
+    module.ARCHITECTURE_MAP = alias / "docs" / "internal" / "architecture-map.md"
+    made = _record_calls(monkeypatch, ("read_text",))
+    out, err = _run(module, capsys, 0)
+    assert out == ["primitives-catalogue: clean (1 entries, 1 map rows)"], out
+    assert err == [], err
+    opened = _under(tmp_path, made)
+    assert opened == {
+        repo.resolve() / "docs" / "internal" / "primitives.yaml",
+        repo.resolve() / "docs" / "internal" / "architecture-map.md",
+    }, opened
+
+
+def test_a_root_that_cannot_be_resolved_refuses_the_read_as_one_that_cannot_be_made(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A red arm: at base the root played no part in a read, so the run was clean under a
+    root that can contain nothing. ``Path.resolve()`` raises ``ValueError`` for the root,
+    which is not an ``OSError``.
+
+    The refusal is a plain cannot-read and not a containment one: no path was found to
+    leave the root, and the run cannot say whether it would. So the run exits 2 with
+    one named line. It kills a resolution of the root that lets the exception leave the
+    checker, and one that reports the refusal as an escape.
+
+    Such a root reaches the checker from a caller: the command's own root is resolved
+    when the module is loaded.
+    """
+    module = _plant(tmp_path)
+    module.ROOT = Path("a\x00b")
+    with pytest.raises(module.CatalogueError) as held:
+        module.map_subsystems()
+    assert type(held.value) is module.CatalogueError
+    out, err = _run(module, capsys, 2)
+    assert out == [], out
+    assert len(err) == 1, err
+    assert err[0].startswith(f"primitives-catalogue: cannot read {module.CATALOGUE}: "), err[0]
+    assert "null" in err[0], err[0]
+
+
+# --- The pins. Each passes on the checker before #760 too, and holds the two reads to
+# --- the rule of a listed path, which is where a file resolves, and to the two files
+# --- the checker reads by default.
+
+
+def test_a_path_a_caller_gives_is_read_as_it_is_given_wherever_it_sits(tmp_path: Path) -> None:
+    """A pin, not a red arm: it passes on the checker before #760 too. The containment
+    refusal guards the two files the checker reads by default, which are the two a
+    contribution can replace with a link. No catalogue value reaches a ``path`` a caller
+    gives, so that path is the caller's own location: it is read as it is given, and not
+    refused for sitting outside the root.
+
+    It kills a containment on an explicit path. The arm of #739 that loads an unparseable
+    catalogue by an explicit path cannot tell the two apart, because a containment refusal
+    is a ``CatalogueError`` too.
+    """
+    repo, outside = _repo_and_outside(tmp_path)
+    module = _plant(repo)
+    catalogue = outside / "given.yaml"
+    catalogue.write_text(CATALOGUE_TEXT, encoding="utf-8")
+    given_map = outside / "given-map.md"
+    given_map.write_text(MAP_TEXT, encoding="utf-8")
+    assert not catalogue.resolve().is_relative_to(repo.resolve())
+    assert not given_map.resolve().is_relative_to(repo.resolve())
+    assert module.load_catalogue(catalogue)["primitives"][0]["id"] == "thing"
+    assert module.map_subsystems(given_map) == ["Thing"]
+
+
+def test_a_catalogue_that_is_a_link_to_a_file_inside_the_repository_is_still_read(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #760 too. It holds the
+    catalogue to the rule of a listed path, which is where the file resolves: judged by
+    that and not by whether a link is on the way. It kills a check that refuses the
+    catalogue for being a link.
+    """
+    repo, _outside = _repo_and_outside(tmp_path)
+    module = _plant(repo)
+    moved = repo / "docs" / "primitives.yaml"
+    module.CATALOGUE.rename(moved)
+    _link("../primitives.yaml", module.CATALOGUE)
+    assert module.CATALOGUE.is_symlink()
+    assert module.CATALOGUE.resolve() == moved.resolve()
+    _assert_clean(module, capsys)
+
+
+def test_a_map_that_is_a_link_to_a_file_inside_the_repository_is_still_read(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #760 too. It holds the map to
+    the same rule. The file the link points at names a subsystem the catalogue has no
+    entry for, so the lines show that the file was read. It kills a check that refuses the
+    map for being a link.
+    """
+    repo, _outside = _repo_and_outside(tmp_path)
+    module = _plant(repo)
+    module.ARCHITECTURE_MAP.write_text(MAP_TEXT.replace("| Thing |", "| Other |"), encoding="utf-8")
+    moved = repo / "docs" / "map.md"
+    module.ARCHITECTURE_MAP.rename(moved)
+    _link("../map.md", module.ARCHITECTURE_MAP)
+    assert module.ARCHITECTURE_MAP.is_symlink()
+    assert module.ARCHITECTURE_MAP.resolve() == moved.resolve()
+    out, err = _run(module, capsys, 1)
+    assert out == ["WARN: catalogue entry 'Thing' has no architecture-map row"], out
+    assert err == [
+        "ERROR: architecture-map row 'Other' has no catalogue entry",
         "primitives-catalogue: 1 finding(s)",
     ], err
