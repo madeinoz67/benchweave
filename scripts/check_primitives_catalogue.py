@@ -17,8 +17,13 @@ blocks (BP-0152 rule 1). This check proves the parts a machine can prove:
   scalar (``2026-13-01``). It is refused at the load, as a value and as a key, and
   the line names the tag, the text and where it sits;
 - ids are unique;
-- every path in ``roots``, ``code``, ``docs`` and ``adrs`` exists and resolves
-  inside the repository;
+- every path in ``roots``, ``code``, ``docs`` and ``adrs`` exists and stays inside
+  the repository. The text of a path is read first, under the rules of both
+  platforms, and one that leaves a root on either is refused before the filesystem
+  is asked about it: one that is absolute, climbs with ``..``, or names a drive, a
+  UNC or device prefix, or a root with a leading backslash. A path that passes is
+  resolved, and so is the root, the same way; one that resolves outside the root is
+  refused, which is where a symbolic link is caught;
 - every row of ``docs/internal/architecture-map.md`` has an entry.
 
 An entry with no architecture-map row is a WARNING, not a finding: a newly
@@ -36,6 +41,12 @@ Python 3.14 and later a ``Path`` probe answers False instead of raising for a
 path the filesystem will not examine, so a listed path under such a directory
 is named as a missing path and the run does not stop at it; Python 3.13 and
 earlier print the filesystem's reason.
+
+What the containment does not catch: each path is resolved once and the tree is not
+locked, so a directory that is replaced by a link after its resolution is followed
+by the call that follows it. The resolved path and the resolved root are compared as
+text, so on a filesystem that ignores case a link whose target spells the root in
+another case is refused as outside. A drive is read at the start of a path alone.
 
 Also not refused, because no one mapping gives the key twice:
 
@@ -73,8 +84,8 @@ Exit codes (the contract the CI job and the unit tests pin):
 
 - 0 — clean.
 - 1 — findings: a malformed or mistyped entry, a duplicate id, a missing or
-  escaping path, a listed path the filesystem will not examine, or an
-  architecture-map row with no entry.
+  escaping path, a listed path the filesystem will not examine, a repository root
+  that cannot be resolved, or an architecture-map row with no entry.
 - 2 — INDETERMINATE (fail closed): the catalogue or the map is missing,
   cannot be read as UTF-8, or the catalogue does not parse, gives one key
   twice in one mapping, holds a scalar whose standard tag its text cannot
@@ -87,7 +98,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 import yaml  # type: ignore[import-untyped]
@@ -317,7 +328,74 @@ def _yaml_kind(value: Any) -> str:
     return type(value).__name__
 
 
+def _reason(exc: OSError | ValueError) -> str:
+    """The text a problem line carries for an exception a path resolution raises.
+
+    An ``OSError`` names the file's absolute path in its own text, so the line takes
+    the filesystem's reason and not that. A ``ValueError``, which ``Path.resolve()``
+    raises for a path holding a NUL, has no reason of the filesystem's and names no
+    path: its own text is the line's.
+    """
+    if isinstance(exc, OSError):
+        return exc.strerror or str(exc)
+    return str(exc)
+
+
+def _escapes_root(rel: str) -> bool:
+    """True when the text of a listed path leaves a repository root on either platform.
+
+    The check asserts existence relative to the repository root, and a path that
+    leaves it would silently assert against the host filesystem instead. The text
+    alone decides here, so such a path is refused before the filesystem is asked
+    about it. The text is read under the rules of both platforms. Under POSIX it
+    leaves a root when it is absolute or has a ``..`` component. Under Windows it
+    leaves a root when it names a drive, which a drive letter and a colon give and so
+    do the two leading backslashes of a UNC or a device path; when it is rooted, with
+    a leading backslash; and when it has a ``..`` component, which backslashes write.
+    Each of those is an ordinary file name on POSIX. One rule on every platform keeps
+    a catalogue from carrying a path that means one thing on the host that checks it
+    and another on the host that opens it.
+
+    What it does not catch: a path that leaves the root through a symbolic link,
+    which its text does not show. ``_resolve`` resolves each path that passes here and
+    refuses one that resolves outside the root. A drive is read at the start of a path
+    alone, and a name that is a device on Windows (``NUL``) names no drive and no root.
+    """
+    posix, windows = PurePosixPath(rel), PureWindowsPath(rel)
+    return (
+        posix.is_absolute()
+        or ".." in posix.parts
+        or bool(windows.drive)
+        or bool(windows.root)
+        or ".." in windows.parts
+    )
+
+
+def _resolve_root(root: Path) -> tuple[Path | None, str | None]:
+    """The root with its links resolved, or the finding that names why it could not be.
+
+    ``_resolve`` compares a listed path's resolution with this and not with the root
+    as it was given. The two are then one kind of path, so a root reached through a
+    link is its own root and its paths are not refused for the way the root is
+    spelled.
+    """
+    try:
+        return root.resolve(), None
+    except (OSError, ValueError) as exc:
+        return None, f"cannot resolve the repository root: {_reason(exc)}"
+
+
 def _resolve(root: Path, rel: str) -> tuple[Path | None, str | None]:
+    """A listed path resolved under ``root``, or the finding that refuses it.
+
+    ``root`` is the repository root as ``_resolve_root`` resolved it. The text is read
+    first, so a path that leaves a root on either platform is refused before the
+    filesystem is asked. What passes is resolved and compared with the root, which is
+    where a symbolic link is caught. The path returned is the one that resolved: the
+    caller probes that one, and not the path as it was listed.
+    """
+    if _escapes_root(rel):
+        return None, f"path escapes the repository root: {rel}"
     try:
         candidate = (root / rel).resolve()
     except OSError as exc:
@@ -327,7 +405,7 @@ def _resolve(root: Path, rel: str) -> tuple[Path | None, str | None]:
         # OSError. The exception's own text carries no path here.
         return None, f"cannot examine path {rel}: {exc}"
     if candidate != root and root not in candidate.parents:
-        return None, f"path escapes the repository root: {rel}"
+        return None, f"path escapes the repository root: {rel}: it resolves outside it"
     return candidate, None
 
 
@@ -354,7 +432,12 @@ def _check_paths(errors: list[str], root: Path, label: str, field: str, values: 
 
 
 def check_catalogue(data: Any, root: Path, map_names: list[str]) -> tuple[list[str], list[str]]:
-    """Return ``(errors, warnings)`` for a parsed catalogue."""
+    """Return ``(errors, warnings)`` for a parsed catalogue.
+
+    The root is resolved once, by ``_resolve_root``, and every listed path is resolved
+    and judged under that. A root that cannot be resolved is named once: no listed path
+    is judged under it, and the findings that read no path are still given.
+    """
     errors: list[str] = []
     warnings: list[str] = []
     if not isinstance(data, dict):
@@ -370,6 +453,9 @@ def check_catalogue(data: Any, root: Path, map_names: list[str]) -> tuple[list[s
         errors.append("missing or empty 'primitives' list")
         return errors, warnings
 
+    resolved_root, root_problem = _resolve_root(root)
+    if root_problem is not None:
+        errors.append(root_problem)
     seen: set[str] = set()
     entry_names: set[str] = set()
     for index, entry in enumerate(entries):
@@ -396,16 +482,16 @@ def check_catalogue(data: Any, root: Path, map_names: list[str]) -> tuple[list[s
             errors.append(f"entry {label}: missing required field 'roots'")
         elif not isinstance(roots, list) or not roots:
             errors.append(f"entry {label}: 'roots' must be a non-empty list")
-        else:
-            _check_paths(errors, root, label, "roots", roots)
+        elif resolved_root is not None:
+            _check_paths(errors, resolved_root, label, "roots", roots)
         for field in OPTIONAL_PATH_FIELDS:
             values = entry.get(field)
-            if values is None:
+            if values is None or resolved_root is None:
                 continue
             if not isinstance(values, list):
                 errors.append(f"entry {label}: {field!r} must be a list")
                 continue
-            _check_paths(errors, root, label, field, values)
+            _check_paths(errors, resolved_root, label, field, values)
 
     map_normalised = {_normalise(name): name for name in map_names}
     for key, name in map_normalised.items():

@@ -10,13 +10,16 @@ Every arm but one is in-process against synthetic data. That one runs the real
 checker over the committed catalogue, so a broken catalogue or a new
 architecture-map row without an entry reds here before CI. The arms that follow
 it are hardening arms: #737 holds each problem to one named line, #739 holds the
-checker to a refusal for a key one mapping gives twice, and #741 holds it to one
-named refusal for a scalar whose tag its text cannot fill.
+checker to a refusal for a key one mapping gives twice, #741 holds it to one
+named refusal for a scalar whose tag its text cannot fill, and #760 holds it to a
+refusal for a path that leaves the repository root and for a catalogue or a map
+that resolves outside it.
 """
 
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import re
 import sys
@@ -1630,3 +1633,535 @@ def test_a_repeated_key_is_named_before_a_tag_that_cannot_fill(
     assert "duplicate key 'y'" in line, line
     assert f"first given at line {given[0]}, column" in line, line
     assert re.findall(r", line (\d+), column \d+:\\n", line) == [str(given[1])], line
+
+
+# --- Path containment (issue #760) ---------------------------------------------
+#
+# The arms below hold the checker to a refusal for a listed path that leaves the
+# repository root: by its text, read under the rules of both platforms, and by
+# where it resolves, with the root resolved the same way. The arms for the two
+# files the checker reads follow them. Each red arm was run against the pre-fix
+# checker (blob 5d27acaf) to record its red. Each docstring says whether the arm is
+# red there or a pin, and names the interpreter where they differ.
+#
+# A tree stands at ``tmp_path/repo`` and ``tmp_path/outside`` is a directory beside
+# it, so a link that leaves the repository points into the test's own temporary
+# directory and an arm needs nothing from the host.
+
+
+def _repo_and_outside(tmp_path: Path) -> tuple[Path, Path]:
+    """``tmp_path/repo``, the tree an arm plants, and an empty ``tmp_path/outside``."""
+    repo, outside = tmp_path / "repo", tmp_path / "outside"
+    outside.mkdir()
+    return repo, outside
+
+
+def _link(target: Path | str, name: Path, *, directory: bool = False) -> None:
+    """A symbolic link at ``name`` that points at ``target``.
+
+    Skips the arm only where Windows withheld the privilege to make one, its error
+    1314: a user without the privilege, and a process outside Developer Mode. Any
+    other failure is the arm's own and is left to fail.
+    """
+    try:
+        os.symlink(target, name, target_is_directory=directory)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip(f"this process may not create a symbolic link: {exc}")
+        raise
+
+
+def _listed(*paths: str) -> str:
+    """The paths as a YAML flow sequence of double-quoted scalars.
+
+    A JSON string is a YAML double-quoted scalar: a backslash is written twice and a
+    line break as ``\\n``, and the loader builds exactly the text the arm gives.
+    """
+    return "[" + ", ".join(json.dumps(path) for path in paths) + "]"
+
+
+def _record_calls(monkeypatch: pytest.MonkeyPatch, names: tuple[str, ...]) -> list[str]:
+    """The path of each call made of the ``Path`` methods in ``names`` after this returns.
+
+    To resolve a path is to ask the filesystem about it. The checker must resolve a
+    listed path that passes the text rule, and must not resolve one the rule refuses.
+    The probes and the reads are what it must not make of a path it refuses.
+    """
+    made: list[str] = []
+
+    def spied(original: Callable[..., Any]) -> Callable[..., Any]:
+        def call(self: Path, *args: Any, **kwargs: Any) -> Any:
+            made.append(str(self))
+            return original(self, *args, **kwargs)
+
+        return call
+
+    for name in names:
+        monkeypatch.setattr(Path, name, spied(getattr(Path, name)))
+    return made
+
+
+def _under(directory: Path, recorded: list[str]) -> set[Path]:
+    """The recorded paths that sit under ``directory``.
+
+    A record holds every call the process makes after it starts, and the harness
+    makes its own. An arm's tree is its own, so the rest is set aside here.
+    """
+    return {Path(held) for held in recorded if Path(held).is_relative_to(directory)}
+
+
+# --- A listed path whose text leaves a root on Windows. Every arm here is a red
+# --- arm but the three pins the group closes with.
+
+#: A listed path that leaves a root on Windows, each way it can be written: a
+#: drive, with either separator and in either case; the drive-relative ``C:x``, which
+#: has no separator after the colon, and a drive followed by a name with none; a UNC
+#: path; the two device prefixes; a path rooted with one backslash and no drive; and
+#: a ``..`` written with backslashes, at the start and after a directory. Under POSIX
+#: each is an ordinary file name: none is absolute and none holds a POSIX ``..``.
+LEAVES_ROOT_ON_WINDOWS = [
+    r"C:\Windows\win.ini",
+    "C:/Windows/win.ini",
+    "c:/Windows/win.ini",
+    r"C:Windows\win.ini",
+    r"C:x",
+    r"\\server\share\file",
+    r"\\?\C:\Windows\win.ini",
+    r"\\.\C:\x",
+    r"\x",
+    r"\Windows\win.ini",
+    r"..\Windows\win.ini",
+    r"src\..\..\Windows\win.ini",
+]
+LEAVES_ROOT_ON_WINDOWS_IDS = [
+    "drive-backslash",
+    "drive-forward-slash",
+    "drive-lower-case",
+    "drive-then-name",
+    "drive-relative",
+    "unc",
+    "device-question",
+    "device-dot",
+    "rooted-backslash",
+    "rooted-backslash-two-names",
+    "dotdot-backslash",
+    "dotdot-backslash-after-a-directory",
+]
+
+
+@pytest.mark.parametrize("listed", LEAVES_ROOT_ON_WINDOWS, ids=LEAVES_ROOT_ON_WINDOWS_IDS)
+def test_a_path_that_leaves_a_root_on_windows_is_refused_as_escaping_on_every_platform(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], listed: str
+) -> None:
+    """A red arm. At base the text of a listed path was not read: the path was joined to
+    the root and resolved under the host's rules alone. On a POSIX host each of these is
+    an ordinary file name, so the checker looked for a file of that name under the root
+    and reported the path as missing. On Windows the same path is outside the root, and
+    the checker examined it on the host. On both, no line said that the path leaves the
+    root.
+
+    The arm plants nothing, so it asks the same on every host: the line is the escaping
+    one and it is the only one. ``dotdot-backslash`` holds the rule to reading ``..`` as
+    Windows writes it: ``os.path.relpath`` puts it between backslashes, and a rule that
+    reads ``..`` only as a POSIX component lets that path reach the filesystem.
+    """
+    module = _plant(tmp_path, _catalogue(code=_listed("src/a.py", listed)))
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        f"ERROR: entry thing: code: path escapes the repository root: {listed}",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="a file name with a colon and backslashes does not exist on Windows",
+)
+@pytest.mark.parametrize(
+    "listed",
+    [r"C:\Windows\win.ini", r"\\server\share\file"],
+    ids=[
+        "drive",
+        "unc",
+    ],
+)
+def test_a_windows_absolute_path_is_refused_where_it_names_a_file_in_the_tree(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], listed: str
+) -> None:
+    """A red arm, and the one that shows the defect on a POSIX host. The name is an
+    ordinary file name there, so the tree can hold a file of that name. At base the
+    checker found it and the run ended clean: a catalogue could carry a path that leaves
+    the root on Windows, and the job that reads the catalogue runs on POSIX.
+
+    The same path is a file outside the root on Windows, where the name cannot be a
+    file. There the arm above this one holds it.
+    """
+    module = _plant(tmp_path, _catalogue(code=_listed("src/a.py", listed)))
+    (tmp_path / listed).write_text("", encoding="utf-8")
+    assert (tmp_path / listed).is_file()
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        f"ERROR: entry thing: code: path escapes the repository root: {listed}",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+@pytest.mark.parametrize("listed", ["src/../src", r"src\..\src"], ids=["forward", "back"])
+def test_a_dotdot_component_is_refused_wherever_it_sits(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], listed: str
+) -> None:
+    """A red arm. At base ``src/../src`` resolved to the root's own ``src`` and the run
+    was clean; ``src\\..\\src`` was a file name of one piece and was reported missing.
+    The rule reads the text and asks no filesystem, so a ``..`` is refused between two
+    directories on either platform, where the path it writes stays inside. It kills a
+    rule that reads ``..`` only at the start of a path.
+    """
+    module = _plant(tmp_path, _catalogue(roots=_listed(listed), code="[src/a.py]"))
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        f"ERROR: entry thing: roots: path escapes the repository root: {listed}",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+def test_a_relative_path_written_with_backslashes_is_not_refused_by_its_text(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #760 too. A backslash between
+    two names leaves no root under either platform, so the rule does not refuse the path.
+
+    What it is then depends on the host. On Windows it is ``src/a.py``, which the tree
+    holds. On POSIX it is a file name of one piece, which the tree does not hold. It
+    kills a rule that refuses a path for holding a backslash.
+    """
+    module = _plant(tmp_path, _catalogue(code=_listed("src/a.py", r"src\a.py")))
+    if sys.platform == "win32":
+        _assert_clean(module, capsys)
+        return
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        r"ERROR: entry thing: code: missing path src\a.py",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+def test_a_unc_path_written_with_forward_slashes_was_already_absolute(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #760 too. A UNC path written
+    with forward slashes starts with a slash, so the base checker already refused it,
+    resolved outside the root, with the same line. So the arms for the Windows rules are
+    in backslashes: those are the spellings that reached the filesystem at base.
+    """
+    module = _plant(tmp_path, _catalogue(code=_listed("src/a.py", "//server/share/file")))
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        "ERROR: entry thing: code: path escapes the repository root: //server/share/file",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+def test_a_posix_absolute_path_is_refused_by_its_text(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #760 too. An absolute path
+    that names no drive was already refused at base, resolved outside the root, with the
+    same line. It holds the POSIX reading of "absolute" to that line: the other absolute
+    path the module lists (``//server/share/file``) names a UNC drive as well, so the
+    Windows reading refuses that one alone. It kills a rule that drops both readings of a
+    rooted path.
+    """
+    module = _plant(tmp_path, _catalogue(code=_listed("src/a.py", "/no/such/file")))
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        "ERROR: entry thing: code: path escapes the repository root: /no/such/file",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+# --- A listed path that resolves outside the root. The base checker already refused
+# --- it; each red arm here is red for its line, which did not say why.
+
+
+@pytest.mark.parametrize("target", ["absolute", "relative"])
+def test_a_listed_path_that_is_a_link_to_an_outside_file_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], target: str
+) -> None:
+    """The refusal is a pin: the base checker already refused a listed path by where it
+    resolves. Red at base for the line alone, which did not say why, and the text of
+    ``src/alias.py`` shows no reason.
+
+    ``relative`` is the shape no reader of the catalogue sees: the link's target climbs
+    with ``..``, and the listed path does not. The arm proves its input by resolving the
+    link to the file outside the root before the run.
+    """
+    repo, outside = _repo_and_outside(tmp_path)
+    module = _plant(repo, _catalogue(code=_listed("src/a.py", "src/alias.py")))
+    file = outside / "a.py"
+    file.touch()
+    pointed = file if target == "absolute" else os.path.relpath(file, repo / "src")
+    _link(pointed, repo / "src" / "alias.py")
+    assert (repo / "src" / "alias.py").resolve() == file.resolve()
+    assert not file.resolve().is_relative_to(repo.resolve())
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        "ERROR: entry thing: code: path escapes the repository root: src/alias.py: "
+        "it resolves outside it",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+def test_a_root_that_is_a_link_to_an_outside_directory_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The refusal is a pin, red at base for the line alone, like the arm above. A root
+    refused here is not examined as a directory afterwards, so the refusal is the only
+    line.
+    """
+    repo, outside = _repo_and_outside(tmp_path)
+    module = _plant(repo, _catalogue(roots='["src/", "src/linked-out/"]'))
+    (outside / "demo").mkdir()
+    _link(outside / "demo", repo / "src" / "linked-out", directory=True)
+    assert (repo / "src" / "linked-out").resolve() == (outside / "demo").resolve()
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        "ERROR: entry thing: roots: path escapes the repository root: src/linked-out/: "
+        "it resolves outside it",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+def test_a_listed_path_under_a_directory_linked_outside_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The refusal is a pin, red at base for the line alone, like the arms above. Neither
+    listed path is a link: the directory on the way is. A check that asks only whether
+    the listed path itself is a link passes both. Each listed path is named, in the
+    order the entry lists them.
+    """
+    repo, outside = _repo_and_outside(tmp_path)
+    module = _plant(repo)
+    (repo / "src" / "a.py").unlink()
+    (repo / "src").rmdir()
+    (outside / "src").mkdir()
+    (outside / "src" / "a.py").touch()
+    _link(outside / "src", repo / "src", directory=True)
+    assert (repo / "src").is_symlink()
+    assert (repo / "src" / "a.py").resolve() == (outside / "src" / "a.py").resolve()
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        "ERROR: entry thing: roots: path escapes the repository root: src/: it resolves outside it",
+        "ERROR: entry thing: code: path escapes the repository root: src/a.py: "
+        "it resolves outside it",
+        "primitives-catalogue: 2 finding(s)",
+    ], err
+
+
+def test_a_link_to_an_outside_target_that_does_not_exist_is_refused_as_escaping(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The refusal is a pin, red at base for the line alone, like the arms above. A link
+    whose target is missing points somewhere, and this one points out of the root. The
+    line names that, and not only that nothing was there.
+    """
+    repo, outside = _repo_and_outside(tmp_path)
+    module = _plant(repo, _catalogue(code=_listed("src/a.py", "src/dangling.py")))
+    _link(outside / "not-there.py", repo / "src" / "dangling.py")
+    assert not (outside / "not-there.py").exists()
+    assert not (repo / "src" / "dangling.py").resolve().is_relative_to(repo.resolve())
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        "ERROR: entry thing: code: path escapes the repository root: src/dangling.py: "
+        "it resolves outside it",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="a link name with a line break does not exist on Windows",
+)
+def test_a_path_that_resolves_outside_and_holds_a_line_break_cannot_start_a_workflow_command(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Red at base for the line alone, like the arms above; the one-line rule itself is a
+    pin, and passes on the checker before #760 too. It holds the refusal for a path that
+    resolves outside to the rule at the print site. The path is a link to a file outside
+    the root, and its name holds a line break and then a workflow command.
+    """
+    repo, outside = _repo_and_outside(tmp_path)
+    file = outside / "a.py"
+    file.touch()
+    listed = f"src/alias\n{ANNOTATION}.py"
+    module = _plant(repo, _catalogue(code=_listed("src/a.py", listed)))
+    _link(file, repo / listed)
+    assert (repo / listed).resolve() == file.resolve()
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        "ERROR: entry thing: code: path escapes the repository root: src/alias\\n"
+        + ANNOTATION
+        + ".py: it resolves outside it",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
+
+
+@pytest.mark.parametrize("kind", ["link", "windows-form"])
+def test_a_path_the_checker_refuses_is_never_probed_against_the_filesystem(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+) -> None:
+    """The arm records each call the checker makes of ``Path.resolve`` and of ``Path.exists``
+    while it runs. The refused path is the subject of neither, no call sits outside the
+    root, and the paths that pass are resolved and probed, which shows that the record
+    holds the checker's own calls.
+
+    ``link`` is a pin, not a red arm: the base checker refused a path by where it
+    resolves and went on to the next. A link is resolved, because where it resolves is
+    how it is caught, and ``exists()`` is not asked about it.
+
+    ``windows-form`` is a red arm: at base the checker resolved the path and then asked
+    ``exists()`` about it. On the POSIX host the name is harmless and the answer is
+    False; on Windows the path is outside the root, and both calls are made there. The
+    text rule refuses the path before the filesystem is asked about it at all. It kills
+    a text rule that runs after the resolution or after the probe, and one that names the
+    path and then asks the filesystem about it anyway.
+    """
+    repo, outside = _repo_and_outside(tmp_path)
+    asked_of: tuple[str, ...]
+    if kind == "link":
+        listed, field = "src/linked-out/", "roots"
+        asked_of = ("exists",)
+    else:
+        listed, field = r"C:\Windows\win.ini", "code"
+        asked_of = ("resolve", "exists")
+    paths = {"roots": '["src/", "src/linked-out/"]', "code": _listed("src/a.py", listed)}
+    module = _plant(repo, _catalogue(**{field: paths[field]}))
+    if kind == "link":
+        (outside / "demo").mkdir()
+        _link(outside / "demo", repo / "src" / "linked-out", directory=True)
+    made = _record_calls(monkeypatch, asked_of)
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err[0].startswith(
+        f"ERROR: entry thing: {field}: path escapes the repository root: {listed}"
+    ), err
+    assert err[1:] == ["primitives-catalogue: 1 finding(s)"], err
+    asked = _under(tmp_path, made)
+    assert not [call for call in asked if not call.is_relative_to(repo)], asked
+    assert repo / listed not in asked, asked
+    assert (repo / "src" / "a.py").resolve() in asked, asked
+
+
+def test_each_listed_path_is_probed_under_the_resolved_root_and_not_through_a_link_to_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A red arm. At base the root was compared as it was given. The root here is a link
+    to the tree, so every listed path resolved to the real tree, the root as given was
+    not among its parents, and each was refused as escaping.
+
+    After the fix the root is resolved with the path, and the probe is made under the
+    resolved root. The link that was resolved is not on the way to the probe, so a link
+    replaced after its resolution is not what the probe reads. It kills a probe of the
+    path as listed, and a comparison of a resolved path with the root as it was given.
+    """
+    repo, _outside = _repo_and_outside(tmp_path)
+    module = _plant(repo)
+    alias = tmp_path / "alias-to-the-root"
+    _link(repo, alias, directory=True)
+    assert alias.is_symlink() and alias.resolve() == repo.resolve()
+    module.ROOT = alias
+    probes = _record_calls(monkeypatch, ("exists",))
+    out, err = _run(module, capsys, 0)
+    assert out == ["primitives-catalogue: clean (1 entries, 1 map rows)"], out
+    assert err == [], err
+    asked = _under(tmp_path, probes)
+    assert asked == {(repo / "src").resolve(), (repo / "src" / "a.py").resolve()}, asked
+    assert not [probe for probe in asked if probe.is_relative_to(alias)], asked
+
+
+def test_a_root_that_cannot_be_resolved_is_named_once_and_no_listed_path_is_judged(
+    tmp_path: Path,
+) -> None:
+    """Red at base for the line alone; the refusal is a pin, and passes on the checker
+    before #760 too. ``Path.resolve()`` raises ``ValueError`` for a path holding a NUL,
+    which is not an ``OSError``. The base checker refused each listed path with the
+    root's reason: two lines that were the root's and not the paths'. One line names the
+    root now, and no listed path is named with a reason that is not its own. It kills a
+    resolution of the root that lets the exception leave the checker, and one that
+    judges a listed path under such a root.
+
+    Such a root reaches ``check_catalogue`` from a caller: the command's own root is
+    resolved when the module is loaded.
+    """
+    module = _plant(tmp_path)
+    errors, warnings = module.check_catalogue(_data([_entry()]), Path("a\x00b"), ["Thing"])
+    assert warnings == []
+    assert len(errors) == 1, errors
+    assert errors[0].startswith("cannot resolve the repository root: "), errors[0]
+    assert "null" in errors[0], errors[0]
+
+
+# --- The pins. Each passes on the checker before #760 too, and holds the rule to the
+# --- paths that stay inside: none is red evidence for the defect.
+
+
+def test_a_link_whose_target_is_inside_the_repository_still_passes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #760 too. It holds that a
+    path is judged by where it resolves and not by whether a link is on the way: a file
+    through a relative link, a path under a linked directory, and that directory as a
+    root. The directory link's target climbs with ``..`` and stays inside. It kills a
+    check that refuses every symbolic link, and one that reads ``..`` in a link's target
+    as an escape.
+    """
+    repo, _outside = _repo_and_outside(tmp_path)
+    module = _plant(
+        repo,
+        _catalogue(
+            roots='["src/", "src/linked/"]',
+            code='["src/a.py", "src/linked/b.py"]',
+            docs='["docs/alias.md"]',
+        ),
+    )
+    (repo / "lib").mkdir()
+    (repo / "lib" / "b.py").write_text("", encoding="utf-8")
+    _link("../lib", repo / "src" / "linked", directory=True)
+    (repo / "docs" / "note.md").write_text("", encoding="utf-8")
+    _link("note.md", repo / "docs" / "alias.md")
+    assert (repo / "src" / "linked" / "b.py").resolve() == (repo / "lib" / "b.py").resolve()
+    assert (repo / "docs" / "alias.md").resolve() == (repo / "docs" / "note.md").resolve()
+    _assert_clean(module, capsys)
+
+
+def test_a_dangling_link_whose_target_is_inside_the_repository_is_missing_not_escaping(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A pin, not a red arm: it passes on the checker before #760 too. It holds that the
+    line for a link is decided by where the link points. This one points inside the
+    root, at a file that is not there, and it is named as missing. It kills a check that
+    names every dangling link as escaping.
+    """
+    repo, _outside = _repo_and_outside(tmp_path)
+    module = _plant(repo, _catalogue(docs='["docs/alias.md"]'))
+    _link("not-there.md", repo / "docs" / "alias.md")
+    assert (repo / "docs" / "alias.md").resolve() == (repo / "docs" / "not-there.md").resolve()
+    out, err = _run(module, capsys, 1)
+    assert out == [], out
+    assert err == [
+        "ERROR: entry thing: docs: missing path docs/alias.md",
+        "primitives-catalogue: 1 finding(s)",
+    ], err
