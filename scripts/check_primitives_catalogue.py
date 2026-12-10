@@ -136,6 +136,19 @@ class ContainmentError(CatalogueError):
     """
 
 
+def _reason(exc: OSError | ValueError) -> str:
+    """The text a problem line carries for an exception a path operation raises.
+
+    An ``OSError`` names the file's absolute path in its own text, so the line takes
+    the filesystem's reason and not that. A ``ValueError``, which ``Path.resolve()``
+    raises for a path holding a NUL, has no reason of the filesystem's and names no
+    path: its own text is the line's.
+    """
+    if isinstance(exc, OSError):
+        return exc.strerror or str(exc)
+    return str(exc)
+
+
 def _cannot_read(target: Path, exc: OSError | ValueError) -> CatalogueError:
     """The refusal for a file the checker cannot read."""
     if isinstance(exc, UnicodeDecodeError):
@@ -354,19 +367,6 @@ def _yaml_kind(value: Any) -> str:
     return type(value).__name__
 
 
-def _reason(exc: OSError | ValueError) -> str:
-    """The text a problem line carries for an exception a path resolution raises.
-
-    An ``OSError`` names the file's absolute path in its own text, so the line takes
-    the filesystem's reason and not that. A ``ValueError``, which ``Path.resolve()``
-    raises for a path holding a NUL, has no reason of the filesystem's and names no
-    path: its own text is the line's.
-    """
-    if isinstance(exc, OSError):
-        return exc.strerror or str(exc)
-    return str(exc)
-
-
 def _escapes_root(rel: str) -> bool:
     """True when the text of a listed path leaves a repository root on either platform.
 
@@ -453,12 +453,8 @@ def _resolve(root: Path, rel: str) -> tuple[Path | None, str | None]:
         return None, f"path escapes the repository root: {rel}"
     try:
         candidate = (root / rel).resolve()
-    except OSError as exc:
-        return None, f"cannot examine path {rel}: {exc.strerror or exc}"
-    except ValueError as exc:
-        # A listed path holding a NUL raises ValueError, which is not an
-        # OSError. The exception's own text carries no path here.
-        return None, f"cannot examine path {rel}: {exc}"
+    except (OSError, ValueError) as exc:
+        return None, f"cannot examine path {rel}: {_reason(exc)}"
     if candidate != root and root not in candidate.parents:
         return None, f"path escapes the repository root: {rel}: it resolves outside it"
     return candidate, None
