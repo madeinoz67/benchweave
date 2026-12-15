@@ -256,6 +256,7 @@ All notable changes to this project will be documented in this file.
 - Formalize preview fixture captures ADR (#449) (#711)
 - Re-render the compatibility matrix at the v0.26.0 pointer
 - Add the BP-0152 catalogue as one YAML file and wire the check
+- Otdp 0.2.4 replayable temporal measurements — the accepted #423 contract verbatim (#773)
 
 ### Features
 
