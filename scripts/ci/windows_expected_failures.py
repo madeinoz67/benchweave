@@ -49,7 +49,8 @@ that contains only listed failures still reads green — the gate cannot
 distinguish "not in this lane's selection" from "this run never got
 there". The zero-testcase fail-closed and the win-core ratchet catch the
 coarser collapses; the fine-grained anchor (artifact count == the
-ratchet's pinned selection count) is a named follow-up under #207.
+ratchet's pinned selection count) is a named follow-up under #241 (the
+intermittents home since #207 closed as completed, 2026-11-30).
 """
 
 from __future__ import annotations
