@@ -402,6 +402,34 @@ def test_a_listed_path_holding_a_nul_is_named_on_every_interpreter(
     assert "\x00" not in line, line
 
 
+def test_a_win32_style_truncation_refuses_a_listed_nul_path_before_the_filesystem(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A red arm this platform can run: the POSIX pins cannot see a revert, because
+    this interpreter raises instead of truncating. The Windows API cuts a path's
+    text at the NUL, so ``resolve`` is patched here to do the same — the truncation
+    is applied to the joined path a resolution would receive, not the listed text
+    alone — and the arm holds the guard's answer to it: the refusal names the NUL
+    path, and no resolve or exists call is made of a NUL-bearing path, which is
+    the text-before-filesystem property the guard exists for. Red at base under
+    the same patch (the base checker resolves the truncated path and reports the
+    entry's path missing)."""
+    original_resolve = Path.resolve
+
+    def truncating_resolve(self: Path, *args: Any, **kwargs: Any) -> Path:
+        text = str(self)
+        cut = text.find("\x00")
+        return original_resolve(Path(text[:cut] if cut != -1 else text), *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", truncating_resolve)
+    module = _plant(tmp_path, _catalogue(code='["src/a.py", "a\\0b"]'))
+    made = _record_calls(monkeypatch, ("resolve", "exists"))
+    _out, err = _run(module, capsys, 1)
+    line = _line_starting(err, "ERROR: entry thing: code: ")
+    assert "cannot examine path a\\x00b" in line, line
+    assert not [called for called in made if "\x00" in called], made
+
+
 @pytest.mark.parametrize("field", ["id", "group", "name", "summary"])
 def test_a_non_string_entry_scalar_is_refused_by_field_name(tmp_path: Path, field: str) -> None:
     """Red at base: a non-string scalar exited 0 clean (``id``, ``group`` and

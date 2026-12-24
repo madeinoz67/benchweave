@@ -109,6 +109,7 @@ All notable changes to this project will be documented in this file.
 - Refuse a scalar its tag cannot fill (#742)
 - Dispatchable docs deploys and per-attempt Pages artifact names (#744) (#745)
 - Refuse a listed path, a catalogue and a map that leave the repository root (#761)
+- Refuse a NUL path on every platform; fold the Dec 21 windows census drift (#779)
 
 ### Design
 

@@ -37,7 +37,7 @@ maintenance, by design — the kill-family intermittents are pure data until
 (same-count rename: the old id stops being collected and the stale row is
 inert forever — prune rows when tests rename); an aborted-but-well-formed
 session that contains only listed failures (the coverage-anchor follow-up
-under #207).
+under #241, the intermittents home since #207 closed).
 
 Maintenance flow: the red IS the forcing function. Unlisted failing id →
 fix the breakage or add the row (id, kind, one-line reason citing the
@@ -49,7 +49,8 @@ that contains only listed failures still reads green — the gate cannot
 distinguish "not in this lane's selection" from "this run never got
 there". The zero-testcase fail-closed and the win-core ratchet catch the
 coarser collapses; the fine-grained anchor (artifact count == the
-ratchet's pinned selection count) is a named follow-up under #207.
+ratchet's pinned selection count) is a named follow-up under #241 (the
+intermittents home since #207 closed as completed, 2026-11-30).
 """
 
 from __future__ import annotations
