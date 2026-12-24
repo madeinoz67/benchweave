@@ -156,6 +156,35 @@ def _cannot_read(target: Path, exc: OSError | ValueError) -> CatalogueError:
     return CatalogueError(f"cannot read {target}: {_reason(exc)}")
 
 
+_NUL_REASON = "embedded null character in path"
+
+
+def _carries_nul(text: str) -> bool:
+    """True when a path's text holds a NUL, which the filesystem cannot be asked about.
+
+    A path holding a NUL reads differently on the two platforms, and the
+    difference is not one the checker can resolve after the fact. POSIX raises
+    ``ValueError``, which the ``OSError | ValueError`` arms name; the Windows
+    API cuts the text at the NUL, so the call runs against the path as it was
+    before the NUL, and the checker would judge a file the catalogue did not
+    list — a ``missing path`` for an entry that carries no such path, or a
+    containment refusal the entry's own text does not carry. So the text alone
+    refuses here, before the filesystem is asked, naming the ``_NUL_REASON``
+    rather than the caught exception's text: a POSIX ``ValueError`` carries the
+    interpreter's syscall prefix (``lstat:``, ``stat:``, ``readlink:``), which
+    differs by call site, and dropping it keeps one line on every platform.
+    The exit code and the reason's words are what the POSIX arms already gave.
+    It is the ``_escapes_root`` rule again: the text alone decides what the
+    host that opens the path cannot agree on with the host that checks it.
+
+    What it does not catch: a path the filesystem refuses for another reason —
+    the ``OSError`` and ``ValueError`` arms name those — and a path a caller
+    gives ``load_catalogue`` or ``map_subsystems``, which is read as it is
+    given.
+    """
+    return "\x00" in text
+
+
 # PyYAML ships no stubs in this repository, and the import above is already
 # ignored as untyped. So the typing gate reads the base as ``Any``, where at
 # runtime the class is a ``SafeLoader`` subclass. The code is exact: the gate
@@ -404,7 +433,13 @@ def _resolve_root(root: Path) -> tuple[Path | None, str | None]:
     as it was given. The two are then one kind of path, so a root reached through a
     link is its own root and its paths are not refused for the way the root is
     spelled.
+
+    A root whose text holds a NUL cannot be resolved on either platform's rules:
+    ``_carries_nul`` refuses it before the filesystem is asked, with the NUL
+    reason, so no listed path is judged under it.
     """
+    if _carries_nul(str(root)):
+        return None, f"cannot resolve the repository root: {_NUL_REASON}"
     try:
         return root.resolve(), None
     except (OSError, ValueError) as exc:
@@ -427,10 +462,15 @@ def _contained(target: Path) -> Path:
 
     A root that cannot be resolved names no inside, so the read is refused as one that
     cannot be made. That is a plain ``CatalogueError`` and not a containment refusal:
-    no path was found to leave the root.
+    no path was found to leave the root. A root or a target whose text holds a NUL
+    cannot be resolved either — ``_carries_nul`` refuses it the same way, before the
+    filesystem is asked, where Windows would otherwise answer a containment question
+    about a path the entry does not carry.
 
     What it does not catch: a tree that changes between this resolution and the read.
     """
+    if _carries_nul(str(target)) or _carries_nul(str(ROOT)):
+        raise _cannot_read(target, ValueError(_NUL_REASON))
     try:
         resolved_root, resolved = ROOT.resolve(), target.resolve()
     except (OSError, ValueError) as exc:
@@ -451,6 +491,8 @@ def _resolve(root: Path, rel: str) -> tuple[Path | None, str | None]:
     """
     if _escapes_root(rel):
         return None, f"path escapes the repository root: {rel}"
+    if _carries_nul(rel):
+        return None, f"cannot examine path {rel}: {_NUL_REASON}"
     try:
         candidate = (root / rel).resolve()
     except (OSError, ValueError) as exc:

@@ -1,7 +1,7 @@
 {
   "census": {
     "drift-evidence": 36967753302,
-    "note": "rows are the union of the two Nov runs' junit failing ids, plus the kill-family members the Oct 2 drift run evidenced (the family's failing id drifts between runs); every reason is grounded in the named run's failure text (issue #457; census home #207)",
+    "note": "rows are the union of the two Nov runs' junit failing ids, plus the kill-family members the Oct 2 drift run evidenced (the family's failing id drifts between runs); every reason is grounded in the named run's failure text (issue #457; census home #207, closed as completed 2026-11-30 \u2014 the intermittents home is #241 since). The Dec 21 maintenance (run 50714781197) manifests the run-activation family members observed across the Nov 30 - Dec 21 weekly runs (46341445554, 47736189470, 49199560262), moves test_f5 to non-strict on the flap record its row call asked for, and leaves the three BP-0152 catalogue-trio ids unlisted because they are fixed in the checker in the same change.",
     "windows": 45557882139,
     "windows-full": 45100708153
   },
@@ -86,9 +86,25 @@
       "kind": "non-strict",
       "reason": "Kill-family intermittent (non-strict per PR #343's 50-execution doctrine): sqlite3.OperationalError 'disk I/O error' under child-kill fault injection \u2014 THIS member failed the Oct 2 census (run 36967753302) while the Nov runs carried test_kill_after_commit instead; the family's failing id drifts, so both observed members are manifested."
     },
+    "tests/integration/test_run_activation.py::test_d1_advisory_status_proceeds_and_delivers_operator_record": {
+      "kind": "non-strict",
+      "reason": "Run-activation timing-family intermittent (the #241 class): start_run landed outcome_unknown on the Dec 7 full-lane run (47736189470); passed Dec 14 (49199560262) and Dec 21 (50714781197). Family member manifested per the census union convention so the family's drifting id does not red."
+    },
+    "tests/integration/test_run_activation.py::test_d1_escalated_advisory_lands_a_second_record": {
+      "kind": "non-strict",
+      "reason": "Run-activation timing-family intermittent (the #241 class): start_run landed outcome_unknown on the Dec 7 full-lane run (47736189470); passed Dec 14 (49199560262) and Dec 21 (50714781197). Family member manifested per the census union convention so the family's drifting id does not red."
+    },
+    "tests/integration/test_run_activation.py::test_d4_control_accepted_review_surfaces_nothing": {
+      "kind": "non-strict",
+      "reason": "Run-activation timing-family intermittent (the #241 class): start_run landed outcome_unknown on the Dec 21 full-lane run (50714781197), the same signature the Dec 7 run's d1 x2 carried (47736189470; f5's stamps there show session_failed, bridge_failed, zero landings). Single observation \u2014 non-strict data per the PR #343 50-execution doctrine."
+    },
     "tests/integration/test_run_activation.py::test_f5_measurement_seams_tick_times_and_saturated_polls": {
-      "kind": "strict",
-      "reason": "Timing-shaped: 'no events landed in the saturated window' \u2014 failed both observed full-lane runs (Oct 2 and Nov 23); row call: strict until weekly data shows flapping."
+      "kind": "non-strict",
+      "reason": "Timing-shaped intermittent (the #241 class): failed Oct 2 (36967753302), Nov 23 (45100708153) and Dec 7 (47736189470; outcome_unknown, session_failed, bridge_failed, zero landings) and passed Nov 30, Dec 14 and Dec 21 (50714781197). The row call was 'strict until weekly data shows flapping' \u2014 the weekly data now shows it; non-strict data."
+    },
+    "tests/interfaces_ui/test_ui_control_runs.py::test_i_cancel_is_ungated_and_marks_the_run_page": {
+      "kind": "non-strict",
+      "reason": "SQLite-lock intermittent: the cancel POST's bench-event append hit sqlite3.OperationalError 'database is locked' at BEGIN IMMEDIATE under the UI test client on the Dec 21 full-lane run (50714781197). Single observation \u2014 non-strict data per the PR #343 50-execution doctrine."
     },
     "tests/standards/test_dev_pins.py::test_an_added_head_file_trips_drift": {
       "kind": "strict",
