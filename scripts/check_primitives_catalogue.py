@@ -169,11 +169,18 @@ def _carries_nul(text: str) -> bool:
     before the NUL, and the checker would judge a file the catalogue did not
     list — a ``missing path`` for an entry that carries no such path, or a
     containment refusal the entry's own text does not carry. So the text alone
-    refuses here, before the filesystem is asked, and the refusal names the
-    same reason the ``ValueError`` arm names, which keeps the line identical
-    on every platform. It is the ``_escapes_root`` rule again: the text alone
-    decides what the host that opens the path cannot agree on with the host
-    that checks it.
+    refuses here, before the filesystem is asked, naming the ``_NUL_REASON``
+    rather than the caught exception's text: a POSIX ``ValueError`` carries the
+    interpreter's syscall prefix (``lstat:``, ``stat:``, ``readlink:``), which
+    differs by call site, and dropping it keeps one line on every platform.
+    The exit code and the reason's words are what the POSIX arms already gave.
+    It is the ``_escapes_root`` rule again: the text alone decides what the
+    host that opens the path cannot agree on with the host that checks it.
+
+    What it does not catch: a path the filesystem refuses for another reason —
+    the ``OSError`` and ``ValueError`` arms name those — and a path a caller
+    gives ``load_catalogue`` or ``map_subsystems``, which is read as it is
+    given.
     """
     return "\x00" in text
 
@@ -428,8 +435,8 @@ def _resolve_root(root: Path) -> tuple[Path | None, str | None]:
     spelled.
 
     A root whose text holds a NUL cannot be resolved on either platform's rules:
-    ``_carries_nul`` refuses it before the filesystem is asked, with the reason the
-    ``ValueError`` arm names, so no listed path is judged under it.
+    ``_carries_nul`` refuses it before the filesystem is asked, with the NUL
+    reason, so no listed path is judged under it.
     """
     if _carries_nul(str(root)):
         return None, f"cannot resolve the repository root: {_NUL_REASON}"
