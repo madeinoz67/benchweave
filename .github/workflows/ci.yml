@@ -332,10 +332,10 @@ jobs:
                    f"- tests {counts['tests']} · failures {counts['failures']} "
                    f"· errors {counts['errors']} · skipped {counts['skipped']}"]
           if failed:
-              lines.append("- failing ids (evidence for #207 — listed ids non-blocking by design; unlisted ids red the comparison step, #457):")
+              lines.append("- failing ids (evidence for #241 — listed ids non-blocking by design; unlisted ids red the comparison step, #457):")
               lines += [f"  - `{n}`" for n in failed]
               print(f"::warning::windows evidence lane: {len(failed)} failing id(s) — "
-                    f"see summary; census discipline: record on #207")
+                    f"see summary; census discipline: record on #241")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
               fh.write("\n".join(lines) + "\n")
           PY
@@ -429,10 +429,10 @@ jobs:
                    f"- tests {counts['tests']} · failures {counts['failures']} "
                    f"· errors {counts['errors']} · skipped {counts['skipped']}"]
           if failed:
-              lines.append("- failing ids (evidence for #207 — listed ids non-blocking by design; unlisted ids red the comparison step, #457):")
+              lines.append("- failing ids (evidence for #241 — listed ids non-blocking by design; unlisted ids red the comparison step, #457):")
               lines += [f"  - `{n}`" for n in failed]
               print(f"::warning::windows-full lane: {len(failed)} failing id(s) — "
-                    f"see summary; census discipline: record on #207")
+                    f"see summary; census discipline: record on #241")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as fh:
               fh.write("\n".join(lines) + "\n")
           PY
